@@ -472,6 +472,25 @@
                 雨で内が荒れて全馬が外へ持ち出す「馬群外回し」か、水はけ良く「内ラチ集中」かを加味して演算します。
               </p>
             </div>
+
+            <!-- ⚖️ 当日馬体重増減 クイック反映 -->
+            <div class="space-y-1.5 pt-2 border-t border-slate-800/80">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="text-slate-400 font-bold">⚖️ 当日馬体重増減 (発走1h前反映):</span>
+                <button onclick="clearAllBodyWeights()" class="text-[10px] text-slate-400 hover:text-white underline">リセット</button>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <select id="weightHorseSelect" class="flex-1 bg-slate-900 border border-slate-700 text-[11px] text-white rounded-lg px-2 py-1 focus:outline-none focus:ring-1 focus:ring-emerald-500"></select>
+              </div>
+              <div class="grid grid-cols-5 gap-1 text-[10px]">
+                <button onclick="setSelectedHorseWeight(-14)" class="p-1 rounded border border-rose-500/40 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 font-bold">-14kg</button>
+                <button onclick="setSelectedHorseWeight(-10)" class="p-1 rounded border border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 font-bold">-10kg</button>
+                <button onclick="setSelectedHorseWeight(0)" class="p-1 rounded border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 font-bold">±0</button>
+                <button onclick="setSelectedHorseWeight(6)" class="p-1 rounded border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20 font-bold">+6kg</button>
+                <button onclick="setSelectedHorseWeight(14)" class="p-1 rounded border border-rose-500/40 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 font-bold">+14kg</button>
+              </div>
+              <div id="bodyWeightBadges" class="flex flex-wrap gap-1 text-[9px]"></div>
+            </div>
           </div>
         </div>
       </div>
@@ -2313,6 +2332,7 @@
       activeTrackCond: "良",
       activeMoisture: 9.0,
       activePackPath: "normal",
+      bodyWeightDiffs: {},
       headerCollapsed: false,
       monteResults: null,
       simResults: null,
@@ -3523,9 +3543,69 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
       }
     }
 
+
+    function populateWeightHorseSelect(race) {
+      const sel = document.getElementById('weightHorseSelect');
+      if (!sel || !race || !race.horses) return;
+      sel.innerHTML = '';
+      race.horses.forEach(h => {
+        const opt = document.createElement('option');
+        opt.value = h.num;
+        opt.textContent = `${h.num}番 ${h.name}`;
+        sel.appendChild(opt);
+      });
+      renderBodyWeightBadges();
+    }
+
+    function renderBodyWeightBadges() {
+      const box = document.getElementById('bodyWeightBadges');
+      if (!box) return;
+      const diffs = state.bodyWeightDiffs || {};
+      const keys = Object.keys(diffs).filter(k => diffs[k] !== 0);
+      if (keys.length === 0) {
+        box.innerHTML = '<span class="text-slate-500">調整なし（通常馬体重）</span>';
+        return;
+      }
+      const race = RACE_DATABASE[state.currentRaceKey];
+      box.innerHTML = keys.map(numStr => {
+        const num = parseInt(numStr, 10);
+        const diff = diffs[numStr];
+        const h = race ? race.horses.find(x => x.num === num) : null;
+        const label = h ? `${num}番${h.name.slice(0,4)}` : `${num}番`;
+        const sign = diff > 0 ? '+' : '';
+        const color = (diff <= -10 || diff >= 12) ? 'bg-rose-500/20 text-rose-300 border-rose-500/40' : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40';
+        return `<span onclick="setHorseWeightDirect(${num}, 0)" class="cursor-pointer px-1.5 py-0.5 rounded border ${color}" title="タップで解除">${label} ${sign}${diff}kg ×</span>`;
+      }).join('');
+    }
+
+    window.setHorseWeightDirect = function(num, diff) {
+      if (!state.bodyWeightDiffs) state.bodyWeightDiffs = {};
+      if (diff === 0) delete state.bodyWeightDiffs[num];
+      else state.bodyWeightDiffs[num] = diff;
+      renderBodyWeightBadges();
+      runMonteCarloSimulation(state.selectedTrials || 1000);
+    };
+
+    window.setSelectedHorseWeight = function(diff) {
+      const sel = document.getElementById('weightHorseSelect');
+      if (!sel || !sel.value) return;
+      const num = parseInt(sel.value, 10);
+      window.setHorseWeightDirect(num, diff);
+      showToast(`${num}番の当日馬体重増減を ${diff > 0 ? '+' : ''}${diff}kg で反映しました`);
+    };
+
+    window.clearAllBodyWeights = function() {
+      state.bodyWeightDiffs = {};
+      renderBodyWeightBadges();
+      runMonteCarloSimulation(state.selectedTrials || 1000);
+      showToast('当日馬体重の調整をリセットしました');
+    };
+
     function loadRace(raceKey) {
       const race = RACE_DATABASE[raceKey];
       if (!race) return;
+      state.bodyWeightDiffs = {};
+      populateWeightHorseSelect(race);
       const prevRaceKey = state.currentRaceKey;
       state.currentRaceKey = raceKey;
       if (typeof onRaceSwitchedInChat === 'function') {
@@ -3838,15 +3918,25 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
         let countRegaleiraDelay = 0;
         let countLemaireGod = 0;
 
+        // ★ メンバー構成（逃げ・先行頭数）に応じたペース確率の自動調整 ★
+        const nigeCount = race.horses.filter(h => h.style === 'nige').length;
+        const senkoCount = race.horses.filter(h => h.style === 'senko').length;
+        let highProb = 0.20, slowProb = 0.20;
+        if (nigeCount === 0) {
+          highProb = 0.10; slowProb = 0.40;
+        } else if (nigeCount === 1 && senkoCount <= 4) {
+          highProb = 0.12; slowProb = 0.35;
+        } else if (nigeCount >= 3 || (nigeCount >= 2 && senkoCount >= 6)) {
+          highProb = 0.38; slowProb = 0.10;
+        }
+
         for (let i = 0; i < trials; i++) {
-          // 1レースごとに様々な展開がランダム発生！
-          // 約20%: ハイペース前崩れ / 約20%: スロー前残り / 約60%: 王道ミドル
           const paceRoll = Math.random();
           let pace = "middle";
-          if (paceRoll < 0.20) {
+          if (paceRoll < highProb) {
             pace = "high";
             countHigh++;
-          } else if (paceRoll > 0.80) {
+          } else if (paceRoll > (1.0 - slowProb)) {
             pace = "slow";
             countSlow++;
           } else {
@@ -4064,8 +4154,27 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
               readinessBonus = -0.20; // 次走G1ステップ・叩き台取りこぼしリスク
             }
 
+            // ⑤ 距離適性・コース回り・ローテーション個別補正
+            let distRotAdj = 0.0;
+            const pFit = h.pedigreeFit || '';
+            const fEval = h.formEval || '';
+            if (pFit.includes('SS') || pFit.includes('レコード') || pFit.includes('ダービー')) distRotAdj += 0.12;
+            else if (pFit.includes('S (')) distRotAdj += 0.07;
+            else if (pFit.startsWith('B')) distRotAdj -= 0.07;
+            if (fEval.includes('叩き') || fEval.includes('急上昇') || fEval.includes('上積み')) distRotAdj += 0.09;
+            else if (fEval.includes('初来日') || fEval.includes('軽め')) distRotAdj -= 0.05;
+
+            // ⑥ 当日馬体重増減（±10kg以上の大幅増減・成長分）補正
+            let bodyWeightAdj = 0.0;
+            const bwDiff = (state.bodyWeightDiffs && state.bodyWeightDiffs[h.num]) || 0;
+            if (bwDiff <= -14) bodyWeightAdj = -0.22;
+            else if (bwDiff <= -10) bodyWeightAdj = -0.14;
+            else if (bwDiff >= 16) bodyWeightAdj = -0.20;
+            else if (bwDiff >= 12) bodyWeightAdj = -0.12;
+            else if (bwDiff >= 2 && bwDiff <= 8) bodyWeightAdj = 0.04;
+
             // 走破秒数算出
-            const totalBonus = abilityDiff + tAdj + cAdj + paceAdj + pedigreeBonus + formBonus + jockeySkillBonus + railBonus + cushionBonus + (outsideManeuverBonus || 0.0) + windAdj + readinessBonus + rainMoistureBonus + packCourseAdj;
+            const totalBonus = abilityDiff + tAdj + cAdj + paceAdj + pedigreeBonus + formBonus + jockeySkillBonus + railBonus + cushionBonus + (outsideManeuverBonus || 0.0) + windAdj + readinessBonus + rainMoistureBonus + packCourseAdj + distRotAdj + bodyWeightAdj;
             const raceTime = baseTime - totalBonus + slopePenalty + delay + traffic + greatRun + noise + wideLoss + targetPressure + temperamentPenalty;
 
             const spurtBase = (600.0 / (16.2 + (h.spurt - 90) * 0.02 + paceAdj * 0.3));

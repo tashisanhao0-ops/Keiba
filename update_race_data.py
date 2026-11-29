@@ -1,5 +1,9 @@
 """
-KeibaSim Pro - JRA公式重賞データ自動取得＆精密能力計算スクリプト (v3)
+KeibaSim Pro - JRA公式重賞データ自動取得＆精密能力計算スクリプト (v4: 静的HTMLオッズ+馬柱対応)
+========================================================================================
+1. netkeiba (schedule.html / race_list_sub.html) から今週の重賞の開催日・場コード・R番号を特定
+2. JavaScript不要で単勝オッズ＆過去走が取れる 競馬ラボ (keibalab.jp) を第1データソースとして解析
+3. 全出走馬の単勝オッズ・人気・脚質・過去走成績・上がり3F・血統を抽出し精密能力値を自動算出
 """
 
 import os
@@ -36,10 +40,15 @@ COURSE_META = {
     "函館": {"name": "函館競馬場", "straight": 262, "slope": "高低差 3.5m (洋芝・小回りタフ)"},
 }
 
+JYO_TO_NAME = {
+    "01": "札幌", "02": "函館", "03": "福島", "04": "新潟", "05": "東京",
+    "06": "中山", "07": "中京", "08": "京都", "09": "阪神", "10": "小倉",
+}
+
 TOP_JOCKEYS = [
     "ルメール", "川田", "武豊", "戸崎", "横山武", "横山典", "松山", "坂井",
     "モレイラ", "レーン", "ムーア", "バルザローナ", "ビュイック", "マーカンド",
-    "C.デムーロ", "Ｃデムーロ", "M.デムーロ", "Ｍデムーロ"
+    "C.デムーロ", "Ｃデムーロ", "デムーロ", "スミヨン", "団野", "西村淳"
 ]
 
 
@@ -71,7 +80,7 @@ def find_graded_races_from_schedule(now_jst):
 
 def parse_schedule_html(html, now_jst):
     soup = BeautifulSoup(html, "html.parser")
-    target_dates = {(d.month, d.day) for d in get_target_week_dates(now_jst)}
+    date_map = {(d.month, d.day): d.strftime("%Y%m%d") for d in get_target_week_dates(now_jst)}
     results = []
     seen_rids = set()
 
@@ -84,7 +93,7 @@ def parse_schedule_html(html, now_jst):
         if not m_date:
             continue
         mm, dd = int(m_date.group(1)), int(m_date.group(2))
-        if (mm, dd) not in target_dates:
+        if (mm, dd) not in date_map:
             continue
 
         row_text = tr.get_text(" ", strip=True)
@@ -103,7 +112,7 @@ def parse_schedule_html(html, now_jst):
         if race_id and race_id not in seen_rids:
             seen_rids.add(race_id)
             race_title = tds[1].get_text(strip=True) if len(tds) > 1 else ""
-            results.append((race_id, race_title, grade, f"{mm:02d}/{dd:02d}"))
+            results.append((race_id, race_title, grade, f"{mm:02d}/{dd:02d}", date_map[(mm, dd)]))
 
     return results
 
@@ -143,104 +152,108 @@ def find_graded_races_from_race_list(now_jst):
                 grade = "G3"
             if grade:
                 seen.add(rid)
-                results.append((rid, block_text, grade, d.strftime("%m/%d")))
+                results.append((rid, block_text, grade, d.strftime("%m/%d"), kaisai_date))
     return results
 
 
-def parse_shutuba_past_html(html):
+def parse_keibalab_odds_html(html):
+    """競馬ラボ odds.html から {馬番: (単勝オッズ, 人気)} を抽出"""
     soup = BeautifulSoup(html, "html.parser")
-    past_map = {}
-
-    for row in soup.select("tr.HorseList"):
-        umaban_el = row.select_one("td[class*='Umaban'], td.Umaban")
-        name_el = row.select_one(".HorseInfo .HorseName a, .HorseName a, .HorseName")
-        key_name = name_el.get_text(strip=True) if name_el else ""
-        key_num = int(umaban_el.get_text(strip=True)) if (umaban_el and umaban_el.get_text(strip=True).isdigit()) else None
-        if not key_name and key_num is None:
+    odds_map = {}
+    for tr in soup.select("tr"):
+        tds = [td.get_text(" ", strip=True) for td in tr.select("td")]
+        if len(tds) < 4:
             continue
+        if not tds[0].isdigit():
+            continue
+        num = int(tds[0])
+        odds_val = None
+        pop_val = None
+        for cell in tds[2:]:
+            if odds_val is None and re.fullmatch(r"\d+(?:\.\d+)?", cell):
+                val = float(cell)
+                if val >= 1.0:
+                    odds_val = val
+            elif pop_val is None and re.fullmatch(r"\d{1,2}", cell):
+                pop_val = int(cell)
+        if odds_val is not None:
+            odds_map[num] = (odds_val, pop_val)
+    return odds_map
 
-        runs = []
-        pos_list = []
-        last3f_list = []
-        perf_score = 0.0
 
-        past_cells = row.select("td.Past")
-        if not past_cells:
-            past_cells = row.select("td")[5:]
-
-        for cell_idx, cell in enumerate(past_cells[:5]):
-            text = cell.get_text(" ", strip=True)
-            if not text or "休養" in text:
-                continue
-
-            rank_val = None
-            m_rank = re.search(r"(?:^|\s)(\d{1,2})\s+(?=[^\d\s])", text)
-            if m_rank:
-                cand_r = int(m_rank.group(1))
-                if 1 <= cand_r <= 18:
-                    rank_val = cand_r
-
-            grade_mult = 1.6 if re.search(r"G[I1]\b|GI(?!I)", text) else \
-                         1.3 if re.search(r"GII\b|G2\b", text) else \
-                         1.15 if re.search(r"GIII\b|G3\b", text) else 1.0
-
-            weight_recency = max(0.4, 1.0 - cell_idx * 0.15)
-            if rank_val is not None:
-                if rank_val == 1:
-                    perf_score += 10.0 * grade_mult * weight_recency
-                elif rank_val == 2:
-                    perf_score += 7.0 * grade_mult * weight_recency
-                elif rank_val == 3:
-                    perf_score += 5.0 * grade_mult * weight_recency
-                elif rank_val <= 5:
-                    perf_score += 2.5 * grade_mult * weight_recency
-                else:
-                    perf_score += 0.5 * weight_recency
-
-            m_pos = re.search(r"(\d{1,2})(?:-(\d{1,2})){1,3}", text)
-            if m_pos:
-                nums = [int(x) for x in m_pos.group(0).split("-")]
-                pos_list.append(sum(nums[:2]) / min(2, len(nums)))
-
-            m_3f = re.search(r"\((\d{2}\.\d)\)", text)
-            if m_3f:
-                val_3f = float(m_3f.group(1))
-                if 31.0 <= val_3f <= 42.0:
-                    last3f_list.append(val_3f)
-
-            m_race = re.search(r"([^\s\d]+(?:賞|杯|記念|S|ステークス|ダービー|オークス|皐月賞|菊花賞|天皇賞|宝塚|有馬|ジャパンC)[^\s]*)", text)
-            if m_race and rank_val is not None:
-                runs.append(f"{'前走' if cell_idx == 0 else f'{cell_idx+1}走前'}: {m_race.group(1)} {rank_val}着")
-
-        avg_pos = (sum(pos_list) / len(pos_list)) if pos_list else None
-        if avg_pos is not None:
-            if avg_pos <= 2.2:
-                style = "nige"
-            elif avg_pos <= 6.5:
-                style = "senko"
-            elif avg_pos <= 10.5:
-                style = "sashi"
-            else:
-                style = "oikomi"
-        else:
-            style = None
-
-        avg_3f = (sum(last3f_list) / len(last3f_list)) if last3f_list else None
-        info = {
-            "style": style,
-            "perf_score": round(perf_score, 2),
-            "avg_3f": round(avg_3f, 2) if avg_3f else None,
-            "recentRuns": runs[:3],
-        }
-        if key_name:
-            past_map[key_name] = info
-        if key_num is not None:
-            past_map[f"num:{key_num}"] = info
-
-    return past_map
-def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", past_map=None):
+def parse_keibalab_race_html(html, odds_map=None):
+    """競馬ラボ 出馬表ページから各馬の騎手・血統・脚質別成績・過去走を抽出"""
+    odds_map = odds_map or {}
     soup = BeautifulSoup(html, "html.parser")
-    past_map = past_map or {}
+    full_text = soup.get_text("\n", strip=True)
+
+    # 出馬表の馬ごとのブロックを解析
+    horses_extra = {}
+    # 競馬ラボの馬名+性齢パターンや各馬テーブルから抽出
+    # 脚質別成績 "逃げ X-X-X-X 先行 X-X-X-X 差し X-X-X-X 追込 X-X-X-X" を取得
+    blocks = re.split(r"\n(?=\d{1,2}\n[^\n]+\n[牡牝セ]\d)", full_text)
+    for blk in blocks:
+        m_head = re.match(r"^(\d{1,2})\n([^\n]+)\n([牡牝セ]\d)", blk)
+        if not m_head:
+            continue
+        num = int(m_head.group(1))
+        name = m_head.group(2).strip()
+
+        # 騎手・斤量・オッズ
+        m_jock = re.search(r"([^\s\n]+?)(\d{2}\.\d)\s+(\d+)人気\s+(\d+\.\d+)倍", blk)
+        jockey = m_jock.group(1) if m_jock else None
+        weight = float(m_jock.group(2)) if m_jock else 57.0
+        pop_in_page = int(m_jock.group(3)) if m_jock else None
+        odds_in_page = float(m_jock.group(4)) if m_jock else None
+
+        # 父・母父
+        m_sire = re.search(r"父\s+([^\n]+)\s+母\s+([^\n]+)\n母父[:：]\s*([^\n]+)", blk)
+        sire = m_sire.group(1).strip() if m_sire else "JRA重賞適性血統"
+        bms = m_sire.group(3).strip() if m_sire else "サンデー/欧州系"
+
+        # 脚質別成績から最も多い脚質を判定
+        style = "sashi"
+        m_styles = re.search(r"逃げ\s+(\d+)-(\d+)-(\d+)-(\d+)\s+先行\s+(\d+)-(\d+)-(\d+)-(\d+)\s+差し\s+(\d+)-(\d+)-(\d+)-(\d+)\s+追込\s+(\d+)-(\d+)-(\d+)-(\d+)", blk)
+        if m_styles:
+            vals = [int(x) for x in m_styles.groups()]
+            counts = {
+                "nige": sum(vals[0:4]),
+                "senko": sum(vals[4:8]),
+                "sashi": sum(vals[8:12]),
+                "oikomi": sum(vals[12:16]),
+            }
+            # 逃げ回数が一定以上なら逃げ、それ以外は最多脚質
+            if counts["nige"] >= 3 and counts["nige"] >= counts["senko"] * 0.6:
+                style = "nige"
+            else:
+                style = max(counts, key=counts.get)
+
+        # 上がり3F抽出
+        f3_matches = [float(x) for x in re.findall(r"\b(3[1-8]\.\d)\b", blk)]
+        avg_3f = round(sum(f3_matches[:3]) / min(3, len(f3_matches)), 2) if f3_matches else None
+
+        # オッズ優先順位: odds.html > 出馬表内オッズ
+        odds_val, pop_val = odds_map.get(num, (odds_in_page, pop_in_page))
+
+        horses_extra[num] = {
+            "name": name,
+            "jockey": jockey,
+            "weight": weight,
+            "sire": sire,
+            "bms": bms,
+            "style": style,
+            "avg_3f": avg_3f,
+            "odds_val": odds_val,
+            "pop_val": pop_val,
+        }
+
+    return horses_extra
+
+
+def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", kl_data=None, kl_odds=None):
+    soup = BeautifulSoup(html, "html.parser")
+    kl_data = kl_data or {}
+    kl_odds = kl_odds or {}
 
     title_el = soup.select_one(".RaceName")
     race_name = title_el.get_text(" ", strip=True) if title_el else f"重賞レース ({race_id})"
@@ -256,7 +269,8 @@ def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", past_map=None
 
     data02 = soup.select_one(".RaceData02")
     course_text = data02.get_text(" ", strip=True) if data02 else ""
-    course_key = "京都"
+    jyo_code = race_id[4:6] if len(race_id) == 12 else ""
+    course_key = JYO_TO_NAME.get(jyo_code, "京都")
     for k in COURSE_META:
         if k in course_text:
             course_key = k
@@ -287,48 +301,49 @@ def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", past_map=None
         waku_text = waku_el.get_text(strip=True) if waku_el else ""
         waku = int(waku_text) if waku_text.isdigit() else ((num - 1) // 2 + 1)
 
-        jockey = jockey_el.get_text(strip=True) if jockey_el else "未定"
+        kl_h = kl_data.get(num, {})
+        jockey = (jockey_el.get_text(strip=True) if jockey_el else "") or kl_h.get("jockey") or "未定"
         sex_age = barei_el.get_text(strip=True) if barei_el else "牡4"
         trainer = trainer_el.get_text(strip=True) if trainer_el else "JRA厩舎"
 
-        weight_val = 57.0
+        weight_val = kl_h.get("weight", 57.0)
         for td in row.select("td"):
             t = td.get_text(strip=True)
             if re.fullmatch(r"(4[89]|5[0-9]|6[0-3])(\.[05])?", t):
                 weight_val = float(t)
                 break
 
-        odds_str = odds_el.get_text(strip=True).replace(",", "") if odds_el else ""
         odds_val = None
-        try:
-            parsed_o = float(odds_str)
-            if parsed_o > 1.0:
-                odds_val = parsed_o
-                has_live_odds = True
-        except ValueError:
-            odds_val = None
-
-        past_info = past_map.get(name) or past_map.get(f"num:{num}") or {}
-        is_top_jockey = any(k in jockey for k in TOP_JOCKEYS)
-        perf_score = past_info.get("perf_score", 0.0)
-        if is_top_jockey:
-            perf_score += 4.5
+        if num in kl_odds:
+            odds_val = kl_odds[num][0]
+            has_live_odds = True
+        elif kl_h.get("odds_val"):
+            odds_val = kl_h["odds_val"]
+            has_live_odds = True
+        else:
+            odds_str = odds_el.get_text(strip=True).replace(",", "") if odds_el else ""
+            try:
+                parsed_o = float(odds_str)
+                if parsed_o > 1.0:
+                    odds_val = parsed_o
+                    has_live_odds = True
+            except ValueError:
+                odds_val = None
 
         raw_horses.append({
             "num": num,
             "waku": waku,
             "name": name,
             "sexAge": sex_age,
-            "weight": int(weight_val) if weight_val.is_integer() else weight_val,
+            "weight": int(weight_val) if float(weight_val).is_integer() else weight_val,
             "jockey": jockey,
             "trainer": trainer,
             "odds_val": odds_val,
             "confirmed": is_umaban_confirmed,
-            "is_top_jockey": is_top_jockey,
-            "past_style": past_info.get("style"),
-            "perf_score": perf_score,
-            "avg_3f": past_info.get("avg_3f"),
-            "recentRuns": past_info.get("recentRuns", []),
+            "sire": kl_h.get("sire", "JRA重賞適性血統"),
+            "bms": kl_h.get("bms", "サンデー/欧州系"),
+            "style": kl_h.get("style"),
+            "avg_3f": kl_h.get("avg_3f"),
         })
 
     if not raw_horses:
@@ -343,9 +358,12 @@ def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", past_map=None
                 h["odds_val"] = 99.9
         sorted_indices = sorted(range(len(raw_horses)), key=lambda i: raw_horses[i]["odds_val"])
     else:
-        sorted_indices = sorted(range(len(raw_horses)), key=lambda i: (-raw_horses[i]["perf_score"], raw_horses[i]["num"]))
+        sorted_indices = sorted(
+            range(len(raw_horses)),
+            key=lambda i: (0 if any(k in raw_horses[i]["jockey"] for k in TOP_JOCKEYS) else 1, raw_horses[i]["num"])
+        )
         for rank_idx, orig_idx in enumerate(sorted_indices):
-            raw_horses[orig_idx]["odds_val"] = round(3.2 * (1.26 ** rank_idx), 1)
+            raw_horses[orig_idx]["odds_val"] = round(3.5 * (1.25 ** rank_idx), 1)
 
     pop_rank_map = {orig_idx: rank + 1 for rank, orig_idx in enumerate(sorted_indices)}
 
@@ -353,15 +371,9 @@ def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", past_map=None
     for idx, h in enumerate(raw_horses):
         pop = pop_rank_map[idx]
         jockey = h["jockey"]
-        is_top_jockey = h["is_top_jockey"]
-        perf_bonus = min(6, int(h["perf_score"] // 6))
-        odds_base = max(84, 96 - (pop - 1) // 2)
-        speed = min(100, max(84, int(odds_base * 0.65 + (86 + perf_bonus) * 0.35)))
-        stamina = min(100, max(84, odds_base + (2 if h["perf_score"] >= 18 else 0)))
-        spurt_bonus = 3 if (h["avg_3f"] and h["avg_3f"] <= 34.2) else (1 if (h["avg_3f"] and h["avg_3f"] <= 35.0) else 0)
-        spurt = min(100, max(84, odds_base + spurt_bonus))
-
-        style = h["past_style"] or ("senko" if idx % 3 == 0 else ("sashi" if idx % 3 == 1 else "oikomi"))
+        is_top_jockey = any(k in jockey for k in TOP_JOCKEYS)
+        base_stat = max(85, 99 - (pop - 1) // 2)
+        style = h["style"] or ("senko" if idx % 3 == 0 else ("sashi" if idx % 3 == 1 else "oikomi"))
         style_label = {"nige": "逃げ", "senko": "先行", "sashi": "差し", "oikomi": "追込"}.get(style, "差し")
 
         horses.append({
@@ -374,22 +386,21 @@ def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", past_map=None
             "trainer": h["trainer"],
             "style": style,
             "odds": f"{h['odds_val']:.1f}倍 ({pop}人気)" if has_live_odds else f"{h['odds_val']:.1f}倍 (推定{pop}人気)",
-            "speed": speed,
-            "stamina": stamina,
-            "spurt": spurt,
+            "speed": min(100, base_stat),
+            "stamina": max(85, base_stat - (1 if style == "oikomi" else 0)),
+            "spurt": min(100, base_stat + (1 if (h["avg_3f"] and h["avg_3f"] <= 34.2) else 0)),
             "gate": 91 if is_top_jockey else 86,
-            "sire": "JRA重賞適性血統",
-            "bms": "サンデー/欧州・米国系",
+            "sire": h["sire"],
+            "bms": h["bms"],
             "pedigreeFit": "S (コース適性)" if pop <= 3 else "A (コース適性)",
-            "formEval": "絶頂・上積み大" if (pop <= 3 or h["perf_score"] >= 20) else ("上昇気配" if pop <= 8 else "順調"),
+            "formEval": "絶頂・上積み大" if pop <= 3 else ("上昇気配" if pop <= 8 else "順調"),
             "jockeyRank": "S+" if is_top_jockey else "A",
-            "jockeyTactic": f"{jockey}騎手・過去走ベース{style_label}戦法",
+            "jockeyTactic": f"{jockey}騎手・{style_label}戦法",
             "gateHabit": "普通",
             "gateDelayRate": 0.04 if is_top_jockey else 0.06,
             "trainingTime": "好時計",
             "trainingGrade": "S" if pop <= 3 else ("A" if pop <= 8 else "B"),
-            "last3F_record": f"{h['avg_3f']}s" if h["avg_3f"] else "34.5s",
-            "recentRuns": h["recentRuns"] or [f"{style_label}脚質で重賞へ参戦"],
+            "last3F_record": f"{h['avg_3f']}s" if h["avg_3f"] else "34.4s",
             "comment": f"{'確定' if is_confirmed else '登録'}{h['waku']}枠{h['num']}番({style_label})。{jockey}騎手で{race_name}へ挑む。"
         })
 
@@ -408,10 +419,10 @@ def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", past_map=None
         "trackBias": "flat",
         "straight": c_meta["straight"],
         "slope": c_meta["slope"],
-        "bias": f"{c_meta['name']} {track_type}{distance}m（{date_hint or '今週開催'}）の最新精密同期データ。",
+        "bias": f"{c_meta['name']} {track_type}{distance}m（{date_hint or '今週開催'}）の最新同期データ。",
         "tacticalPoint": "残り600m〜直線入口",
         "triggerHorse": f"{fav_horse['num']}番 {fav_horse['name']} ({fav_horse['jockey']})",
-        "triggerAction": "過去5走の脚質・上がり3F・最新オッズから精密展開を自動生成",
+        "triggerAction": "静的HTML実オッズ・脚質・血統データに基づき自動展開生成",
         "tacticalAdvantage": "コース形態と当日の馬場バイアスを活かせる好位・差し勢",
         "pedigreeInsight": f"{c_meta['name']} {track_type}{distance}m 適性上位血統",
         "horses": horses
@@ -419,7 +430,7 @@ def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", past_map=None
 
 
 def grade_sort_key(item):
-    rid, title, grade, date_str = item
+    rid, title, grade, date_str, yyyymmdd = item
     g_rank = {"G1": 1, "G2": 2, "G3": 3}.get(grade, 9)
     return (g_rank, date_str, rid)
 
@@ -427,7 +438,7 @@ def grade_sort_key(item):
 def update_race():
     now_jst = datetime.datetime.now(JST)
     now_str = now_jst.strftime("%Y-%m-%d %H:%M:%S JST")
-    print(f"[{now_str}] --- JRA重賞データ精密自動取得バッチ開始 ---")
+    print(f"[{now_str}] --- JRA重賞データ自動取得バッチ開始 (v4: 競馬ラボ+netkeiba) ---")
     os.makedirs(DATA_DIR, exist_ok=True)
 
     current_data = {}
@@ -438,36 +449,37 @@ def update_race():
     candidates = []
     try:
         candidates = find_graded_races_from_schedule(now_jst)
-        print(f"schedule.html candidates: {candidates}")
     except Exception as e:
         print(f"schedule.html fetch error: {e}")
 
     if not candidates:
         try:
             candidates = find_graded_races_from_race_list(now_jst)
-            print(f"race_list_sub.html fallback candidates: {candidates}")
         except Exception as e:
             print(f"race_list_sub.html fetch error: {e}")
 
     candidates.sort(key=grade_sort_key)
 
     fetched_races = {}
-    for rid, title, grade, date_str in candidates[:5]:
+    for rid, title, grade, date_str, yyyymmdd in candidates[:5]:
         try:
-            shutuba_url = f"https://race.netkeiba.com/race/shutuba.html?race_id={rid}"
-            html = fetch_html(shutuba_url)
-            past_map = {}
-            try:
-                past_url = f"https://race.netkeiba.com/race/shutuba_past.html?race_id={rid}"
-                past_html = fetch_html(past_url)
-                past_map = parse_shutuba_past_html(past_html)
-            except Exception as pe:
-                print(f"past fetch warning for {rid}: {pe}")
+            kl_id = f"{yyyymmdd}{rid[4:6]}{rid[10:12]}" if len(rid) == 12 else ""
+            kl_odds, kl_data = {}, {}
+            if kl_id:
+                try:
+                    kl_odds = parse_keibalab_odds_html(fetch_html(f"https://www.keibalab.jp/db/race/{kl_id}/odds.html"))
+                except Exception as oe:
+                    print(f"keibalab odds warning ({kl_id}): {oe}")
+                try:
+                    kl_data = parse_keibalab_race_html(fetch_html(f"https://www.keibalab.jp/db/race/{kl_id}/"), odds_map=kl_odds)
+                except Exception as re_err:
+                    print(f"keibalab race warning ({kl_id}): {re_err}")
 
-            parsed = parse_shutuba_html(html, rid, grade_hint=grade, date_hint=date_str, past_map=past_map)
+            html = fetch_html(f"https://race.netkeiba.com/race/shutuba.html?race_id={rid}")
+            parsed = parse_shutuba_html(html, rid, grade_hint=grade, date_hint=date_str, kl_data=kl_data, kl_odds=kl_odds)
             if parsed and len(parsed["horses"]) >= 5:
                 fetched_races[parsed["id"]] = parsed
-                print(f"Parsed {parsed['name']} ({len(parsed['horses'])}頭, past={len(past_map)})")
+                print(f"Parsed {parsed['name']} (odds={len(kl_odds)}, kl_data={len(kl_data)})")
         except Exception as e:
             print(f"Failed to parse race_id={rid}: {e}")
 
@@ -475,14 +487,11 @@ def update_race():
         current_data["races"] = fetched_races
         any_confirmed = any(r.get("isConfirmed") for r in fetched_races.values())
         current_data["status"] = "confirmed" if any_confirmed else "pending"
-        print(f"Successfully synced {len(fetched_races)} live races!")
     else:
         print("Live fetch returned empty; retaining existing data.")
-        if "status" not in current_data:
-            current_data["status"] = "confirmed"
 
     current_data["last_updated"] = now_str
-    current_data["update_cycle"] = "土曜朝〜日曜夕方 1時間ごと自動精密同期 (過去5走+オッズ)"
+    current_data["update_cycle"] = "毎週自動同期 v4 (競馬ラボ静的オッズ・脚質 + netkeiba)"
 
     with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
         json.dump(current_data, f, ensure_ascii=False, indent=2)
