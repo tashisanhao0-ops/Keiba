@@ -791,6 +791,9 @@
           </div>
         </div>
 
+        <!-- ★ シミュレーション確率統一 推奨買い目＆市場オッズ乖離 ★ -->
+        <div id="reportUnifiedBetsBox" class="bg-slate-950/90 rounded-2xl p-3.5 border border-amber-500/30 space-y-2.5 text-xs"></div>
+
                 <!-- 買い方・カートへの誘導ボタン -->
         <div class="pt-3 text-center">
           <button onclick="switchTab('betting')" class="w-full sm:w-auto px-6 py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-sm transition shadow-xl shadow-amber-950/40 inline-flex items-center justify-center gap-2 active:scale-95">
@@ -3394,15 +3397,21 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
 
       // 12. 結論・おすすめ・どれ買えばいい？・買い目
       if (ql.includes("どれ") || ql.includes("おすすめ") || ql.includes("買") || ql.includes("結論") || ql.includes("本命") || ql.includes("予想") || ql.includes("教えて")) {
-        const bomb = upsetHorses.find(u => u.num !== top1.num && u.num !== top2.num && u.num !== top3.num) || race.horses.find(h => h.num !== top1.num && h.num !== top2.num && h.num !== top3.num && parseFloat(h.odds) >= 8.0) || race.horses[Math.min(5, race.horses.length - 1)];
-        return `【${race.name}】の現時点での結論（推奨買い目）をまとめたよ！🎯\n\n` +
-          `◎ **本命**: **${top1.num}番 ${top1.name}**（${top1.jockey} / 勝率${top1.winRate}%・複勝率${top1.top3Rate}%）\n` +
-          `◯ **対抗**: **${top2.num}番 ${top2.name}**（${top2.jockey} / 複勝率${top2.top3Rate}%）\n` +
-          `▲ **単穴**: **${top3.num}番 ${top3.name}**（${top3.jockey} / 複勝率${top3.top3Rate}%）\n` +
-          `💣 **特注穴**: **${bomb.num}番 ${bomb.name}**（${bomb.jockey} / ${bomb.odds}）\n\n` +
-          `💡 **買い方の提案**:\n` +
-          `・堅実に狙うなら **馬連・ワイド流し：${top1.num} － ${top2.num}, ${top3.num}, ${bomb.num}**\n` +
-          `・一撃高配当を狙うなら「🎫 買い方・購入カート」タブの3連単フォーメーション（予算3,000円＝30点）がそのまま使えるよ！`;
+        const bInput = document.getElementById('betBudgetInput');
+        const curBudget = Math.max(500, state.currentBudget || (bInput ? parseInt(bInput.value, 10) : 3000) || 3000);
+        const uPlan = buildUnifiedRecommendedBets(currentBetStyle || 'trifecta', curBudget, race);
+        const arrow = uPlan.betType === 'trifecta' ? '→' : '－';
+        const topLines = uPlan.selected.slice(0, 5).map((c, idx) => {
+          const comb = c.r3 ? `${c.r1}${arrow}${c.r2}${arrow}${c.r3}` : `${c.r1}${arrow}${c.r2}`;
+          return `${idx + 1}. **${comb}**（的中確率 **${c.prob.toFixed(2)}%** / 期待値 **${c.ev.toFixed(2)}** / ${c.units * 100}円）`;
+        }).join('\n');
+        const ax = uPlan.axisHorse || top1;
+        return `【${race.name}】の${getSimCountLabel()}シミュレーション確率に基づく結論（購入カート・AI予想印タブと共通）だよ！🎯\n\n` +
+          `◎ **中心軸**: **${ax.num}番 ${ax.name}**（${ax.jockey} / 勝率${ax.winRate}%・複勝率${ax.top3Rate}%）\n` +
+          `◯ **対抗**: **${top2.num}番 ${top2.name}**（${top2.jockey} / 勝率${top2.winRate}%・複勝率${top2.top3Rate}%）\n` +
+          `▲ **単穴**: **${top3.num}番 ${top3.name}**（${top3.jockey} / 勝率${top3.winRate}%・複勝率${top3.top3Rate}%）\n\n` +
+          `🎫 **おすすめ上位買い目（全${uPlan.totalPoints}点 / 計${uPlan.totalAmount.toLocaleString()}円 / カバー率${uPlan.coverRate}%）**:\n` +
+          `${topLines}`;
       }
 
       // 13. その他の自然な会話（挨拶・質問など）
@@ -3892,6 +3901,149 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
 
     // --- シミュレーション計算 (競馬の真の確率・波乱モデル) ---
         // --- シミュレーション計算 (出遅れ癖・ペース展開・騎手戦術 完全連動モンテカルロ) ---
+    // ★ 買い目足切りライン定数（1か所で一元管理） ★
+    const BET_QUALIFY_THRESHOLDS = {
+      minWinRate: 5.0,    // 1着候補：勝率5%未満は除外
+      minTop2Rate: 10.0,  // 2着候補：連対率10%未満は除外
+      minTop3Rate: 15.0,  // 3着候補：複勝率15%未満は除外
+      minComboProb: 0.10  // 単体買い目：的中確率0.1%未満は通常プラン除外
+    };
+
+    function getOddsDiscrepancyInfo(oddsStr, simWinRate) {
+      const numOdds = parseFloat(oddsStr) || 0;
+      if (numOdds <= 1.0) return { marketWinRate: 0, tag: null, label: "" };
+      const marketWinRate = 100.0 / numOdds;
+      const diff = simWinRate - marketWinRate;
+      if (diff >= 3.0 || (simWinRate >= marketWinRate * 1.35 && simWinRate >= 4.0)) {
+        return { marketWinRate, tag: "value", label: "💎 妙味あり" };
+      }
+      if (-diff >= 5.0 || (marketWinRate >= simWinRate * 1.6 && marketWinRate >= 8.0)) {
+        return { marketWinRate, tag: "overbet", label: "⚠️ 過剰人気かも" };
+      }
+      return { marketWinRate, tag: "fair", label: "" };
+    }
+
+    function computeComboCoverRate(combos, betType) {
+      const hist = state.trialTop3History || [];
+      if (!combos || combos.length === 0 || hist.length === 0) return 0;
+      const keySet = new Set(combos.map(c => c.key));
+      let hit = 0;
+      for (let i = 0; i < hist.length; i++) {
+        const [a, b, c] = hist[i];
+        if (betType === "trifecta") {
+          if (keySet.has(`${a}-${b}-${c}`)) hit++;
+        } else if (betType === "sanrenpuku") {
+          const k = [a, b, c].sort((x, y) => x - y).join("-");
+          if (keySet.has(k)) hit++;
+        } else if (betType === "umaren") {
+          const k = a < b ? `${a}-${b}` : `${b}-${a}`;
+          if (keySet.has(k)) hit++;
+        } else if (betType === "wide") {
+          const p1 = a < b ? `${a}-${b}` : `${b}-${a}`;
+          const p2 = a < c ? `${a}-${c}` : `${c}-${a}`;
+          const p3 = b < c ? `${b}-${c}` : `${c}-${b}`;
+          if (keySet.has(p1) || keySet.has(p2) || keySet.has(p3)) hit++;
+        }
+      }
+      return parseFloat(((hit / hist.length) * 100).toFixed(1));
+    }
+
+    // ★ カート・AI予想印・タクティス共通の確率ベース買い目生成エンジン ★
+    function buildUnifiedRecommendedBets(betType, budget, race) {
+      const results = state.monteResults || [];
+      const probsMap = state.comboProbabilities || {};
+      const rawList = probsMap[betType] || [];
+      const statMap = {};
+      results.forEach(r => { statMap[r.num] = r; });
+
+      const th = BET_QUALIFY_THRESHOLDS;
+      const isQualified = (cb) => {
+        if ((cb.prob || 0) < th.minComboProb) return false;
+        const s1 = statMap[cb.r1];
+        const s2 = statMap[cb.r2];
+        const s3 = cb.r3 ? statMap[cb.r3] : null;
+        if (!s1 || !s2) return false;
+        if (betType === "trifecta") {
+          if (!s3) return false;
+          return s1.winRate >= th.minWinRate && s2.top2Rate >= th.minTop2Rate && s3.top3Rate >= th.minTop3Rate;
+        } else if (betType === "sanrenpuku") {
+          if (!s3) return false;
+          const arr = [s1, s2, s3];
+          return arr.every(s => s.top3Rate >= th.minTop3Rate) && arr.some(s => s.top2Rate >= th.minTop2Rate);
+        } else if (betType === "umaren") {
+          return s1.top2Rate >= th.minTop2Rate && s2.top2Rate >= th.minTop2Rate &&
+                 (s1.winRate >= th.minWinRate || s2.winRate >= th.minWinRate);
+        } else {
+          return s1.top3Rate >= th.minTop3Rate && s2.top3Rate >= th.minTop3Rate &&
+                 (s1.top2Rate >= th.minTop2Rate || s2.top2Rate >= th.minTop2Rate);
+        }
+      };
+
+      let filtered = rawList.filter(isQualified);
+      // 軸指定時（カスタム軸のみ）
+      if (state.customAxis && state.customAxis !== "auto") {
+        const axNum = parseInt(state.customAxis, 10);
+        const axFiltered = filtered.filter(cb => betType === "trifecta" ? cb.r1 === axNum : (cb.r1 === axNum || cb.r2 === axNum || cb.r3 === axNum));
+        if (axFiltered.length > 0) filtered = axFiltered;
+      }
+
+      // 厳格フィルタで0件になった場合も、1着候補勝率>=minWinRate・prob>=0.1%を優先してフォールバック
+      if (filtered.length === 0) {
+        filtered = rawList.filter(cb => {
+          const s1 = statMap[cb.r1];
+          return s1 && s1.winRate >= th.minWinRate && (cb.prob || 0) >= th.minComboProb;
+        });
+      }
+      if (filtered.length === 0) {
+        filtered = rawList.filter(cb => {
+          const s1 = statMap[cb.r1];
+          return s1 && s1.winRate >= th.minWinRate;
+        }).slice(0, 10);
+      }
+
+      const normBudget = Math.max(100, Math.floor((budget || 3000) / 100) * 100);
+      const totalUnits = Math.floor(normBudget / 100);
+      const maxPtsCap = betType === "wide" ? 8 : betType === "umaren" ? 10 : 20;
+      const numCombos = Math.min(filtered.length, totalUnits, maxPtsCap);
+      const selected = filtered.slice(0, numCombos).map(cb => ({ ...cb, units: 1 }));
+
+      // 100円単位で予算ちょうどになるよう確率上位（本線）へ傾斜配分
+      let remainingUnits = totalUnits - selected.length;
+      let idx = 0;
+      while (remainingUnits > 0 && selected.length > 0) {
+        selected[idx % Math.min(selected.length, Math.max(1, Math.ceil(selected.length * 0.4)))].units += 1;
+        remainingUnits--;
+        idx++;
+      }
+
+      // Card1 (本線: 複数枚 or 上位) / Card2 (対抗・カバー) に分割
+      const splitIdx = selected.length <= 3 ? selected.length : Math.max(1, Math.ceil(selected.length * 0.4));
+      const mainCombos = selected.slice(0, splitIdx);
+      const subCombos = selected.slice(splitIdx);
+
+      // 統一軸馬：選択された買い目内の最頻1着馬（または勝率1位）
+      const axisCounts = {};
+      selected.forEach(c => { axisCounts[c.r1] = (axisCounts[c.r1] || 0) + c.units; });
+      const topAxisNum = Object.keys(axisCounts).length > 0
+        ? parseInt(Object.entries(axisCounts).sort((a, b) => b[1] - a[1])[0][0], 10)
+        : (results[0] ? results[0].num : 1);
+      const axisHorse = statMap[topAxisNum] || results[0];
+      const coverRate = computeComboCoverRate(selected, betType);
+      const totalAmount = selected.reduce((s, c) => s + c.units * 100, 0);
+
+      return {
+        betType,
+        budget: normBudget,
+        totalPoints: selected.length,
+        totalAmount,
+        coverRate,
+        axisHorse,
+        selected,
+        mainCombos,
+        subCombos
+      };
+    }
+
     function getSimCountLabel() {
       const n = (typeof state !== "undefined" && state.selectedTrials) ? state.selectedTrials : 1000;
       return `${n.toLocaleString()}回`;
@@ -3970,6 +4122,10 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
         let countSlow = 0;
         let countMiddle = 0;
         const trifectaCounts = {};
+        const sanrenpukuCounts = {};
+        const umarenCounts = {};
+        const wideCounts = {};
+        const trialTop3History = [];
         let countRegaleiraDelay = 0;
         let countLemaireGod = 0;
 
@@ -4240,10 +4396,24 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
 
           trialHorses.sort((a, b) => a.time - b.time);
 
-          // ★ 3連単 (1着-2着-3着) 着順組み合わせカウンター ★
+          // ★ 全4券種（3連単・3連複・馬連・ワイド）の出現回数カウンター ★
           if (trialHorses.length >= 3) {
-            const tKey = `${trialHorses[0].num}-${trialHorses[1].num}-${trialHorses[2].num}`;
+            const n1 = trialHorses[0].num, n2 = trialHorses[1].num, n3 = trialHorses[2].num;
+            trialTop3History.push([n1, n2, n3]);
+
+            const tKey = `${n1}-${n2}-${n3}`;
             trifectaCounts[tKey] = (trifectaCounts[tKey] || 0) + 1;
+
+            const sKey = [n1, n2, n3].sort((a, b) => a - b).join('-');
+            sanrenpukuCounts[sKey] = (sanrenpukuCounts[sKey] || 0) + 1;
+
+            const uKey = n1 < n2 ? `${n1}-${n2}` : `${n2}-${n1}`;
+            umarenCounts[uKey] = (umarenCounts[uKey] || 0) + 1;
+
+            [[n1, n2], [n1, n3], [n2, n3]].forEach(([x, y]) => {
+              const wKey = x < y ? `${x}-${y}` : `${y}-${x}`;
+              wideCounts[wKey] = (wideCounts[wKey] || 0) + 1;
+            });
           }
 
           trialHorses.forEach((th, rank) => {
@@ -4298,6 +4468,27 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
           .slice(0, 20);
 
         state.topTrifectaCombos = top20Trifectas;
+        state.trialTop3History = trialTop3History;
+
+        const buildRankedList = (countsObj, bTypeLabel, isTriple) => {
+          return Object.entries(countsObj)
+            .map(([key, count]) => {
+              const parts = key.split('-').map(n => parseInt(n, 10));
+              const r1 = parts[0], r2 = parts[1], r3 = isTriple ? parts[2] : null;
+              const odds = getNetkeibaOdds(bTypeLabel, r1, r2, r3);
+              const prob = parseFloat(((count / trials) * 100).toFixed(2));
+              const ev = odds * (count / trials);
+              return { key, r1, r2, r3, count, prob, odds, ev };
+            })
+            .sort((a, b) => b.count - a.count);
+        };
+
+        state.comboProbabilities = {
+          trifecta: buildRankedList(trifectaCounts, "3連単", true),
+          sanrenpuku: buildRankedList(sanrenpukuCounts, "3連複", true),
+          umaren: buildRankedList(umarenCounts, "馬連", false),
+          wide: buildRankedList(wideCounts, "ワイド", false)
+        };
 
         // 展開カウンターDOM反映
         const elMid = document.getElementById('cntMiddle');
@@ -4590,7 +4781,12 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
           <td class="py-3 px-2 text-center"><span class="waku-${waku} px-2 py-0.5 rounded-lg text-[11px] font-black font-mono-num shadow-sm">${r.num}</span></td>
           <td class="py-3 px-2 font-bold text-slate-100">
             <div>
-              ${r.name} ${upsetNums.includes(r.num) ? '<span class="bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[10px] px-1.5 py-0.5 rounded-md font-black ml-1">💣 穴馬</span>' : ''} <span class="text-[11px] text-emerald-400 font-normal">(${r.jockey || ''})</span> <span class="text-[10px] text-slate-400 font-normal">[${styleNames[r.style]}]</span>
+              ${r.name} ${(() => {
+                const disc = getOddsDiscrepancyInfo(r.odds, r.winRate);
+                if (disc.tag === 'value') return '<span class="bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[10px] px-1.5 py-0.5 rounded-md font-black ml-1">💎 妙味あり</span>';
+                if (disc.tag === 'overbet') return '<span class="bg-rose-500/20 text-rose-300 border border-rose-500/40 text-[10px] px-1.5 py-0.5 rounded-md font-black ml-1">⚠️ 過剰人気かも</span>';
+                return '';
+              })()} ${upsetNums.includes(r.num) ? '<span class="bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[10px] px-1.5 py-0.5 rounded-md font-black ml-1">💣 穴馬</span>' : ''} <span class="text-[11px] text-emerald-400 font-normal">(${r.jockey || ''})</span> <span class="text-[10px] text-slate-400 font-normal">[${styleNames[r.style]}]</span>
             </div>
             <div class="text-[9px] text-slate-400 flex items-center gap-2 mt-0.5 font-mono">
               <span>出遅れ: <strong class="${parseFloat(r.delayRate) >= 15 ? 'text-rose-400 font-bold' : 'text-slate-300'}">${r.delayRate}%</strong></span>
@@ -4799,6 +4995,33 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
           });
           valueContainer.innerHTML = valueHtml;
         }
+      }
+
+      const repBox = document.getElementById('reportUnifiedBetsBox');
+      if (repBox) {
+        const bInput = document.getElementById('betBudgetInput');
+        const curBudget = Math.max(500, state.currentBudget || (bInput ? parseInt(bInput.value, 10) : 3000) || 3000);
+        const uPlan = buildUnifiedRecommendedBets(currentBetStyle || 'trifecta', curBudget, race);
+        const discValues = results.filter(r => getOddsDiscrepancyInfo(r.odds, r.winRate).tag === 'value');
+        const discOver = results.filter(r => getOddsDiscrepancyInfo(r.odds, r.winRate).tag === 'overbet');
+        const typeNames = { trifecta: "3連単", sanrenpuku: "3連複", umaren: "馬連", wide: "ワイド" };
+        const tLabel = typeNames[uPlan.betType] || "3連単";
+        const topCombosHtml = uPlan.selected.slice(0, 5).map(c => {
+          const arrow = (uPlan.betType === 'trifecta') ? '→' : '－';
+          const comboTxt = c.r3 ? `${c.r1}${arrow}${c.r2}${arrow}${c.r3}` : `${c.r1}${arrow}${c.r2}`;
+          return `<span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 font-mono text-[11px]"><strong class="text-amber-300">${comboTxt}</strong> <span class="text-slate-400">${c.prob.toFixed(2)}% / EV ${(c.ev).toFixed(2)}</span></span>`;
+        }).join(' ');
+        repBox.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
+            <span class="font-black text-amber-400">🎯 確率ベース統一推奨買い目 (${tLabel}・${uPlan.totalPoints}点 / ${uPlan.totalAmount.toLocaleString()}円)</span>
+            <span class="text-[11px] font-mono text-emerald-300 font-bold">軸: ${uPlan.axisHorse ? `${uPlan.axisHorse.num}番 ${uPlan.axisHorse.name}` : '-'} ｜ カバー率: ${uPlan.coverRate}%</span>
+          </div>
+          <div class="flex flex-wrap gap-1.5">${topCombosHtml || '<span class="text-slate-400">条件に合う買い目なし</span>'}</div>
+          <div class="text-[11px] text-slate-300 pt-1 flex flex-wrap gap-3">
+            <span>💎 <strong>妙味あり</strong>: ${discValues.map(r => `${r.num}番${r.name}(勝率${r.winRate}% vs 市場${getOddsDiscrepancyInfo(r.odds, r.winRate).marketWinRate.toFixed(1)}%)`).join('、') || 'なし'}</span>
+            <span>⚠️ <strong>過剰人気かも</strong>: ${discOver.map(r => `${r.num}番${r.name}(勝率${r.winRate}% vs 市場${getOddsDiscrepancyInfo(r.odds, r.winRate).marketWinRate.toFixed(1)}%)`).join('、') || 'なし'}</span>
+          </div>
+        `;
       }
 
       calculateAndRenderBets();
@@ -5890,318 +6113,118 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
       const container = document.getElementById('netkeibaCardsList');
       if (!container) return;
 
-      // ★ ユーザー入力予算を確実に取得 (デフォルト3000円) ★
       const budgetInput = document.getElementById('betBudgetInput');
       const budget = Math.max(500, state.currentBudget || (budgetInput ? parseInt(budgetInput.value, 10) : 3000) || 3000);
 
-      // 券種に応じたカードタイトルとラベル
       const styleLabels = {
         trifecta: "3連単",
         sanrenpuku: "3連複",
         umaren: "馬連",
         wide: "ワイド"
       };
-      const activeType = styleLabels[currentBetStyle] || "3連単";
+      const betKey = currentBetStyle || "trifecta";
+      const activeType = styleLabels[betKey] || "3連単";
       const lblEl = document.getElementById('cartBetTypeLabel');
       if (lblEl) lblEl.textContent = activeType;
 
-      // 軸馬の選定
-      let axis1 = state.monteResults[0]; // ◎
-      if (state.customAxis && state.customAxis !== "auto") {
-        const customNum = parseInt(state.customAxis, 10);
-        const found = state.monteResults.find(x => x.num === customNum);
-        if (found) axis1 = found;
-      }
-
-      // 相手馬（軸馬以外のシミュレーション上位馬）
-      const contenders = state.monteResults.filter(x => x.num !== axis1.num);
-      const h2 = contenders[0] || state.monteResults[1]; // ◯
-      const h3 = contenders[1] || state.monteResults[2]; // ▲
-      const h4 = contenders[2] || state.monteResults[3]; // △
-      const h5 = contenders[3] || state.monteResults[4] || state.monteResults[1]; // ☆
-
-      // 厳選穴馬 (本命・対抗・単穴と重複しない完全独立な伏兵を厳選！)
-      const upsetHorses = getSelectedUpsetHorses(race);
-      const rawUpsets = upsetHorses.filter(
-        u => u.num !== axis1.num && u.num !== h2.num && u.num !== h3.num
-      );
-      const remainingOdds = race.horses.filter(
-        h => h.num !== axis1.num && h.num !== h2.num && h.num !== h3.num && parseFloat(h.odds) >= 7.0
-      );
-      const u1 = rawUpsets[0] ? rawUpsets[0].num : (remainingOdds[0] ? remainingOdds[0].num : (h4 ? h4.num : 8));
-      const u2 = rawUpsets[1] ? rawUpsets[1].num : (remainingOdds[1] ? remainingOdds[1].num : (h5 ? h5.num : 10));
-
-      // マーク辞書
       const marks = {};
-      race.horses.forEach(h => {
-        if (h.num === axis1.num) marks[h.num] = "◎";
-        else if (h.num === h2.num) marks[h.num] = "◯";
-        else if (h.num === h3.num) marks[h.num] = "▲";
-        else if (upsetHorses.some(u => u.num === h.num)) marks[h.num] = "💣";
-        else if (h.num === h4.num || h.num === h5.num) marks[h.num] = "△";
-        else marks[h.num] = "消";
+      state.monteResults.forEach((r, idx) => {
+        marks[r.num] = idx === 0 ? "◎" : idx === 1 ? "◯" : idx === 2 ? "▲" : idx <= 4 ? "△" : "消";
       });
 
-      // ★ 予算連動・動的カード点数最適化アルゴリズム ★
-      // ユーザーの入力予算（例：1000円、2000円、3000円、5000円）に合わせて、
-      // 予算内にピッタリ収まるようフォーメーションの買い目点数と倍率を動的配分！
       let cardConfigs = [];
+      const uPlan = buildUnifiedRecommendedBets(betKey, budget, race);
 
       if (state.betFormationMode === 'top20' && state.topTrifectaCombos && state.topTrifectaCombos.length > 0) {
-        // --- 🏆 5,000回シミュ 3連単上位20組ベタ買いモード ---
         const m = (state.cardMultipliers && state.cardMultipliers["card_top20"] !== undefined)
-          ? state.cardMultipliers["card_top20"]
-          : 1;
+          ? state.cardMultipliers["card_top20"] : 1;
         cardConfigs.push({
           id: "card_top20",
           title: `Card 1: ${getSimCountLabel()}試行 3連単出現TOP20ベタ買い`,
           type: "3連単",
           isTop20Direct: true,
+          isDirectProbList: true,
           multiplier: m,
           expanded: state.cardExpanded ? !!state.cardExpanded["card_top20"] : true,
           combos: state.topTrifectaCombos.map(item => ({
-            r1: item.r1,
-            r2: item.r2,
-            r3: item.r3,
-            odds: item.odds,
-            prob: item.prob,
-            count: item.count
+            key: item.key, r1: item.r1, r2: item.r2, r3: item.r3,
+            odds: item.odds, prob: item.prob, ev: item.ev, count: item.count, units: m
           }))
         });
-      } else
-
-      if (currentBetStyle === "sanrenpuku") {
-        // --- 3連複モード ---
-        if (budget <= 1000) {
+      } else {
+        const toRows = (list) => ({
+          firstRow: Array.from(new Set(list.map(c => c.r1))),
+          secondRow: Array.from(new Set(list.map(c => c.r2))),
+          thirdRow: list.some(c => c.r3) ? Array.from(new Set(list.map(c => c.r3).filter(Boolean))) : []
+        });
+        if (uPlan.mainCombos.length > 0) {
+          const rows = toRows(uPlan.mainCombos);
           cardConfigs.push({
-            id: "card_1", title: "3連複 2頭軸流し (◎ × 💣 穴馬)", type: "3連複", isTrio: true,
-            multiplier: 1, expanded: state.cardExpanded ? !!state.cardExpanded["card_1"] : false,
-            firstRow: [axis1.num], secondRow: [u1], thirdRow: [h2.num, h3.num, u2, h4.num, h5.num]
-          });
-          cardConfigs.push({
-            id: "card_2", title: "3連複 本線ボックス (手堅い元本確保)", type: "3連複", isTrio: true,
-            multiplier: 1, expanded: state.cardExpanded ? !!state.cardExpanded["card_2"] : false,
-            firstRow: [axis1.num, h2.num], secondRow: [axis1.num, h2.num, h3.num], thirdRow: [axis1.num, h2.num, h3.num, u1]
-          });
-        } else if (budget <= 2000) {
-          cardConfigs.push({
-            id: "card_1", title: "3連複 2頭軸流し (厚張り 200円)", type: "3連複", isTrio: true,
-            multiplier: 2, expanded: state.cardExpanded ? !!state.cardExpanded["card_1"] : false,
-            firstRow: [axis1.num], secondRow: [u1], thirdRow: [h2.num, h3.num, u2, h4.num, h5.num]
-          });
-          cardConfigs.push({
-            id: "card_2", title: "3連複 本線・穴目流し (各100円)", type: "3連複", isTrio: true,
-            multiplier: 1, expanded: state.cardExpanded ? !!state.cardExpanded["card_2"] : false,
-            firstRow: [axis1.num], secondRow: [h2.num, h3.num], thirdRow: [h2.num, h3.num, u1, u2, h4.num, h5.num]
-          });
-        } else {
-          const m1 = Math.max(1, Math.floor(budget / 1500));
-          cardConfigs.push({
-            id: "card_1", title: `3連複 2頭軸流し (厚張り ${m1*100}円)`, type: "3連複", isTrio: true,
-            multiplier: m1, expanded: state.cardExpanded ? !!state.cardExpanded["card_1"] : false,
-            firstRow: [axis1.num], secondRow: [u1], thirdRow: [h2.num, h3.num, u2, h4.num, h5.num]
-          });
-          cardConfigs.push({
-            id: "card_2", title: "3連複 穴目手広カバー (各100円)", type: "3連複", isTrio: true,
-            multiplier: 1, expanded: state.cardExpanded ? !!state.cardExpanded["card_2"] : false,
-            firstRow: [u1, u2], secondRow: [axis1.num, h2.num, u1, u2], thirdRow: [axis1.num, h2.num, h3.num, u1, u2, h4.num, h5.num]
+            id: "card_1",
+            title: `Card 1: 確率上位・本線 (${activeType})`,
+            type: activeType,
+            isPair: betKey === "umaren" || betKey === "wide",
+            isTrio: betKey === "sanrenpuku",
+            isDirectProbList: true,
+            multiplier: 1,
+            expanded: state.cardExpanded ? !!state.cardExpanded["card_1"] : true,
+            combos: uPlan.mainCombos,
+            ...rows
           });
         }
-      } else if (currentBetStyle === "umaren") {
-        // --- 馬連モード ---
-        const pts1 = 4;
-        const pts2 = 4;
-        const m1 = Math.max(1, Math.floor((budget * 0.6) / (pts1 * 100)));
-        const m2 = Math.max(1, Math.floor((budget - (pts1 * m1 * 100)) / (pts2 * 100)));
-        cardConfigs.push({
-          id: "card_1", title: `馬連 1頭軸流し (本線厚張り ${m1*100}円)`, type: "馬連", isPair: true,
-          multiplier: m1, expanded: state.cardExpanded ? !!state.cardExpanded["card_1"] : false,
-          firstRow: [axis1.num], secondRow: [h2.num, h3.num, u1, u2], thirdRow: []
-        });
-        cardConfigs.push({
-          id: "card_2", title: `馬連 穴馬流し (万馬券狙い ${m2*100}円)`, type: "馬連", isPair: true,
-          multiplier: m2, expanded: state.cardExpanded ? !!state.cardExpanded["card_2"] : false,
-          firstRow: [u1, u2], secondRow: [axis1.num, h2.num, h3.num], thirdRow: []
-        });
-      } else if (currentBetStyle === "wide") {
-        // --- ワイドモード ---
-        const m1 = Math.max(1, Math.floor((budget * 0.5) / 400));
-        const m2 = Math.max(1, Math.floor((budget * 0.5) / 600));
-        cardConfigs.push({
-          id: "card_1", title: `ワイド 本線手堅い元本回収 (${m1*100}円)`, type: "ワイド", isPair: true,
-          multiplier: m1, expanded: state.cardExpanded ? !!state.cardExpanded["card_1"] : false,
-          firstRow: [axis1.num], secondRow: [h2.num, h3.num], thirdRow: []
-        });
-        cardConfigs.push({
-          id: "card_2", title: `ワイド 穴馬ダブル流し (高回収率 ${m2*100}円)`, type: "ワイド", isPair: true,
-          multiplier: m2, expanded: state.cardExpanded ? !!state.cardExpanded["card_2"] : false,
-          firstRow: [u1, u2], secondRow: [axis1.num, h2.num, h3.num], thirdRow: []
-        });
-      } else {
-        // --- 3連単モード (デフォルト: どのレースでも全頭重複ゼロ・完全動的配備) ---
-        // 予算に応じた買い目点数と厚張りの動的構成
-        if (budget <= 1000) {
+        if (uPlan.subCombos.length > 0) {
+          const rows = toRows(uPlan.subCombos);
           cardConfigs.push({
-            id: "card_1", title: "Card 1: 本線実力決着 (各100円)", type: "3連単",
-            multiplier: 1, expanded: state.cardExpanded ? !!state.cardExpanded["card_1"] : false,
-            firstRow: [axis1.num],
-            secondRow: [h2.num, h3.num],
-            thirdRow: [h2.num, h3.num, u1]
-          });
-          cardConfigs.push({
-            id: "card_2", title: "Card 2: 穴目・波乱カバー (各100円)", type: "3連単",
-            multiplier: 1, expanded: state.cardExpanded ? !!state.cardExpanded["card_2"] : false,
-            firstRow: [h2.num, u1],
-            secondRow: [axis1.num, h2.num, u1],
-            thirdRow: [axis1.num, h2.num, h3.num, u1]
-          });
-        } else if (budget <= 2000) {
-          cardConfigs.push({
-            id: "card_1", title: "Card 1: 本線実力決着 (各100円)", type: "3連単",
-            multiplier: 1, expanded: state.cardExpanded ? !!state.cardExpanded["card_1"] : false,
-            firstRow: [axis1.num],
-            secondRow: [h2.num, h3.num, u1],
-            thirdRow: [h2.num, h3.num, u1, h4 ? h4.num : u2]
-          });
-          cardConfigs.push({
-            id: "card_2", title: "Card 2: 穴目・波乱カバー (各100円)", type: "3連単",
-            multiplier: 1, expanded: state.cardExpanded ? !!state.cardExpanded["card_2"] : false,
-            firstRow: [h2.num, u1],
-            secondRow: [axis1.num, h2.num, u1],
-            thirdRow: [axis1.num, h2.num, h3.num, u1, u2]
-          });
-        } else if (budget <= 3500) {
-          // 予算3,000円: Card 1 (11点 1,100円) + Card 2 (19点 1,900円) = 30点 ピッタリ3,000円！ (netkeiba公式画面完全合致)
-          cardConfigs.push({
-            id: "card_1", title: "Card 1: フォーメーション (王道本線)", type: "3連単",
-            multiplier: 1, expanded: state.cardExpanded ? !!state.cardExpanded["card_1"] : false,
-            firstRow: [axis1.num],
-            secondRow: [h2.num, h3.num, u1],
-            thirdRow: [u2, h2.num, h4 ? h4.num : u1, h5 ? h5.num : u2]
-          });
-          cardConfigs.push({
-            id: "card_2", title: "Card 2: フォーメーション (高配当・波乱穴目)", type: "3連単",
-            multiplier: 1, expanded: state.cardExpanded ? !!state.cardExpanded["card_2"] : false,
-            firstRow: [h2.num, u2],
-            secondRow: [axis1.num, h2.num, u2],
-            thirdRow: [u1, axis1.num, h2.num, h3.num, h4 ? h4.num : u1, h5 ? h5.num : u2]
-          });
-        } else {
-          // 予算5,000円〜高額予算
-          const m1 = Math.max(1, Math.floor((budget * 0.45) / 1200));
-          const m2 = Math.max(1, Math.floor((budget - (1200 * m1)) / 1800));
-          cardConfigs.push({
-            id: "card_1", title: `Card 1: 本線実力決着 (厚張り ${m1*100}円)`, type: "3連単",
-            multiplier: m1, expanded: state.cardExpanded ? !!state.cardExpanded["card_1"] : false,
-            firstRow: [axis1.num],
-            secondRow: [h2.num, h3.num, u1],
-            thirdRow: [h2.num, h3.num, u1, h4 ? h4.num : u2, h5 ? h5.num : u2]
-          });
-          cardConfigs.push({
-            id: "card_2", title: `Card 2: 波乱・穴目カバー (${m2*100}円)`, type: "3連単",
-            multiplier: m2, expanded: state.cardExpanded ? !!state.cardExpanded["card_2"] : false,
-            firstRow: [h2.num, u1],
-            secondRow: [axis1.num, h2.num, u1, h3.num],
-            thirdRow: [axis1.num, h2.num, h3.num, u1, u2, h4 ? h4.num : u2]
+            id: "card_2",
+            title: `Card 2: 対抗・確率カバー (${activeType})`,
+            type: activeType,
+            isPair: betKey === "umaren" || betKey === "wide",
+            isTrio: betKey === "sanrenpuku",
+            isDirectProbList: true,
+            multiplier: 1,
+            expanded: state.cardExpanded ? !!state.cardExpanded["card_2"] : false,
+            combos: uPlan.subCombos,
+            ...rows
           });
         }
       }
 
       state.currentCardConfigs = cardConfigs;
-
-      // カード描画
       container.innerHTML = "";
       let grandTotalPoints = 0;
       let grandTotalAmount = 0;
+      let allSelectedCombos = [];
 
       cardConfigs.forEach((card, cIdx) => {
-        // ★ 各行の重複馬番を完全に排除し、昇順ソートして正規化 ★
-        card.firstRow = Array.from(new Set(card.firstRow)).filter(n => n && race.horses.some(h => h.num === n)).sort((a,b) => a - b);
-        card.secondRow = Array.from(new Set(card.secondRow)).filter(n => n && race.horses.some(h => h.num === n)).sort((a,b) => a - b);
-        if (card.thirdRow) {
-          card.thirdRow = Array.from(new Set(card.thirdRow)).filter(n => n && race.horses.some(h => h.num === n)).sort((a,b) => a - b);
-        }
+        const cardMultOverride = (state.cardMultipliers && state.cardMultipliers[card.id] !== undefined)
+          ? state.cardMultipliers[card.id] : null;
 
-        // 全組み合わせの計算 (券種：3連単 / 3連複 / 馬連 / ワイド / TOP20ベタ買い)
-        let combos = [];
-        const seenKeys = new Set();
+        const combos = (card.combos || []).map(cb => {
+          const u = cardMultOverride !== null ? cardMultOverride : (cb.units || 1);
+          const evVal = (cb.ev !== undefined) ? cb.ev : (cb.odds * ((cb.prob || 0) / 100));
+          return { ...cb, units: u, ev: evVal };
+        });
 
-        if (card.isTop20Direct) {
-          combos = card.combos.map(cb => ({ ...cb }));
-        } else
-
-        if (card.isPair) {
-          // 馬連 / ワイド
-          card.firstRow.forEach(r1 => {
-            card.secondRow.forEach(r2 => {
-              if (r1 === r2) return;
-              const minR = Math.min(r1, r2);
-              const maxR = Math.max(r1, r2);
-              const pairKey = `${minR}-${maxR}`;
-              if (!seenKeys.has(pairKey)) {
-                seenKeys.add(pairKey);
-                const odds = getNetkeibaOdds(card.type, minR, maxR);
-                combos.push({ r1: minR, r2: maxR, r3: null, odds });
-              }
-            });
-          });
-        } else if (card.isTrio) {
-          // 3連複
-          card.firstRow.forEach(r1 => {
-            card.secondRow.forEach(r2 => {
-              if (r2 === r1) return;
-              card.thirdRow.forEach(r3 => {
-                if (r3 === r1 || r3 === r2) return;
-                const sorted = [r1, r2, r3].sort((x, y) => x - y);
-                const trioKey = sorted.join('-');
-                if (!seenKeys.has(trioKey)) {
-                  seenKeys.add(trioKey);
-                  const odds = getNetkeibaOdds("3連複", sorted[0], sorted[1], sorted[2]);
-                  combos.push({ r1: sorted[0], r2: sorted[1], r3: sorted[2], odds });
-                }
-              });
-            });
-          });
-        } else {
-          // 3連単
-          card.firstRow.forEach(r1 => {
-            card.secondRow.forEach(r2 => {
-              if (r2 === r1) return;
-              card.thirdRow.forEach(r3 => {
-                if (r3 === r1 || r3 === r2) return;
-                const odds = getNetkeibaOdds("3連単", r1, r2, r3);
-                combos.push({ r1, r2, r3, odds });
-              });
-            });
-          });
-        }
-
+        allSelectedCombos = allSelectedCombos.concat(combos);
         const points = combos.length;
-        const multiplier = (state.cardMultipliers && state.cardMultipliers[card.id] !== undefined)
-          ? state.cardMultipliers[card.id]
-          : (card.multiplier || 1);
-        const cardAmount = points * multiplier * 100;
+        const cardAmount = combos.reduce((s, c) => s + c.units * 100, 0);
+        const avgMult = points > 0 ? Math.max(1, Math.round(cardAmount / (points * 100))) : 1;
         grandTotalPoints += points;
         grandTotalAmount += cardAmount;
 
         const oddsList = combos.map(x => x.odds);
-        const minOdds = oddsList.length > 0 ? Math.min(...oddsList) : 10.0;
-        const maxOdds = oddsList.length > 0 ? Math.max(...oddsList) : 1000.0;
+        const minOdds = oddsList.length > 0 ? Math.min(...oddsList) : 0;
+        const maxOdds = oddsList.length > 0 ? Math.max(...oddsList) : 0;
+        const minPayout = combos.length > 0 ? Math.min(...combos.map(c => Math.round(c.odds * c.units * 100))) : 0;
+        const maxPayout = combos.length > 0 ? Math.max(...combos.map(c => Math.round(c.odds * c.units * 100))) : 0;
+        const cardCoverRate = computeComboCoverRate(combos, betKey);
 
-        const minPayout = Math.round(minOdds * multiplier * 100);
-        const maxPayout = Math.round(maxOdds * multiplier * 100);
-
-        // 各行のバッジ生成 (重複を絶対に許さない完全防壁)
         const makeBadges = (rowList) => {
-          const uniqueList = Array.from(new Set(rowList)).sort((a, b) => a - b);
+          const uniqueList = Array.from(new Set(rowList || [])).sort((a, b) => a - b);
           return uniqueList.map(num => {
             const waku = getWaku(num, race.horses.length);
             const mark = marks[num] || "";
-            const markColor = mark === "◎" ? "text-rose-500" :
-                              mark === "◯" ? "text-slate-300" :
-                              mark === "▲" ? "text-amber-400" :
-                              mark === "💣" ? "text-emerald-400" :
-                              mark === "消" ? "text-slate-500" : "text-blue-400";
+            const markColor = mark === "◎" ? "text-rose-500" : mark === "◯" ? "text-slate-300" : mark === "▲" ? "text-amber-400" : "text-blue-400";
             return `
               <div class="flex flex-col items-center">
                 <span class="text-[10px] font-black ${markColor} leading-none h-3">${mark}</span>
@@ -6214,109 +6237,50 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
         const cardEl = document.createElement('div');
         cardEl.className = "bg-slate-950 border border-slate-800 rounded-2xl p-3 sm:p-4 shadow-xl space-y-3 w-full overflow-hidden";
         cardEl.innerHTML = `
-          <!-- カードヘッダー -->
           <div class="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
               <span class="text-xs sm:text-sm font-black text-white">${card.title}</span>
               <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-900 border border-slate-700 text-slate-300 font-bold font-mono-num">${card.type}</span>
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-bold font-mono-num">的中率 ${cardCoverRate}%</span>
             </div>
-            <button onclick="resetCard(${cIdx})" title="リセット" class="w-7 h-7 rounded-full bg-slate-900 border border-slate-800 text-slate-400 hover:text-white flex items-center justify-center text-xs transition">
-              🗑️
-            </button>
+            <button onclick="resetCard(${cIdx})" title="リセット" class="w-7 h-7 rounded-full bg-slate-900 border border-slate-800 text-slate-400 hover:text-white flex items-center justify-center text-xs transition">🗑️</button>
           </div>
 
-          <!-- カードメイン（写真レイアウト完全再現） -->
           <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 sm:gap-4 items-center">
-            <!-- 左カラム：着順行 ＆ 倍率レンジ -->
             <div class="sm:col-span-7 space-y-2">
-              ${card.isTop20Direct ? `
-                <div class="space-y-1.5">
-                  <div class="flex items-center gap-2 flex-wrap">
-                    <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-black text-xs border border-amber-500/30">🏆 ${getSimCountLabel()}統計直結</span>
-                    <span class="text-xs text-white font-bold">的中確率 上位20通り一括購入</span>
-                  </div>
-                  <div class="text-[11px] text-slate-300 space-y-1 bg-slate-900/60 p-2 rounded-lg border border-slate-800">
-                    <div class="flex justify-between">
-                      <span class="text-slate-400">上位3組プレビュー:</span>
-                      <span class="text-amber-400 font-mono text-[10px]">下部ボタンで全20組展開可</span>
-                    </div>
-                    ${combos.slice(0, 3).map((cb, i) => {
-                      const medal = i === 0 ? "🥇" : i === 1 ? "🥈" : "🥉";
-                      return `
-                        <div class="flex items-center gap-1.5 font-mono text-[11px]">
-                          <span>${medal}</span>
-                          <span class="waku-${getWaku(cb.r1, race.horses.length)} px-1.5 py-0.2 rounded font-bold text-[10px]">${cb.r1}</span>
-                          <span>→</span>
-                          <span class="waku-${getWaku(cb.r2, race.horses.length)} px-1.5 py-0.2 rounded font-bold text-[10px]">${cb.r2}</span>
-                          <span>→</span>
-                          <span class="waku-${getWaku(cb.r3, race.horses.length)} px-1.5 py-0.2 rounded font-bold text-[10px]">${cb.r3}</span>
-                          <span class="text-emerald-400 font-bold ml-1">${cb.odds.toFixed(1)}倍</span>
-                          <span class="text-amber-400 text-[10px]">(${cb.prob.toFixed(2)}%)</span>
-                        </div>
-                      `;
-                    }).join("")}
-                  </div>
-                  <div class="text-[11px] text-slate-400 font-mono-num">
-                    他17点（計20点） ｜ 倍率レンジ: ${minOdds.toFixed(1)}倍 〜 ${maxOdds.toFixed(1)}倍
-                  </div>
-                </div>
-              ` : `
-              <!-- 1着 -->
               <div class="flex items-center gap-2 sm:gap-3">
-                <span class="w-10 sm:w-12 py-0.5 rounded bg-slate-800 text-slate-200 font-black text-xs text-center font-mono shrink-0">${card.isPair || card.isTrio ? (card.title.includes("2頭軸") ? "軸①" : "1頭目") : "1着"}</span>
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  ${makeBadges(card.firstRow)}
-                </div>
+                <span class="w-10 sm:w-12 py-0.5 rounded bg-slate-800 text-slate-200 font-black text-xs text-center font-mono shrink-0">${card.isPair || card.isTrio ? "1頭目" : "1着"}</span>
+                <div class="flex items-center gap-1.5 flex-wrap">${makeBadges(card.firstRow)}</div>
               </div>
-              <!-- 2着 -->
               <div class="flex items-center gap-2 sm:gap-3">
-                <span class="w-10 sm:w-12 py-0.5 rounded bg-slate-800 text-slate-200 font-black text-xs text-center font-mono shrink-0">${card.isPair || card.isTrio ? (card.title.includes("2頭軸") ? "軸②" : "相手") : "2着"}</span>
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  ${makeBadges(card.secondRow)}
-                </div>
+                <span class="w-10 sm:w-12 py-0.5 rounded bg-slate-800 text-slate-200 font-black text-xs text-center font-mono shrink-0">${card.isPair || card.isTrio ? "相手" : "2着"}</span>
+                <div class="flex items-center gap-1.5 flex-wrap">${makeBadges(card.secondRow)}</div>
               </div>
-              <!-- 3着 (馬連・ワイド時は非表示) -->
               ${!card.isPair ? `
               <div class="flex items-center gap-2 sm:gap-3">
                 <span class="w-10 sm:w-12 py-0.5 rounded bg-slate-800 text-slate-200 font-black text-xs text-center font-mono shrink-0">${card.isTrio ? '3頭目' : '3着'}</span>
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  ${makeBadges(card.thirdRow)}
-                </div>
+                <div class="flex items-center gap-1.5 flex-wrap">${makeBadges(card.thirdRow)}</div>
               </div>` : ''}
-              <!-- 倍率レンジ -->
               <div class="text-[11px] text-slate-400 font-mono-num pt-1">
-                ${minOdds.toFixed(1)}倍 〜 ${maxOdds.toFixed(1)}倍
+                倍率レンジ: ${minOdds.toFixed(1)}倍 〜 ${maxOdds.toFixed(1)}倍
               </div>
-              `}
             </div>
 
-            <!-- 右カラム：各金額ステッパー ＆ 点数・想定払戻 -->
             <div class="sm:col-span-5 flex flex-col sm:items-end justify-center bg-slate-900/50 sm:bg-transparent p-2.5 sm:p-0 rounded-xl space-y-1.5 text-right font-mono-num">
-              <!-- 各 100円 ステッパー (写真再現・完全連動) -->
               <div class="flex items-center justify-end gap-1.5">
-                <span class="text-xs text-slate-300 font-bold">各</span>
+                <span class="text-xs text-slate-300 font-bold">単価</span>
                 <button onclick="changeCardMultiplier(${cIdx}, -1)" class="w-7 h-7 rounded-full bg-slate-800 hover:bg-slate-700 active:scale-95 text-white font-black text-sm flex items-center justify-center transition border border-slate-700 shadow-sm">−</button>
-                <input type="number" min="1" max="100" value="${multiplier}" onchange="setCardMultiplierDirect(${cIdx}, this.value)" class="w-12 text-center bg-slate-900 border border-slate-700 focus:border-amber-400 rounded-lg text-white font-black text-xs py-1 font-mono-num shadow-inner">
+                <input type="number" min="1" max="100" value="${avgMult}" onchange="setCardMultiplierDirect(${cIdx}, this.value)" class="w-12 text-center bg-slate-900 border border-slate-700 focus:border-amber-400 rounded-lg text-white font-black text-xs py-1 font-mono-num shadow-inner">
                 <span class="text-xs text-slate-300 font-bold">00円</span>
                 <button onclick="changeCardMultiplier(${cIdx}, 1)" class="w-7 h-7 rounded-full bg-slate-800 hover:bg-slate-700 active:scale-95 text-white font-black text-sm flex items-center justify-center transition border border-slate-700 shadow-sm">＋</button>
               </div>
-
-              <!-- 点数 & 合計金額 -->
               <div class="text-xs sm:text-sm font-black text-white">
                 <strong class="text-amber-400 text-sm sm:text-base">${points}点</strong> 計 <strong class="text-white">${cardAmount.toLocaleString()}円</strong>
               </div>
-
-              <!-- 想定払戻レンジ -->
-              <div class="text-[11px] text-slate-300">
-                ${minPayout.toLocaleString()}円 〜 ${maxPayout.toLocaleString()}円
-              </div>
-              <div class="text-[10px] text-emerald-400 font-bold">
-                ( 純利益: ${(minPayout - cardAmount).toLocaleString()}円 〜 ${(maxPayout - cardAmount).toLocaleString()}円 )
-              </div>
+              <div class="text-[11px] text-slate-300">${minPayout.toLocaleString()}円 〜 ${maxPayout.toLocaleString()}円</div>
             </div>
           </div>
 
-          <!-- 展開する ∨ ボタン -->
           <div class="border-t border-slate-800/80 pt-2 text-center">
             <button onclick="toggleExpandCard(${cIdx})" class="w-full text-center text-xs font-bold text-slate-400 hover:text-white transition py-1 flex items-center justify-center gap-1">
               <span>${card.expanded ? '閉じる ∧' : '展開する ∨'}</span>
@@ -6324,35 +6288,36 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
             </button>
           </div>
 
-          <!-- 展開された組み合わせ明細テーブル (アコーディオン) -->
           ${card.expanded ? `
-            <div class="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900/60 p-2 text-xs font-mono-num max-h-60 overflow-y-auto">
+            <div class="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900/60 p-2 text-xs font-mono-num max-h-64 overflow-y-auto">
               <table class="w-full text-left text-xs">
                 <thead>
                   <tr class="border-b border-slate-800 text-slate-400 text-[10px]">
-                    <th class="py-1 px-2">順位 / 組合せ</th>
+                    <th class="py-1 px-2">組合せ</th>
                     <th class="py-1 px-2">オッズ</th>
-                    <th class="py-1 px-2">出現率</th>
+                    <th class="py-1 px-2">的中確率</th>
+                    <th class="py-1 px-2">期待値</th>
                     <th class="py-1 px-2 text-right">購入</th>
                     <th class="py-1 px-2 text-right text-amber-300">払戻</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-800/40">
-                  ${combos.map((cb, cbIdx) => {
-                    const cbPayout = Math.round(cb.odds * multiplier * 100);
+                  ${combos.map((cb) => {
+                    const cbPay = Math.round(cb.odds * cb.units * 100);
+                    const evCls = cb.ev >= 1.0 ? "text-emerald-400 font-black" : "text-slate-300";
                     return `
                       <tr class="hover:bg-slate-800/40">
                         <td class="py-1 px-2 font-bold text-white">
-                          ${card.isTop20Direct ? `<span class="text-[10px] text-amber-400 mr-1">${cbIdx+1}位</span>` : ''}
                           <span class="waku-${getWaku(cb.r1, race.horses.length)} px-1.5 py-0.2 rounded text-[10px]">${cb.r1}</span>
                           ${card.isPair ? '－' : card.isTrio ? '－' : '→'}
                           <span class="waku-${getWaku(cb.r2, race.horses.length)} px-1.5 py-0.2 rounded text-[10px]">${cb.r2}</span>
                           ${cb.r3 ? (card.isTrio ? '－' : '→') + `<span class="waku-${getWaku(cb.r3, race.horses.length)} px-1.5 py-0.2 rounded text-[10px]">${cb.r3}</span>` : ''}
                         </td>
                         <td class="py-1 px-2 text-emerald-400">${cb.odds.toFixed(1)}倍</td>
-                        <td class="py-1 px-2 text-amber-400 text-[10px]">${cb.prob ? cb.prob.toFixed(2) + '%' : '-'}</td>
-                        <td class="py-1 px-2 text-right text-slate-300">${(multiplier * 100).toLocaleString()}円</td>
-                        <td class="py-1 px-2 text-right font-black text-amber-300">${cbPayout.toLocaleString()}円</td>
+                        <td class="py-1 px-2 text-amber-400 font-bold">的中確率${cb.prob ? cb.prob.toFixed(2) : '0.00'}%</td>
+                        <td class="py-1 px-2 ${evCls}">EV ${cb.ev.toFixed(2)}</td>
+                        <td class="py-1 px-2 text-right text-slate-300">${(cb.units * 100).toLocaleString()}円</td>
+                        <td class="py-1 px-2 text-right font-black text-amber-300">${cbPay.toLocaleString()}円</td>
                       </tr>
                     `;
                   }).join("")}
@@ -6364,13 +6329,11 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
         container.appendChild(cardEl);
       });
 
-      // スティッキーサマリー更新
+      const totalCoverRate = computeComboCoverRate(allSelectedCombos, betKey);
       const stickyLabel = document.getElementById('cartStickyTotalLabel');
       if (stickyLabel) {
-        stickyLabel.textContent = `${cardConfigs.length}組 ${grandTotalPoints}点 / 合計 ${grandTotalAmount.toLocaleString()}円`;
+        stickyLabel.textContent = `${cardConfigs.length}組 ${grandTotalPoints}点 / 合計 ${grandTotalAmount.toLocaleString()}円 (カバー率 ${totalCoverRate}%)`;
       }
-
-      // ヘッダーラベル更新
       const betTotalEl = document.getElementById('betTotalAmount');
       if (betTotalEl) betTotalEl.textContent = grandTotalAmount.toLocaleString();
     }
