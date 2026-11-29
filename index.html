@@ -308,7 +308,7 @@
             <span class="flex items-center gap-1.5">
               <span>📍</span> リアルタイム通過順位 (先頭 ←────────────────────────→ 最後方)
             </span>
-            <span class="font-mono-num text-[10px] text-slate-500">17頭隊列</span>
+            <span id="animHorseCountLabel" class="font-mono-num text-[10px] text-slate-500">18頭隊列</span>
           </div>
           <div id="liveOrderStrip" class="flex items-center gap-1.5 overflow-x-auto py-1 no-scrollbar font-mono-num">
             <!-- リアルタイムに17頭の馬番バッジが並び変わる -->
@@ -532,7 +532,7 @@
             <h2 class="text-sm sm:text-base font-black text-white flex items-center gap-2">
               <span>🏆</span> シミュレーション分析ランキング (<span id="resultTrialsLabel" class="text-amber-400">1,000</span>回試行集計)
             </h2>
-            <p class="text-xs text-slate-400 mt-0.5">5,000回の中にハイペース・スロー・出遅れ癖・進路不利が確率発生した多角シミュレーション</p>
+            <p class="text-xs text-slate-400 mt-0.5"><span id="simSubtitleTrials">1,000回</span>の中にハイペース・スロー・出遅れ癖・進路不利が確率発生した多角シミュレーション</p>
           </div>
           <div class="flex items-center gap-2 flex-wrap">
             <span class="text-xs px-3 py-1 rounded-full bg-slate-950 text-slate-300 font-mono-num font-bold border border-slate-800" id="simTimestamp">最新シミュレーション済</span>
@@ -599,14 +599,14 @@
           <div class="space-y-1">
             <div class="flex items-center gap-2 flex-wrap">
               <span class="px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-black text-xs font-mono shadow-md">
-                🏆 5,000回試行 集計
+                🏆 <span id="top20BadgeTrials">1,000回</span>試行 集計
               </span>
               <h3 class="text-sm sm:text-base font-black text-white flex items-center gap-2">
                 3連単 出現着順 TOP20 (的中確率ランキング)
               </h3>
             </div>
             <p class="text-xs text-slate-400">
-              5,000回の全試行で実際に出現した「1着 → 2着 → 3着」の着順組み合わせ上位20組。オッズ・出現回数・的中確率・100円購入時の想定払戻金・回収期待値を完全一覧化！
+              <span id="top20DescTrials">1,000回</span>の全試行で実際に出現した「1着 → 2着 → 3着」の着順組み合わせ上位20組。オッズ・出現回数・的中確率・100円購入時の想定払戻金・回収期待値を完全一覧化！
             </p>
           </div>
           <div class="flex items-center gap-2">
@@ -902,7 +902,7 @@
             <span class="font-bold text-slate-300">🎯 買い方戦略:</span>
             <div class="flex items-center gap-1.5">
               <button id="modeAiFormationBtn" onclick="setBetFormationMode('formation')" class="px-3 py-1.5 rounded-lg border border-amber-400 bg-amber-500/20 text-amber-300 font-black text-xs transition shadow-sm">📋 AI最適フォーメーション (30点)</button>
-              <button id="modeTop20Btn" onclick="setBetFormationMode('top20')" class="px-3 py-1.5 rounded-lg border border-slate-800 bg-slate-900 text-slate-400 hover:text-white font-medium text-xs transition">🏆 5,000回シミュTOP20ベタ買い (20点)</button>
+              <button id="modeTop20Btn" onclick="setBetFormationMode('top20')" class="px-3 py-1.5 rounded-lg border border-slate-800 bg-slate-900 text-slate-400 hover:text-white font-medium text-xs transition">🏆 <span id="modeTop20BtnTrials">1,000回</span>シミュTOP20ベタ買い (20点)</button>
             </div>
           </div>
           <span id="strategyModeDesc" class="text-[11px] text-amber-400/90 font-mono">AIが本線・波乱を2枚のカードに最適配分</span>
@@ -1109,9 +1109,9 @@
     "trackType": "芝",
     "trackCondition": "良",
     "cushionValue": 9.6,
-    "trackBias": "outer",
+    "trackBias": "outside",
     "straight": 525,
-    "slope": "高低差 2.7m (直線525.9m・長い坂とトップスピード持続力勝負)",
+    "slope": "高低差 2.7m・長い坂とトップスピード持続力勝負",
     "bias": "東京芝2400m(Cコース替わり初週)。クッション値9.6(標準)、芝含水率14.7%。コース全周・特に直線に傷みが見られ、先週に引き続きやや外差し有利の見立て。",
     "tacticalPoint": "残り600m (大ケヤキ〜直線525mの急坂入口)",
     "triggerHorse": "3番 メイショウタバル (武豊) ＆ 16番 ダノンデサイル (戸崎)",
@@ -1724,9 +1724,9 @@
     "trackType": "芝",
     "trackCondition": "良",
     "cushionValue": 9.5,
-    "trackBias": "outer",
+    "trackBias": "outside",
     "straight": 328,
-    "slope": "高低差 3.1m (3コーナー坂の頂上から一気の下り・平坦直線328m)",
+    "slope": "高低差 3.1m・3コーナー坂下り＆平坦直線",
     "bias": "京都芝1200m(Cコース)。クッション値9.5(標準)、芝含水率9.2%。最終週を迎え内ラチ沿いが荒れており、展開次第で外差しも十分に利く馬場状態。",
     "tacticalPoint": "3コーナー坂の下り〜4コーナー入口",
     "triggerHorse": "7番 リリージョワ (浜中) ＆ 11番 インビンシブルパパ (小沢)",
@@ -2455,7 +2455,7 @@
 
       const subtitle = document.getElementById('chatRaceContextSubtitle');
       if (subtitle) {
-        subtitle.textContent = `対象レース: ${race.name} ｜ 全頭データ・5,000回シミュ完全学習済`;
+        subtitle.textContent = `対象レース: ${race.name} ｜ 全頭データ・${getSimCountLabel()}シミュ完全学習済`;
       }
 
       updateGeminiStatusBadge();
@@ -2784,7 +2784,7 @@
       const raceName = race ? race.name : "今週の重賞";
       const subtitle = document.getElementById('chatRaceContextSubtitle');
       if (subtitle) {
-        subtitle.textContent = `対象レース: ${raceName} ｜ 全頭データ・5,000回シミュ完全学習済`;
+        subtitle.textContent = `対象レース: ${raceName} ｜ 全頭データ・${getSimCountLabel()}シミュ完全学習済`;
       }
 
       updateGeminiStatusBadge();
@@ -2797,7 +2797,7 @@
         chatHistory.push({
           sender: "ai",
           time: timeStr,
-          text: `こんにちは！専属AI軍師のタクティスです🏇\n現在【${raceName}】の出走全馬のデータ、物理バイアス、5,000回のシミュレーション結果をすべて頭に入れています。\n\n『スローペースなら展開はどうなる？』『この馬が勝つなら相手（紐）は何？』『◯番と◯番どっちがいい？』など、何でも自然な言葉で聞いてくださいね！` +
+          text: `こんにちは！専属AI軍師のタクティスです🏇\n現在【${raceName}】の出走全馬のデータ、物理バイアス、${getSimCountLabel()}のシミュレーション結果をすべて頭に入れています。\n\n『スローペースなら展開はどうなる？』『この馬が勝つなら相手（紐）は何？』『◯番と◯番どっちがいい？』など、何でも自然な言葉で聞いてくださいね！` +
             (!hasKey ? `\n\n💡 *上部の「Gemini API設定」から無料キーを登録すると、本物のGemini思考エンジンと直結してさらに柔軟な相談が可能になります。*` : ``)
         });
       }
@@ -2980,7 +2980,7 @@ JRA公式クッション値: ${cVal} (${cVal >= 10.0 ? '硬め・高速' : cVal 
 【出走全馬データ】
 ${race && race.horses ? race.horses.map(h => `${h.num}番 ${h.name} (${h.jockey}, 想定${h.odds}倍, 脚質:${h.style}, 調教:${h.trainingGrade}, 斤量:${h.weight || 56}kg, 陣営意図:${h.comment})`).join('\n') : ""}
 
-【5,000回シミュレーション結果】
+【${getSimCountLabel()}シミュレーション結果】
 ${monte.map(m => `${m.num}番 ${m.name}: 勝率${m.winRate}%, 2着内率${m.top2Rate}%, 複勝率${m.top3Rate}%, 出遅れ率${m.delayRate}%, 騎手手腕発揮率${m.godRideRate}%, 平均着順${m.avgRank}位`).join('\n')}
 
 【3連単出現上位組み合わせTOP10】
@@ -3253,7 +3253,7 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
         const isOverbet = overbetHorse && overbetHorse.num === h.num;
 
         return `**${h.num}番 ${h.name}**（${h.waku}枠 / ${h.jockey} / ${h.odds}）の最新評価だね！\n\n` +
-          `・**5,000回シミュ結果**: 勝率 **${st.winRate}%** ／ 連対率 **${st.top2Rate}%** ／ 複勝率 **${st.top3Rate}%**（平均${st.avgRank}位・出遅れ率${st.delayRate}%）\n` +
+          `・**${getSimCountLabel()}シミュ結果**: 勝率 **${st.winRate}%** ／ 連対率 **${st.top2Rate}%** ／ 複勝率 **${st.top3Rate}%**（平均${st.avgRank}位・出遅れ率${st.delayRate}%）\n` +
           `・**調教状態**: 評価 **【${h.trainingGrade}】**（${h.trainingTime}）\n` +
           `・**近走・陣営の感触**: ${ (h.recentRuns || []).join(' / ') }。${h.comment}\n\n` +
           `🎯 **タクティスの本音ジャッジ**:\n` +
@@ -3350,7 +3350,7 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
           `　└ 1〜2枠の逃げ先行は荒れたインで脚を取られやすい。逆に中〜外枠から綺麗な芝（グリーンベルト）へ持ち出せる **${outsidePackFavs.map(h => `${h.num}番 ${h.name}（${h.jockey}）`).join('、')}** が一気に有利になる！\n` +
           `2. **水はけが良く馬群が「内ラチ沿い」に殺到する場合**:\n` +
           `　└ 外を回すと水分を含んだ重い馬場で距離ロスが致命的。最短距離のインを突ける **${insidePackFavs.map(h => `${h.num}番 ${h.name}`).join('、')}** が粘り込みやすいよ！\n\n` +
-          `💡 **操作ヒント**: 「⚡ シミュレーション」タブの【🌧️ 含水率＆馬群コース取り】ボタンを切り替えると、今話した条件をそのまま5,000回シミュレーションに反映できるよ！`;
+          `💡 **操作ヒント**: 「⚡ シミュレーション」タブの【🌧️ 含水率＆馬群コース取り】ボタンを切り替えると、今話した条件をそのまま${getSimCountLabel()}シミュレーションに反映できるよ！`;
 
         return reply;
       }
@@ -3617,9 +3617,11 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
 
       document.getElementById('raceSelect').value = raceKey;
       document.getElementById('activeRaceLabel').textContent = race.name;
-      document.getElementById('activeConditionLabel').textContent = `${race.courseName} ${race.trackType}${race.distance}m / ${race.trackCondition} / 直線${race.straight}m (${race.slope.slice(0, 15)})`;
+      document.getElementById('activeConditionLabel').textContent = `${race.courseName} ${race.trackType}${race.distance}m / ${race.trackCondition} / 直線${race.straight}m` + (race.slope ? ` (${race.slope})` : '');
       document.getElementById('horseCountBadge').textContent = race.horses.length;
-      document.getElementById('animElevationText').textContent = `${race.courseName} ${race.trackType}${race.distance}m・直線${race.straight}m (${race.slope})`;
+      const animCountEl = document.getElementById('animHorseCountLabel');
+      if (animCountEl) animCountEl.textContent = `${race.horses.length}頭隊列`;
+      document.getElementById('animElevationText').textContent = `${race.courseName} ${race.trackType}${race.distance}m・直線${race.straight}m` + (race.slope ? ` (${race.slope})` : '');
       document.getElementById('animDistRemaining').textContent = race.distance;
 
       // シミュレーションタブのレース詳細・高低差・スタミナバナーの更新
@@ -3873,7 +3875,39 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
 
     // --- シミュレーション計算 (競馬の真の確率・波乱モデル) ---
         // --- シミュレーション計算 (出遅れ癖・ペース展開・騎手戦術 完全連動モンテカルロ) ---
+    function getSimCountLabel() {
+      const n = (typeof state !== "undefined" && state.selectedTrials) ? state.selectedTrials : 1000;
+      return `${n.toLocaleString()}回`;
+    }
+
+    function syncTrialLabelsEverywhere() {
+      const label = getSimCountLabel();
+      const nStr = ((typeof state !== "undefined" && state.selectedTrials) ? state.selectedTrials : 1000).toLocaleString();
+      const elMap = {
+        resultTrialsLabel: nStr,
+        simSubtitleTrials: label,
+        top20BadgeTrials: label,
+        top20DescTrials: label,
+        modeTop20BtnTrials: label
+      };
+      Object.entries(elMap).forEach(([id, val]) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+      });
+      const race = (typeof state !== "undefined" && RACE_DATABASE[state.currentRaceKey]) ? RACE_DATABASE[state.currentRaceKey] : null;
+      const subtitle = document.getElementById('chatHeaderSubtitle');
+      if (subtitle && race) {
+        subtitle.textContent = `対象レース: ${race.name} ｜ 全頭データ・${label}シミュ完全学習済`;
+      }
+      const tabSimBtn = document.querySelector('[data-tab="sim"]');
+      if (tabSimBtn) {
+        tabSimBtn.textContent = `⚡ ${label}シミュ`;
+      }
+    }
+
     function runMonteCarloSimulation(trials) {
+      state.selectedTrials = trials;
+      syncTrialLabelsEverywhere();
       const race = RACE_DATABASE[state.currentRaceKey];
       if (!race) return;
 
@@ -4396,7 +4430,7 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
       switchTab('betting');
       updateBetModeButtons();
       calculateAndRenderBets();
-      showToast("🎯 5,000回試行 3連単上位20組（計20点 / 2,000円）を購入カートに反映しました！");
+      showToast(`🎯 ${getSimCountLabel()}試行 3連単上位20組（計20点 / 2,000円）を購入カートに反映しました！`);
     };
 
     window.setBetFormationMode = function(mode) {
@@ -4404,7 +4438,7 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
       updateBetModeButtons();
       calculateAndRenderBets();
       if (mode === 'top20') {
-        showToast("🏆 5,000回シミュ 3連単TOP20ベタ買いモードに切り替えました");
+        showToast(`🏆 ${getSimCountLabel()}シミュ 3連単TOP20ベタ買いモードに切り替えました`);
       } else {
         showToast("📋 AI最適フォーメーションモードに切り替えました");
       }
@@ -4417,7 +4451,7 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
       if (state.betFormationMode === 'top20') {
         if (btnFormation) btnFormation.className = "px-3 py-1.5 rounded-lg border border-slate-800 bg-slate-900 text-slate-400 hover:text-white font-medium text-xs transition";
         if (btnTop20) btnTop20.className = "px-3 py-1.5 rounded-lg border border-amber-400 bg-amber-500/20 text-amber-300 font-black text-xs transition shadow-sm";
-        if (desc) desc.textContent = "5,000回試行で実際に出現した的中確率TOP20組をベタ買い (計20点)";
+        if (desc) desc.textContent = `${getSimCountLabel()}試行で実際に出現した的中確率TOP20組をベタ買い (計20点)`;
       } else {
         if (btnFormation) btnFormation.className = "px-3 py-1.5 rounded-lg border border-amber-400 bg-amber-500/20 text-amber-300 font-black text-xs transition shadow-sm";
         if (btnTop20) btnTop20.className = "px-3 py-1.5 rounded-lg border border-slate-800 bg-slate-900 text-slate-400 hover:text-white font-medium text-xs transition";
@@ -4840,18 +4874,21 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
     }
 
     // ★ リアルタイム 1・2・3位 HUD と 全17頭通過順位ストリップの更新 (ゴール後も確定結果を完全保持) ★
-    function updateLiveHUDAndStrip() {
-      if (!state.horsesAnimState || state.horsesAnimState.length === 0) return;
-      const race = RACE_DATABASE[state.currentRaceKey];
-
-      // ★ 決定的修正: ゴール済み馬は finishRank 順、走行中は走破距離順でソート！
-      // これにより、全員が2000mに達しても絶対に馬番・枠順順に戻らず、確定着順が100%固定される！
-      const sorted = [...state.horsesAnimState].sort((a, b) => {
+    function getSortedAnimHorses() {
+      return [...state.horsesAnimState].sort((a, b) => {
         if (a.finished && b.finished) return a.finishRank - b.finishRank;
         if (a.finished) return -1;
         if (b.finished) return 1;
-        return b.distCovered - a.distCovered;
+        if (Math.abs(b.distCovered - a.distCovered) > 0.001) return b.distCovered - a.distCovered;
+        return (b.currentVelocity || 0) - (a.currentVelocity || 0);
       });
+    }
+
+    function updateLiveHUDAndStrip(preSorted) {
+      if (!state.horsesAnimState || state.horsesAnimState.length === 0) return;
+      const race = RACE_DATABASE[state.currentRaceKey];
+
+      const sorted = preSorted || getSortedAnimHorses();
 
       const formatTime = (sec) => {
         const m = Math.floor(sec / 60);
@@ -5134,7 +5171,7 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
         } else if (remaining > race.straight) {
           // 【フェーズ3: 3〜4コーナー仕掛け・進出（残り600m〜450m）】
           // ★ タクティス: 戦術起爆点での実況アップデート ★
-          if (remainingLeaderDist <= 650 && remainingLeaderDist >= 550) {
+          if (!allFinished && remainingLeaderDist <= 650 && remainingLeaderDist >= 550) {
             const comEl = document.getElementById('animLiveCommentary');
             if (comEl && !state.hasTriggerCommentary) {
               state.hasTriggerCommentary = true;
@@ -5244,17 +5281,18 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
         }
       });
 
+      const sorted = getSortedAnimHorses();
       drawTrack();
-      updateLiveHUDAndStrip(); // リアルタイムに1・2・3位を更新
+      updateLiveHUDAndStrip(sorted); // 同一の着順データでHUD・通過順位を同期更新
 
-      const m = Math.floor(state.animTime / 60);
-      const s = (state.animTime % 60).toFixed(1);
-      document.getElementById('animElapsedTime').textContent = `${m}:${s < 10 ? '0' : ''}${s}`;
-
-      const sorted = [...state.horsesAnimState].sort((a, b) => b.distCovered - a.distCovered);
       const leader = sorted[0];
       const second = sorted[1];
       const third = sorted[2];
+      const displaySec = (allFinished && leader && leader.finishTime) ? leader.finishTime : state.animTime;
+      const m = Math.floor(displaySec / 60);
+      const s = (displaySec % 60).toFixed(1);
+      document.getElementById('animElapsedTime').textContent = `${m}:${s < 10 ? '0' : ''}${s}`;
+
       const remaining = Math.max(0, Math.round(race.distance - leader.distCovered));
       document.getElementById('animDistRemaining').textContent = remaining;
 
@@ -5839,7 +5877,8 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
       const cVal = state.activeCushionValue || 9.4;
       const bVal = state.activeTrackBias || "inside";
       const bNames = { inside: "イン前有利", flat: "フラット", outside: "外差し天国" };
-      el.textContent = `クッション値 ${cVal.toFixed(1)} ｜ ${bNames[bVal]}`;
+      const bLabel = bNames[bVal];
+      el.textContent = bLabel ? `クッション値 ${cVal.toFixed(1)} ｜ ${bLabel}` : `クッション値 ${cVal.toFixed(1)}`;
     }
 
     function calculateAndRenderBets() {
@@ -5914,7 +5953,7 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
           : 1;
         cardConfigs.push({
           id: "card_top20",
-          title: "Card 1: 5,000回試行 3連単出現TOP20ベタ買い",
+          title: `Card 1: ${getSimCountLabel()}試行 3連単出現TOP20ベタ買い`,
           type: "3連単",
           isTop20Direct: true,
           multiplier: m,
@@ -6192,7 +6231,7 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
               ${card.isTop20Direct ? `
                 <div class="space-y-1.5">
                   <div class="flex items-center gap-2 flex-wrap">
-                    <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-black text-xs border border-amber-500/30">🏆 5,000回統計直結</span>
+                    <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-black text-xs border border-amber-500/30">🏆 ${getSimCountLabel()}統計直結</span>
                     <span class="text-xs text-white font-bold">的中確率 上位20通り一括購入</span>
                   </div>
                   <div class="text-[11px] text-slate-300 space-y-1 bg-slate-900/60 p-2 rounded-lg border border-slate-800">
@@ -6408,7 +6447,7 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
     const TAB_KEYS = ['animation', 'sim', 'racecard', 'report', 'betting'];
     const TAB_TITLES = {
       animation: "🏁 2D展開モニター",
-      sim: "⚡ 5000回シミュ",
+      sim: "⚡ シミュレーション",
       racecard: "📋 出馬表・データ",
       report: "🎯 AI予想印・分析",
       betting: "🎫 買い方・購入カート"
