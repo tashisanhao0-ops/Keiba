@@ -132,7 +132,7 @@
 
   <!-- スワイプ/スクロールで自然に縮小する高級スマートヘッダー -->
   <header id="mainHeader" class="bg-slate-950/90 backdrop-blur-xl border-b border-slate-800/80 sticky top-0 z-40">
-    <div id="headerTopBar" class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex items-center justify-between gap-3">
+    <div id="headerTopBar" class="max-w-7xl mx-auto px-3 sm:px-5 py-2 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-3">
       <!-- ロゴ＆タイトル -->
       <div id="headerTitleBlock" class="flex items-center gap-3 transition-all">
         <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-600 via-teal-500 to-amber-400 p-[1px] shadow-lg shadow-emerald-950/60 flex items-center justify-center">
@@ -158,10 +158,10 @@
           <option value="keihan_hai_2026">京阪杯 (G3) 11/29(日)</option>
         </select>
 
-        <!-- 自動同期ステータスバッジ (ユーザー要望: 枠順確定時に全頭自動更新) -->
-        <div id="remoteSyncBadge" class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-[11px] text-emerald-300 font-bold shrink-0 shadow-sm" title="JRA公式枠順確定後に全データ自動同期">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span id="remoteSyncText">枠順確定・全頭同期</span>
+        <!-- 自動同期ステータスバッジ (PC・スマホ両対応の鮮度＆取得状態表示) -->
+        <div id="remoteSyncBadge" class="flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-[10px] sm:text-[11px] text-emerald-300 font-bold shrink-0 shadow-sm max-w-[210px] sm:max-w-none" title="JRA公式枠順確定後に全データ自動同期">
+          <span id="remoteSyncDot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+          <span id="remoteSyncText" class="truncate">手動マスターデータ表示中</span>
         </div>
 
         <button id="toggleHeaderBtn" class="bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white p-1.5 rounded-xl text-xs border border-slate-800" title="ヘッダーを縮小/展開">
@@ -1139,6 +1139,11 @@
     const RACE_DATABASE = {
   "japan_cup_2026": {
     "id": "japan_cup_2026",
+    "raceKey": "20261129_05_12",
+    "raceDate": "20261129",
+    "jyoCode": "05",
+    "raceNum": 12,
+    "isManual": true,
     "name": "第46回 ジャパンカップ G1 (確定18頭)",
     "isConfirmed": true,
     "courseName": "東京競馬場",
@@ -1754,6 +1759,11 @@
   },
   "keihan_hai_2026": {
     "id": "keihan_hai_2026",
+    "raceKey": "20261129_08_12",
+    "raceDate": "20261129",
+    "jyoCode": "08",
+    "raceNum": 12,
+    "isManual": true,
     "name": "第71回 京阪杯 G3 (確定17頭・16番取消)",
     "isConfirmed": true,
     "courseName": "京都競馬場",
@@ -3458,46 +3468,136 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
 
     // --- 初期化 ---
     
-    // --- JRA公式枠順確定データ自動同期機能 (金曜確定時に全頭自動配備) ---
+    // 手動マスターデータの不変スナップショット（自動取得時も絶対に削除せず優先保持）
+    const MANUAL_RACE_DATABASE = JSON.parse(JSON.stringify(RACE_DATABASE));
+
+    function getRaceIdentityKey(race, fallbackKey) {
+      if (race && race.raceKey) return String(race.raceKey);
+      if (race && race.raceDate && race.jyoCode && race.raceNum) {
+        return `${race.raceDate}_${race.jyoCode}_${String(race.raceNum).padStart(2, '0')}`;
+      }
+      return String(fallbackKey || (race && race.id) || '');
+    }
+
+    function isValidRemoteRace(r) {
+      if (!r || typeof r !== 'object') return false;
+      const title = (r.raceName || r.name || '').trim();
+      const rDate = String(r.raceDate || r.raceKey || '').trim();
+      if (!title || !rDate) return false;
+      if (!Array.isArray(r.horses) || r.horses.length < 5) return false;
+      const seenNums = new Set();
+      for (const h of r.horses) {
+        if (!h || !h.name || !String(h.name).trim()) return false;
+        const n = Number(h.num);
+        if (!Number.isFinite(n) || n <= 0 || seenNums.has(n)) return false;
+        seenNums.add(n);
+      }
+      return true;
+    }
+
+    function setRemoteSyncBadgeState(mode, labelText) {
+      const badge = document.getElementById('remoteSyncBadge');
+      const dot = document.getElementById('remoteSyncDot');
+      const badgeText = document.getElementById('remoteSyncText');
+      if (badgeText) badgeText.textContent = labelText;
+      if (badge) {
+        badge.className = mode === 'error'
+          ? 'flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded-xl bg-rose-500/15 border border-rose-500/40 text-[10px] sm:text-[11px] text-rose-300 font-bold shrink-0 shadow-sm max-w-[220px] sm:max-w-none'
+          : 'flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-[10px] sm:text-[11px] text-emerald-300 font-bold shrink-0 shadow-sm max-w-[220px] sm:max-w-none';
+      }
+      if (dot) {
+        dot.className = mode === 'error'
+          ? 'w-2 h-2 rounded-full bg-rose-400 shrink-0'
+          : 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0';
+      }
+    }
+
+    function rebuildRaceSelector() {
+      const raceSelect = document.getElementById('raceSelect');
+      if (!raceSelect) return;
+      raceSelect.innerHTML = '';
+      Object.entries(RACE_DATABASE).forEach(([key, r]) => {
+        const opt = document.createElement('option');
+        opt.value = key;
+        const cleanName = (r.name || r.raceName || key).replace(/\s*\(確定\d+頭[^)]*\)/, '');
+        opt.textContent = r.isManual ? `${cleanName} [手動]` : cleanName;
+        raceSelect.appendChild(opt);
+      });
+    }
+
+    // --- JRA公式枠順確定データ自動同期機能 (再発防止6要件対応) ---
     async function checkAndSyncRemoteRaceData() {
       try {
-        const resp = await fetch('data/races_this_week.json', { cache: 'no-store' });
-        if (!resp.ok) return;
+        const cacheBust = Date.now();
+        let resp = await fetch(`data/races.json?v=${cacheBust}`, { cache: 'no-store' });
+        if (resp.status === 404) {
+          resp = await fetch(`data/races_this_week.json?v=${cacheBust}`, { cache: 'no-store' });
+        }
+        if (!resp.ok) {
+          setRemoteSyncBadgeState('error', '⚠️ データ取得失敗（手動データ表示中）');
+          return;
+        }
         const data = await resp.json();
-        if (data && data.races && Object.keys(data.races).length > 0) {
-          // 古い週のレースデータをクリアして最新週のレースのみで完全置換
+
+        // 再発防止④: 取得失敗時は前回データを流用せず明示エラー表示し、手動データのみ維持
+        if (!data || data.status === 'failed' || !data.races || Object.keys(data.races).length === 0) {
           Object.keys(RACE_DATABASE).forEach(k => delete RACE_DATABASE[k]);
-          Object.assign(RACE_DATABASE, data.races);
-
-          // セレクターのオプションを最新週の重賞リストで動的に再構築
-          const raceSelect = document.getElementById('raceSelect');
-          if (raceSelect) {
-            raceSelect.innerHTML = '';
-            Object.entries(RACE_DATABASE).forEach(([key, r]) => {
-              const opt = document.createElement('option');
-              opt.value = key;
-              opt.textContent = r.name.replace(/\s*\(確定\d+頭\)/, '');
-              raceSelect.appendChild(opt);
-            });
-          }
-
+          Object.entries(MANUAL_RACE_DATABASE).forEach(([k, r]) => {
+            RACE_DATABASE[k] = JSON.parse(JSON.stringify(r));
+          });
+          rebuildRaceSelector();
           if (!RACE_DATABASE[state.currentRaceKey]) {
             state.currentRaceKey = Object.keys(RACE_DATABASE)[0];
           }
-
-          const badgeText = document.getElementById('remoteSyncText');
-          if (badgeText) {
-            badgeText.textContent = data.status === 'confirmed' ? '枠順確定・全頭同期済' : '枠順確定待ち';
-          }
-          const confirmBadge = document.getElementById('raceConfirmStatusBadge');
-          if (confirmBadge) {
-            confirmBadge.textContent = data.status === 'confirmed' ? 'JRA公式 枠順確定済' : '枠順確定待ち';
-          }
+          setRemoteSyncBadgeState('error', data && data.fetched_label && data.fetched_label.includes('失敗') ? `⚠️ ${data.fetched_label}` : '⚠️ データ取得失敗（手動データ表示中）');
           loadRace(state.currentRaceKey);
           runMonteCarloSimulation(state.selectedTrials);
+          return;
         }
+
+        // 再発防止①③⑥: 手動データを常に最優先で保持し、同一raceKeyの自動取得は上書きしない
+        const mergedRaces = {};
+        const manualKeys = new Set();
+        Object.entries(MANUAL_RACE_DATABASE).forEach(([k, r]) => {
+          const clone = JSON.parse(JSON.stringify(r));
+          clone.isManual = true;
+          clone.raceKey = getRaceIdentityKey(clone, k);
+          mergedRaces[k] = clone;
+          manualKeys.add(clone.raceKey);
+        });
+
+        let validAutoCount = 0;
+        Object.entries(data.races).forEach(([key, r]) => {
+          if (!isValidRemoteRace(r)) return;
+          const rKey = getRaceIdentityKey(r, key);
+          if (manualKeys.has(rKey) || mergedRaces[key]) return; // 手動データ優先
+          mergedRaces[key] = Object.assign({}, r, { isManual: false, raceKey: rKey });
+          validAutoCount++;
+        });
+
+        if (validAutoCount === 0 && Object.keys(mergedRaces).length === Object.keys(MANUAL_RACE_DATABASE).length && Object.keys(data.races).length > 0) {
+          // 全ての自動レースが手動レースと重複または整合性NGだった場合も安全に継続
+        }
+
+        Object.keys(RACE_DATABASE).forEach(k => delete RACE_DATABASE[k]);
+        Object.assign(RACE_DATABASE, mergedRaces);
+        rebuildRaceSelector();
+
+        if (!RACE_DATABASE[state.currentRaceKey]) {
+          state.currentRaceKey = Object.keys(RACE_DATABASE)[0];
+        }
+
+        // 再発防止⑤: 対象週・取得日時をヘッダーに常時表示
+        const freshnessLabel = data.fetched_label
+          ? `データ：${data.fetched_label}`
+          : (data.week_range && data.last_updated ? `データ：${data.week_range}・${data.last_updated}取得` : 'データ：同期済');
+        setRemoteSyncBadgeState('ok', freshnessLabel);
+
+        loadRace(state.currentRaceKey);
+        runMonteCarloSimulation(state.selectedTrials);
       } catch (e) {
-        // ローカル実行時やオフライン時は内蔵確定マスターデータベースで動作
+        // ローカルfile://直開きやオフライン時は内蔵手動マスターデータで動作
+        setRemoteSyncBadgeState('ok', '手動マスターデータ表示中');
       }
     }
 
@@ -3505,7 +3605,8 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
       initScrollHeader();
       initEventListeners();
       initCanvas();
-      loadRace("mile_cs_2026");
+      const initialKey = RACE_DATABASE[state.currentRaceKey] ? state.currentRaceKey : Object.keys(RACE_DATABASE)[0];
+      loadRace(initialKey);
       checkAndSyncRemoteRaceData();
       runMonteCarloSimulation(1000);
       calculateAndRenderBets();
@@ -3664,6 +3765,10 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
     function loadRace(raceKey) {
       const race = RACE_DATABASE[raceKey];
       if (!race) return;
+      state.horsesAnimState = [];
+      state.monteResults = null;
+      state.selectedAnimHorseNum = null;
+      state.isSimulating = false;
       state.bodyWeightDiffs = {};
       populateWeightHorseSelect(race);
       const prevRaceKey = state.currentRaceKey;
