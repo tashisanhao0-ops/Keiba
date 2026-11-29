@@ -89,6 +89,38 @@
     ::-webkit-scrollbar-thumb:hover {
       background: #334155;
     }
+    /* モバイル専用レイアウト最適化 (360〜400px縦画面対応・デスクトップは現状維持) */
+    @media (max-width: 639px) {
+      .tab-btn {
+        min-height: 44px;
+        padding: 6px 4px !important;
+        font-size: 10px !important;
+        line-height: 1.2 !important;
+        justify-content: center;
+        text-align: center;
+        white-space: normal !important;
+      }
+      .anim-pattern-btn, .trial-btn, .cond-btn, .tb-btn, .pack-btn, #animStartBtn, #animPauseBtn, #mainSimRunBtn, #syncOddsBtn {
+        min-height: 44px;
+        white-space: nowrap !important;
+      }
+      #livePodiumHUD {
+        width: auto !important;
+        min-width: 195px;
+        max-width: calc(100vw - 36px) !important;
+        padding: 8px !important;
+        top: 8px !important;
+        right: 8px !important;
+      }
+      #courseElevationBadge {
+        max-width: calc(100% - 16px);
+        left: 8px !important;
+        bottom: 8px !important;
+        font-size: 10px !important;
+        padding: 4px 8px !important;
+        white-space: normal !important;
+      }
+    }
   </style>
 </head>
 <body class="text-slate-100 min-h-screen flex flex-col antialiased selection:bg-emerald-500 selection:text-white">
@@ -135,24 +167,24 @@
 
     <!-- 下段: タブメニュー -->
     <div class="max-w-7xl mx-auto px-3 sm:px-5 border-t border-slate-800/60">
-      <nav class="flex gap-2 overflow-x-auto py-2 text-xs font-bold no-scrollbar scroll-smooth">
-        <button data-tab="chat" class="tab-btn px-4 py-2 rounded-xl transition flex items-center gap-1.5 bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-lg shadow-emerald-950/50 whitespace-nowrap shrink-0">
+      <nav class="grid grid-cols-3 sm:flex sm:flex-wrap gap-1.5 sm:gap-2 py-2 text-xs font-bold">
+        <button data-tab="chat" class="tab-btn px-4 py-2 rounded-xl transition flex items-center gap-1.5 bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-lg shadow-emerald-950/50 sm:whitespace-nowrap sm:shrink-0">
           <span>💬</span> AI軍師 タクティス (競馬専用Gemini)
           <span class="inline-block w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>
         </button>
-        <button data-tab="animation" class="tab-btn px-3.5 py-1.5 rounded-xl transition flex items-center gap-1.5 bg-slate-900 text-slate-300 hover:bg-slate-800 hover:text-white border border-slate-800/80 whitespace-nowrap shrink-0">
+        <button data-tab="animation" class="tab-btn px-3.5 py-1.5 rounded-xl transition flex items-center gap-1.5 bg-slate-900 text-slate-300 hover:bg-slate-800 hover:text-white border border-slate-800/80 sm:whitespace-nowrap sm:shrink-0">
           <span>🏁</span> 2Dレース展開アニメ
         </button>
-        <button data-tab="sim" class="tab-btn px-3.5 py-1.5 rounded-xl transition flex items-center gap-1.5 bg-slate-900 text-slate-300 hover:bg-slate-800 hover:text-white border border-slate-800/80 whitespace-nowrap shrink-0">
+        <button data-tab="sim" class="tab-btn px-3.5 py-1.5 rounded-xl transition flex items-center gap-1.5 bg-slate-900 text-slate-300 hover:bg-slate-800 hover:text-white border border-slate-800/80 sm:whitespace-nowrap sm:shrink-0">
           <span>⚡</span> シミュレーション実行＆結果
         </button>
-        <button data-tab="racecard" class="tab-btn px-3.5 py-1.5 rounded-xl transition flex items-center gap-1.5 bg-slate-900 text-slate-300 hover:bg-slate-800 hover:text-white border border-slate-800/80 whitespace-nowrap shrink-0">
+        <button data-tab="racecard" class="tab-btn px-3.5 py-1.5 rounded-xl transition flex items-center gap-1.5 bg-slate-900 text-slate-300 hover:bg-slate-800 hover:text-white border border-slate-800/80 sm:whitespace-nowrap sm:shrink-0">
           <span>📋</span> 確定出走表・調教データ (<span id="horseCountBadge">18</span>頭)
         </button>
-        <button data-tab="report" class="tab-btn px-3.5 py-1.5 rounded-xl transition flex items-center gap-1.5 bg-slate-900 text-slate-300 hover:bg-slate-800 hover:text-white border border-slate-800/80 whitespace-nowrap shrink-0">
+        <button data-tab="report" class="tab-btn px-3.5 py-1.5 rounded-xl transition flex items-center gap-1.5 bg-slate-900 text-slate-300 hover:bg-slate-800 hover:text-white border border-slate-800/80 sm:whitespace-nowrap sm:shrink-0">
           <span>🎯</span> AI予想印・分析
         </button>
-        <button data-tab="betting" class="tab-btn px-3.5 py-1.5 rounded-xl transition flex items-center gap-1.5 bg-slate-900 text-slate-300 hover:bg-slate-800 hover:text-white border border-slate-800/80 whitespace-nowrap shrink-0">
+        <button data-tab="betting" class="tab-btn px-3.5 py-1.5 rounded-xl transition flex items-center gap-1.5 bg-slate-900 text-slate-300 hover:bg-slate-800 hover:text-white border border-slate-800/80 sm:whitespace-nowrap sm:shrink-0">
           <span>🎫</span> 買い方・購入カート
         </button>
       </nav>
@@ -211,13 +243,13 @@
             <span id="animStatusBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700">発走前</span>
 
             <!-- ★ 展開パターン選択セレクタ ★ -->
-            <div class="flex items-center bg-slate-950/90 rounded-xl p-0.5 border border-slate-800 text-[11px] ml-1">
+            <div class="flex flex-wrap items-center gap-1 bg-slate-950/90 rounded-xl p-1 border border-slate-800 text-[11px] w-full sm:w-auto sm:ml-1">
               <span class="px-2 text-slate-400 font-bold hidden sm:inline">展開指定:</span>
-              <button onclick="setAnimPattern('individual')" id="animPatternIndividual" class="anim-pattern-btn px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-black transition shadow-sm">🏇 各馬の出遅れ癖・発馬戦法 (個性実戦)</button>
-              <button onclick="setAnimPattern('middle')" id="animPatternMiddle" class="anim-pattern-btn px-2 py-1 rounded-lg text-slate-400 hover:text-white transition font-medium">⚖️ 王道実力</button>
-              <button onclick="setAnimPattern('high')" id="animPatternHigh" class="anim-pattern-btn px-2 py-1 rounded-lg text-slate-400 hover:text-white transition font-medium">🔥 前崩れハイ</button>
-              <button onclick="setAnimPattern('slow')" id="animPatternSlow" class="anim-pattern-btn px-2 py-1 rounded-lg text-slate-400 hover:text-white transition font-medium">🐢 前残りスロー</button>
-              <button onclick="setAnimPattern('upset')" id="animPatternUpset" class="anim-pattern-btn px-2 py-1 rounded-lg text-purple-300 hover:text-white transition font-bold">💥 大波乱</button>
+              <button onclick="setAnimPattern('individual')" id="animPatternIndividual" class="anim-pattern-btn whitespace-nowrap px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-black transition shadow-sm">🏇 各馬の出遅れ癖・発馬戦法 (個性実戦)</button>
+              <button onclick="setAnimPattern('middle')" id="animPatternMiddle" class="anim-pattern-btn whitespace-nowrap px-2 py-1 rounded-lg text-slate-400 hover:text-white transition font-medium">⚖️ 王道実力</button>
+              <button onclick="setAnimPattern('high')" id="animPatternHigh" class="anim-pattern-btn whitespace-nowrap px-2 py-1 rounded-lg text-slate-400 hover:text-white transition font-medium">🔥 前崩れハイ</button>
+              <button onclick="setAnimPattern('slow')" id="animPatternSlow" class="anim-pattern-btn whitespace-nowrap px-2 py-1 rounded-lg text-slate-400 hover:text-white transition font-medium">🐢 前残りスロー</button>
+              <button onclick="setAnimPattern('upset')" id="animPatternUpset" class="anim-pattern-btn whitespace-nowrap px-2 py-1 rounded-lg text-purple-300 hover:text-white transition font-bold">💥 大波乱</button>
             </div>
           </div>
 
@@ -269,7 +301,7 @@
               <div class="flex items-center gap-2">
                 <span class="w-5 h-5 rounded-full bg-gradient-to-tr from-amber-400 to-yellow-200 text-slate-950 font-black text-[11px] flex items-center justify-center shadow">1</span>
                 <span id="hudWaku1" class="waku-1 px-1.5 py-0.2 rounded font-mono-num font-bold text-[10px]">1</span>
-                <span id="hudName1" class="text-xs font-bold text-white truncate max-w-[110px]">エンブロイダリー</span>
+                <span id="hudName1" class="text-[11px] sm:text-xs font-bold text-white whitespace-nowrap">エンブロイダリー</span>
               </div>
               <span id="hudDiff1" class="text-[10px] font-mono-num font-extrabold text-amber-300">先頭</span>
             </div>
@@ -279,7 +311,7 @@
               <div class="flex items-center gap-2">
                 <span class="w-5 h-5 rounded-full bg-gradient-to-tr from-slate-300 to-slate-100 text-slate-950 font-black text-[11px] flex items-center justify-center shadow">2</span>
                 <span id="hudWaku2" class="waku-4 px-1.5 py-0.2 rounded font-mono-num font-bold text-[10px]">7</span>
-                <span id="hudName2" class="text-xs font-bold text-slate-200 truncate max-w-[110px]">ファイアンクランツ</span>
+                <span id="hudName2" class="text-[11px] sm:text-xs font-bold text-slate-200 whitespace-nowrap">ファイアンクランツ</span>
               </div>
               <span id="hudDiff2" class="text-[10px] font-mono-num font-bold text-slate-300">+0.3s (1.5馬身)</span>
             </div>
@@ -289,7 +321,7 @@
               <div class="flex items-center gap-2">
                 <span class="w-5 h-5 rounded-full bg-gradient-to-tr from-amber-700 to-amber-600 text-white font-black text-[11px] flex items-center justify-center shadow">3</span>
                 <span id="hudWaku3" class="waku-2 px-1.5 py-0.2 rounded font-mono-num font-bold text-[10px]">3</span>
-                <span id="hudName3" class="text-xs font-bold text-slate-200 truncate max-w-[110px]">レガレイラ</span>
+                <span id="hudName3" class="text-[11px] sm:text-xs font-bold text-slate-200 whitespace-nowrap">レガレイラ</span>
               </div>
               <span id="hudDiff3" class="text-[10px] font-mono-num font-bold text-slate-400">+0.7s (3.5馬身)</span>
             </div>
@@ -317,15 +349,12 @@
 
         <!-- コントロールバー ＆ 実況ティッカー -->
         <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800/60">
-          <div class="flex items-center gap-2">
-            <button id="animStartBtn" class="bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-black px-5 py-2 rounded-xl text-xs transition shadow-lg shadow-emerald-950/50 flex items-center gap-1.5 active:scale-95">
+          <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <button id="animStartBtn" class="flex-1 sm:flex-initial bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-black px-5 py-2 rounded-xl text-xs transition shadow-lg shadow-emerald-950/50 flex items-center justify-center gap-1.5 active:scale-95">
               <span>▶</span> <span id="startBtnLabel">出走 (スタート)</span>
             </button>
-            <button id="animPauseBtn" class="bg-slate-900 hover:bg-slate-800 text-slate-200 font-bold px-4 py-2 rounded-xl text-xs transition border border-slate-800">
+            <button id="animPauseBtn" class="flex-1 sm:flex-initial bg-slate-900 hover:bg-slate-800 text-slate-200 font-bold px-4 py-2 rounded-xl text-xs transition border border-slate-800">
               ⏸ 一時停止
-            </button>
-            <button id="animResetBtn" class="bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white px-3.5 py-2 rounded-xl text-xs transition border border-slate-800">
-              🔄 最初から
             </button>
           </div>
 
@@ -500,14 +529,14 @@
         <div class="glass-panel rounded-2xl p-3.5 border-l-4 border-l-amber-400 shadow-lg">
           <span class="text-[11px] text-slate-400 block font-bold">勝率 1位 (本命◎)</span>
           <div class="flex items-baseline gap-1.5 mt-1">
-            <span id="summaryTopHorse" class="text-sm sm:text-base font-black text-amber-400 truncate">エンブロイダリー</span>
+            <span id="summaryTopHorse" class="text-xs sm:text-base font-black text-amber-400 break-words">エンブロイダリー</span>
             <span id="summaryTopRate" class="text-xs text-slate-400 font-mono-num font-bold">(26.0%)</span>
           </div>
         </div>
         <div class="glass-panel rounded-2xl p-3.5 border-l-4 border-l-blue-400 shadow-lg">
           <span class="text-[11px] text-slate-400 block font-bold">連対率 1位 (対抗◯)</span>
           <div class="flex items-baseline gap-1.5 mt-1">
-            <span id="summaryTop2Horse" class="text-sm sm:text-base font-black text-blue-400 truncate">ファイアンクランツ</span>
+            <span id="summaryTop2Horse" class="text-xs sm:text-base font-black text-blue-400 break-words">ファイアンクランツ</span>
             <span id="summaryTop2Rate" class="text-xs text-slate-400 font-mono-num font-bold">(51.3%)</span>
           </div>
         </div>
@@ -565,7 +594,7 @@
               <tr class="bg-slate-950/80 border-b border-slate-800 text-slate-400 uppercase font-mono-num">
                 <th class="py-3 px-3 text-center w-10 font-bold">印</th>
                 <th class="py-3 px-2 text-center w-12 font-bold">枠/番</th>
-                <th class="py-3 px-2 font-bold">馬名 / 騎手 / 脚質</th>
+                <th class="py-3 px-2 font-bold sticky left-0 bg-slate-950/95 z-10 sm:static">馬名 / 騎手 / 脚質</th>
                 <th class="py-3 px-2 text-right font-bold">単勝想定</th>
                 <th class="py-3 px-2 text-right font-bold">勝率 (1着)</th>
                 <th class="py-3 px-2 text-right font-bold">連対率 (2着内)</th>
@@ -737,27 +766,27 @@
         <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
           <div class="bg-slate-950/90 border-2 border-amber-400/80 rounded-2xl p-3.5 text-center shadow-lg shadow-amber-500/10">
             <span class="text-xl sm:text-2xl font-black text-amber-400 block">◎ 本命</span>
-            <span id="markHonmei" class="text-xs sm:text-sm font-bold text-white mt-1 block truncate">--</span>
+            <span id="markHonmei" class="text-[11px] sm:text-sm font-bold text-white mt-1 block break-words">--</span>
             <span class="text-[10px] text-slate-400 mt-0.5 block font-medium">総合指数最高評価</span>
           </div>
           <div class="bg-slate-950/90 border border-blue-500/60 rounded-2xl p-3.5 text-center shadow-lg shadow-blue-500/10">
             <span class="text-lg sm:text-xl font-black text-blue-400 block">◯ 対抗</span>
-            <span id="markTaikou" class="text-xs sm:text-sm font-bold text-white mt-1 block truncate">--</span>
+            <span id="markTaikou" class="text-[11px] sm:text-sm font-bold text-white mt-1 block break-words">--</span>
             <span class="text-[10px] text-slate-400 mt-0.5 block font-medium">逆転候補・安定性</span>
           </div>
           <div class="bg-slate-950/90 border border-emerald-500/60 rounded-2xl p-3.5 text-center shadow-lg shadow-emerald-500/10">
             <span class="text-lg sm:text-xl font-black text-emerald-400 block">▲ 単穴</span>
-            <span id="markTanana" class="text-xs sm:text-sm font-bold text-white mt-1 block truncate">--</span>
+            <span id="markTanana" class="text-[11px] sm:text-sm font-bold text-white mt-1 block break-words">--</span>
             <span class="text-[10px] text-slate-400 mt-0.5 block font-medium">展開合致で一発</span>
           </div>
           <div class="bg-slate-950/90 border border-purple-500/60 rounded-2xl p-3.5 text-center shadow-lg shadow-purple-500/10">
             <span class="text-lg sm:text-xl font-black text-purple-400 block">△ 連下</span>
-            <span id="markRenka" class="text-xs sm:text-sm font-bold text-white mt-1 block truncate">--</span>
+            <span id="markRenka" class="text-[11px] sm:text-sm font-bold text-white mt-1 block break-words">--</span>
             <span class="text-[10px] text-slate-400 mt-0.5 block font-medium">2・3着ヒモ候補</span>
           </div>
           <div class="col-span-2 sm:col-span-1 bg-slate-950/90 border border-rose-500/60 rounded-2xl p-3.5 text-center shadow-lg shadow-rose-500/10">
             <span class="text-lg sm:text-xl font-black text-rose-400 block">☆ 穴馬</span>
-            <span id="markAna" class="text-xs sm:text-sm font-bold text-white mt-1 block truncate">--</span>
+            <span id="markAna" class="text-[11px] sm:text-sm font-bold text-white mt-1 block break-words">--</span>
             <span class="text-[10px] text-slate-400 mt-0.5 block font-medium">調教絶好・気配抜群</span>
           </div>
         </div>
@@ -3540,7 +3569,7 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
 
       document.getElementById('animStartBtn').addEventListener('click', startAnimation);
       document.getElementById('animPauseBtn').addEventListener('click', togglePauseAnimation);
-      document.getElementById('animResetBtn').addEventListener('click', resetAnimation);
+      const _rstBtn = document.getElementById('animResetBtn'); if (_rstBtn) _rstBtn.addEventListener('click', resetAnimation);
     }
 
     function switchTab(tabId) {
@@ -5050,6 +5079,23 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
       canvas = document.getElementById('raceCanvas');
       ctx = canvas.getContext('2d');
       resizeCanvas();
+      if (canvas && !canvas._tapBound) {
+        canvas._tapBound = true;
+        canvas.addEventListener('click', (ev) => {
+          if (!state.horsesAnimState || state.horsesAnimState.length === 0) return;
+          const rect = canvas.getBoundingClientRect();
+          const tx = ev.clientX - rect.left;
+          const ty = ev.clientY - rect.top;
+          let nearest = null, minDist = 28;
+          state.horsesAnimState.forEach(hItem => {
+            if (hItem._screenX !== undefined) {
+              const d = Math.hypot(tx - hItem._screenX, ty - hItem._screenY);
+              if (d < minDist) { minDist = d; nearest = hItem; }
+            }
+          });
+          if (nearest) showToast(`${nearest.num}番 ${nearest.name}`);
+        });
+      }
       window.addEventListener('resize', () => {
         resizeCanvas();
         drawTrack();
@@ -5226,7 +5272,7 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
         span.innerHTML = `
           <span class="${rank < 3 ? 'text-amber-400 font-black' : 'text-slate-500'} text-[9px]">${rank + 1}</span>
           <span class="waku-${waku} w-4 h-4 rounded text-[9px] flex items-center justify-center font-black">${h.num}</span>
-          <span class="text-slate-200 truncate max-w-[65px]">${h.name}</span>
+          <span class="text-slate-200 whitespace-nowrap">${h.name}</span>
         `;
         stripEl.appendChild(span);
       });
@@ -5297,6 +5343,7 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
 
       // 全17頭の馬を描画
       const race = RACE_DATABASE[state.currentRaceKey];
+      const placedLabels = [];
       if (state.horsesAnimState && state.horsesAnimState.length > 0) {
         state.horsesAnimState.forEach(hItem => {
           const progress = hItem.distCovered / race.distance;
@@ -5328,10 +5375,46 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
           ctx.textBaseline = "middle";
           ctx.fillText(hItem.num, pos.x, pos.y);
 
-          // 馬名ラベル
-          ctx.fillStyle = "rgba(255, 255, 255, 0.95)";
-          ctx.font = "bold 9px 'Noto Sans JP', sans-serif";
-          ctx.fillText(hItem.name, pos.x, pos.y - 13);
+          // 重なり回避・引き出し線付き馬名ラベル
+          const isMobileW = w < 480;
+          const lblFont = isMobileW ? "bold 8px 'Noto Sans JP', sans-serif" : "bold 9px 'Noto Sans JP', sans-serif";
+          ctx.font = lblFont;
+          const lblW = ctx.measureText(hItem.name).width + 6;
+          const lblH = isMobileW ? 10 : 12;
+          const offsets = [
+            { dx: 0, dy: -14 }, { dx: 0, dy: -26 }, { dx: 0, dy: 16 },
+            { dx: 0, dy: -38 }, { dx: 0, dy: 28 }, { dx: 26, dy: -18 },
+            { dx: -26, dy: -18 }, { dx: 0, dy: -50 }, { dx: 0, dy: 40 }
+          ];
+          let chosenX = pos.x, chosenY = pos.y - 14;
+          for (let oi = 0; oi < offsets.length; oi++) {
+            const cx = Math.max(lblW / 2 + 4, Math.min(w - lblW / 2 - 4, pos.x + offsets[oi].dx));
+            const cy = Math.max(10, Math.min(h - 8, pos.y + offsets[oi].dy));
+            const box = { x1: cx - lblW / 2, y1: cy - lblH / 2, x2: cx + lblW / 2, y2: cy + lblH / 2 };
+            const collides = placedLabels.some(b => !(box.x2 < b.x1 || box.x1 > b.x2 || box.y2 < b.y1 || box.y1 > b.y2));
+            if (!collides || oi === offsets.length - 1) {
+              chosenX = cx;
+              chosenY = cy;
+              placedLabels.push(box);
+              break;
+            }
+          }
+          if (Math.hypot(chosenX - pos.x, chosenY - pos.y) > 16) {
+            ctx.beginPath();
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
+            ctx.lineWidth = 0.8;
+            ctx.moveTo(pos.x, pos.y);
+            ctx.lineTo(chosenX, chosenY);
+            ctx.stroke();
+          }
+          hItem._screenX = pos.x;
+          hItem._screenY = pos.y;
+          ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
+          ctx.fillRect(chosenX - lblW / 2, chosenY - lblH / 2, lblW, lblH);
+          ctx.fillStyle = "rgba(255, 255, 255, 0.96)";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(hItem.name, chosenX, chosenY);
         });
       }
     }
@@ -5561,7 +5644,7 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
         
         // ゴール後は結果をそのまま画面に固定キープ。出走ボタンを押せば元に戻る
         const btnLabel = document.getElementById('startBtnLabel');
-        if (btnLabel) btnLabel.textContent = "🔄 もう一度出走";
+        if (btnLabel) btnLabel.textContent = "🔄 最初から";
       } else {
         state.animFrameId = requestAnimationFrame(animLoop);
       }
@@ -5590,7 +5673,7 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
       document.getElementById('animStatusBadge').textContent = "展開シミュレーション中";
       document.getElementById('animStatusBadge').className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 animate-pulse";
       document.getElementById('podiumStatusTag').textContent = "追走中";
-      document.getElementById('startBtnLabel').textContent = "再出走 (リスタート)";
+      document.getElementById('startBtnLabel').textContent = "🔄 最初から";
 
       animLoop();
     }
