@@ -904,11 +904,11 @@
           <div class="flex items-center gap-2">
             <span class="font-bold text-slate-300">🎯 買い方戦略:</span>
             <div class="flex items-center gap-1.5">
-              <button id="modeAiFormationBtn" onclick="setBetFormationMode('formation')" class="px-3 py-1.5 rounded-lg border border-amber-400 bg-amber-500/20 text-amber-300 font-black text-xs transition shadow-sm">📋 AI最適フォーメーション (30点)</button>
+              <button id="modeAiFormationBtn" onclick="setBetFormationMode('formation')" class="px-3 py-1.5 rounded-lg border border-amber-400 bg-amber-500/20 text-amber-300 font-black text-xs transition shadow-sm">🎯 確率ベース最適プラン (予算配分)</button>
               <button id="modeTop20Btn" onclick="setBetFormationMode('top20')" class="px-3 py-1.5 rounded-lg border border-slate-800 bg-slate-900 text-slate-400 hover:text-white font-medium text-xs transition">🏆 <span id="modeTop20BtnTrials">1,000回</span>シミュTOP20ベタ買い (20点)</button>
             </div>
           </div>
-          <span id="strategyModeDesc" class="text-[11px] text-amber-400/90 font-mono">AIが本線・波乱を2枚のカードに最適配分</span>
+          <span id="strategyModeDesc" class="text-[11px] text-amber-400/90 font-mono">シミュレーション出現確率と足切り基準に基づき自動配分</span>
         </div>
 
         <!-- netkeiba / IPAT風 購入カートエリア -->
@@ -3909,6 +3909,22 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
       minComboProb: 0.10  // 単体買い目：的中確率0.1%未満は通常プラン除外
     };
 
+    function getUnifiedHorseMarks(results) {
+      const marks = {};
+      const th = BET_QUALIFY_THRESHOLDS;
+      (results || []).forEach((r, idx) => {
+        if (idx === 0) marks[r.num] = "◎";
+        else if (idx === 1) marks[r.num] = "◯";
+        else if (idx === 2) marks[r.num] = "▲";
+        else if (r.winRate >= th.minWinRate || r.top2Rate >= th.minTop2Rate || r.top3Rate >= th.minTop3Rate) {
+          marks[r.num] = idx <= 4 ? "△" : "☆";
+        } else {
+          marks[r.num] = "消";
+        }
+      });
+      return marks;
+    }
+
     function getOddsDiscrepancyInfo(oddsStr, simWinRate) {
       const numOdds = parseFloat(oddsStr) || 0;
       if (numOdds <= 1.0) return { marketWinRate: 0, tag: null, label: "" };
@@ -3957,8 +3973,10 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
       results.forEach(r => { statMap[r.num] = r; });
 
       const th = BET_QUALIFY_THRESHOLDS;
+      const marksMap = getUnifiedHorseMarks(results);
       const isQualified = (cb) => {
         if ((cb.prob || 0) < th.minComboProb) return false;
+        if (marksMap[cb.r1] === "消" || marksMap[cb.r2] === "消") return false;
         const s1 = statMap[cb.r1];
         const s2 = statMap[cb.r2];
         const s3 = cb.r3 ? statMap[cb.r3] : null;
@@ -3991,13 +4009,13 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
       if (filtered.length === 0) {
         filtered = rawList.filter(cb => {
           const s1 = statMap[cb.r1];
-          return s1 && s1.winRate >= th.minWinRate && (cb.prob || 0) >= th.minComboProb;
+          return s1 && s1.winRate >= th.minWinRate && marksMap[cb.r1] !== "消" && marksMap[cb.r2] !== "消" && (cb.prob || 0) >= th.minComboProb;
         });
       }
       if (filtered.length === 0) {
         filtered = rawList.filter(cb => {
           const s1 = statMap[cb.r1];
-          return s1 && s1.winRate >= th.minWinRate;
+          return s1 && s1.winRate >= th.minWinRate && marksMap[cb.r1] !== "消" && marksMap[cb.r2] !== "消";
         }).slice(0, 10);
       }
 
@@ -4667,7 +4685,7 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
       } else {
         if (btnFormation) btnFormation.className = "px-3 py-1.5 rounded-lg border border-amber-400 bg-amber-500/20 text-amber-300 font-black text-xs transition shadow-sm";
         if (btnTop20) btnTop20.className = "px-3 py-1.5 rounded-lg border border-slate-800 bg-slate-900 text-slate-400 hover:text-white font-medium text-xs transition";
-        if (desc) desc.textContent = "AIが本線・波乱を2枚のカードに最適配分";
+        if (desc) desc.textContent = "シミュレーション出現確率と足切り基準に基づき自動配分";
       }
     }
 
@@ -6127,10 +6145,9 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
       const lblEl = document.getElementById('cartBetTypeLabel');
       if (lblEl) lblEl.textContent = activeType;
 
-      const marks = {};
-      state.monteResults.forEach((r, idx) => {
-        marks[r.num] = idx === 0 ? "◎" : idx === 1 ? "◯" : idx === 2 ? "▲" : idx <= 4 ? "△" : "消";
-      });
+      const marks = getUnifiedHorseMarks(state.monteResults);
+      const statLookup = {};
+      state.monteResults.forEach(r => { statLookup[r.num] = r; });
 
       let cardConfigs = [];
       const uPlan = buildUnifiedRecommendedBets(betKey, budget, race);
@@ -6146,10 +6163,20 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
           isDirectProbList: true,
           multiplier: m,
           expanded: state.cardExpanded ? !!state.cardExpanded["card_top20"] : true,
-          combos: state.topTrifectaCombos.map(item => ({
-            key: item.key, r1: item.r1, r2: item.r2, r3: item.r3,
-            odds: item.odds, prob: item.prob, ev: item.ev, count: item.count, units: m
-          }))
+          combos: state.topTrifectaCombos
+            .filter(item => {
+              const s1 = statLookup[item.r1], s2 = statLookup[item.r2], s3 = statLookup[item.r3];
+              return s1 && s2 && s3 &&
+                s1.winRate >= BET_QUALIFY_THRESHOLDS.minWinRate &&
+                s2.top2Rate >= BET_QUALIFY_THRESHOLDS.minTop2Rate &&
+                s3.top3Rate >= BET_QUALIFY_THRESHOLDS.minTop3Rate &&
+                marks[item.r1] !== "消" && marks[item.r2] !== "消" &&
+                (item.prob || 0) >= BET_QUALIFY_THRESHOLDS.minComboProb;
+            })
+            .map(item => ({
+              key: item.key, r1: item.r1, r2: item.r2, r3: item.r3,
+              odds: item.odds, prob: item.prob, ev: item.ev, count: item.count, units: m
+            }))
         });
       } else {
         const toRows = (list) => ({
@@ -6182,7 +6209,7 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
             isTrio: betKey === "sanrenpuku",
             isDirectProbList: true,
             multiplier: 1,
-            expanded: state.cardExpanded ? !!state.cardExpanded["card_2"] : false,
+            expanded: state.cardExpanded && state.cardExpanded["card_2"] !== undefined ? !!state.cardExpanded["card_2"] : true,
             combos: uPlan.subCombos,
             ...rows
           });
