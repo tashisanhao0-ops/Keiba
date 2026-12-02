@@ -2563,8 +2563,8 @@
       const reqHeaders = { 'Content-Type': 'application/json' };
       if (isAq) reqHeaders['x-goog-api-key'] = key;
 
-      // 最優先: エラーメッセージ指定の gemini-3.8-flash + 最新モデル群
-      const models = ["gemini-3.8-flash", "gemini-flash-latest", "gemini-2.5-flash"];
+      // 最優先: 新規キーで動作確認済みの gemini-3-flash-preview + 最新モデル群
+      const models = ["gemini-3-flash-preview", "gemini-3.8-flash", "gemini-flash-latest", "gemini-2.5-flash"];
       let lastStatus = "";
       let lastMsg = "";
 
@@ -2992,7 +2992,7 @@
         } catch (err) {
           console.warn("Gemini API error, falling back to local engine:", err);
           showToast("⚠️ Gemini API接続エラーのため、ローカル推論エンジンで回答します");
-          aiResponse = generateLocalFlexibleResponse(text);
+          aiResponse = "（⚠️ Geminiに接続できなかったため、簡易モードで回答しています。自由な質問にも答えられるようにするには「⚙️ Gemini API設定」で接続を確認してください）\n\n" + generateLocalFlexibleResponse(text);
         }
       } else {
         // ローカル推論エンジン (400ms遅延で自然な応答感を演出)
@@ -3108,6 +3108,7 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
 
       const savedModel = localStorage.getItem('tactis_gemini_model');
       const candidateModels = Array.from(new Set([
+        "gemini-3-flash-preview",
         ...(savedModel ? [savedModel] : []),
         "gemini-3.8-flash",
         "gemini-flash-latest",
@@ -3133,7 +3134,10 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
           if (resp.ok) {
             const data = await resp.json();
             const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-            if (text) return text;
+            if (text) {
+              try { localStorage.setItem('tactis_gemini_model', model); } catch (_) {}
+              return text;
+            }
           } else {
             const errJson = await resp.json().catch(() => ({}));
             console.warn(`Gemini API candidate ${model} returned ${resp.status}:`, errJson);
@@ -3144,6 +3148,48 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
           lastErr = e;
         }
       }
+
+      // 固定候補が全滅したら ListModels で利用可能なFlashモデルを動的探索して試す
+      try {
+        const listUrl = isAqKey
+          ? `https://generativelanguage.googleapis.com/v1beta/models`
+          : `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(cleanKey)}`;
+        const listResp = await fetch(listUrl, { headers: isAqKey ? { 'x-goog-api-key': cleanKey } : {} });
+        if (listResp.ok) {
+          const listData = await listResp.json();
+          const dynModels = (listData.models || [])
+            .filter(m => (m.supportedGenerationMethods || []).includes('generateContent') && m.name.includes('flash'))
+            .map(m => m.name.replace(/^models\//, ''))
+            .filter(id => !candidateModels.includes(id));
+          for (const model of dynModels.slice(0, 3)) {
+            try {
+              const url = isAqKey
+                ? `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`
+                : `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(cleanKey)}`;
+              const dynHeaders = { 'Content-Type': 'application/json' };
+              if (isAqKey) dynHeaders['x-goog-api-key'] = cleanKey;
+              const resp = await fetch(url, {
+                method: 'POST',
+                headers: dynHeaders,
+                body: JSON.stringify(payload)
+              });
+              if (resp.ok) {
+                const data = await resp.json();
+                const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (text) {
+                  try { localStorage.setItem('tactis_gemini_model', model); } catch (_) {}
+                  return text;
+                }
+              } else {
+                const errJson = await resp.json().catch(() => ({}));
+                lastErr = new Error(`HTTP ${resp.status} (${model}): ${errJson.error?.message || resp.statusText}`);
+              }
+            } catch (e) {
+              lastErr = e;
+            }
+          }
+        }
+      } catch (e) {}
 
       throw lastErr || new Error("Gemini APIからの応答が得られませんでした");
     }
@@ -3458,12 +3504,10 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
           `${topLines}`;
       }
 
-      // 13. その他の自然な会話（挨拶・質問など）
-      return `【${race.name}】（${race.courseName} ${race.trackType}${race.distance}m）についてだね！\n\n` +
-        `今のシミュレーションだと **${top1.num}番 ${top1.name}**（勝率${top1.winRate}%）と **${top2.num}番 ${top2.name}** が上位評価で、` +
-        `調教や枠順から不気味なのは **${(upsetHorses[0] || top3).num}番 ${(upsetHorses[0] || top3).name}** だよ。\n\n` +
-        `※もし「今のGeminiみたいにどんな雑談でも完璧に返してほしい！」という場合は、画面右上の「⚙️ Gemini API設定」から Google AI Studio の **「AIzaSy...」** で始まる無料APIキーを登録すると、本物のGemini 2.0が直接起動するよ！\n` +
-        `このままでも「${top1.name}ってどう？」「調教いい馬は？」「穴馬教えて」「${top1.num}番と${top2.num}番どっち？」と聞いてくれれば今のデータでしっかり答えるよ！`;
+      // 13. その他の自然な会話（挨拶・質問など）— 拾えなかったことを正直に伝える
+      return `ごめん、その聞き方だと今の簡易モードでは上手く拾えなかった…！🙏\n\n` +
+        `いまはGemini未接続（または接続エラー）で、決まったパターンの質問にだけ答えられる状態なんだ。自由な言葉の質問にもちゃんと返せるようにするには、画面右上の「⚙️ Gemini API設定」から Google AI Studio の無料APIキーを登録してね。\n\n` +
+        `ちなみに今の【${race.name}】のシミュレーション評価は **${top1.num}番 ${top1.name}**（勝率${top1.winRate}%）が最上位だよ。簡易モードでも「${top1.name}ってどう？」「調教いい馬は？」「穴馬教えて」「${top1.num}番と${top2.num}番どっち？」「買い目教えて」と聞いてくれれば、今のデータでしっかり答えるよ！`;
     }
 
     // --- 初期化 ---
