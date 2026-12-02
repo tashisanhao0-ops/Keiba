@@ -1010,6 +1010,7 @@
               <div class="flex items-center gap-1.5 flex-wrap">
                 <h2 class="text-xs sm:text-base font-black text-white truncate">タクティス</h2>
                 <span id="geminiModeBadge" class="text-[9px] sm:text-[10px] px-1.5 sm:px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/30 font-mono whitespace-nowrap">🧠 アナリスト稼働</span>
+                <span id="tactisLearningBadge" class="text-[9px] sm:text-[10px] px-1.5 sm:px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-300 font-bold border border-violet-500/30 font-mono whitespace-nowrap">📚 学習Lv.0</span>
               </div>
               <p id="chatRaceContextSubtitle" class="text-[10px] sm:text-[11px] text-slate-400 truncate">
                 対象: 第43回 マイルチャンピオンシップ G1
@@ -3041,6 +3042,7 @@ JRA公式クッション値: ${cVal} (${cVal >= 10.0 ? '硬め・高速' : cVal 
 展開シナリオ: ${race ? race.tacticalAdvantage : ""}
 血統適性: ${race ? race.pedigreeInsight : ""}
 
+${buildTactisLearningPromptSection()}
 【出走全馬データ】
 ${race && race.horses ? race.horses.map(h => `${h.num}番 ${h.name} (${h.jockey}, 想定${h.odds}倍, 脚質:${h.style}, 調教:${h.trainingGrade}, 斤量:${h.weight || 56}kg, 陣営意図:${h.comment})`).join('\n') : ""}
 
@@ -3504,6 +3506,15 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
           `${topLines}`;
       }
 
+      // 12.5 学習・レベル・反省を聞かれたら学習記録を返す
+      if (ql.includes("学習") || ql.includes("レベル") || ql.includes("反省") || ql.includes("成長") || ql.includes("的中率") || ql.includes("過去の成績")) {
+        const lt = buildTactisLearningText();
+        if (lt) {
+          return `もちろん、レースが終わるたびに答え合わせをして学習してるよ！今の記録はこんな感じ。\n\n${lt}\n\nこの経験は今のレースの見解にも反映してるから、前の反省はちゃんと活かすよ。`;
+        }
+        return `まだ学習データが蓄積されていない状態だよ。レースが終わって答え合わせが記録されると、予測と実績のズレから学習していくよ！`;
+      }
+
       // 13. その他の自然な会話（挨拶・質問など）— 拾えなかったことを正直に伝える
       return `ごめん、その聞き方だと今の簡易モードでは上手く拾えなかった…！🙏\n\n` +
         `いまはGemini未接続（または接続エラー）で、決まったパターンの質問にだけ答えられる状態なんだ。自由な言葉の質問にもちゃんと返せるようにするには、画面右上の「⚙️ Gemini API設定」から Google AI Studio の無料APIキーを登録してね。\n\n` +
@@ -3567,6 +3578,103 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
         opt.textContent = r.isManual ? `${cleanName} [手動]` : cleanName;
         raceSelect.appendChild(opt);
       });
+    }
+
+    // ==========================================================
+    // 📚 タクティス学習モジュール
+    // 終了レースの「シミュレーション予測 vs 実際の着順」を data/tactis_learning.json に蓄積し、
+    // 集計したクセ・教訓をタクティスの推論（Geminiプロンプト＆ローカル応答）とレベル表示に反映する。
+    // 学習ファイルは週末の答え合わせのたびに追記していく。
+    // ==========================================================
+    let TACTIS_LEARNING = { races: [] };
+
+    async function loadTactisLearning() {
+      try {
+        const resp = await fetch(`data/tactis_learning.json?v=${Date.now()}`, { cache: 'no-store' });
+        if (!resp.ok) return;
+        const data = await resp.json();
+        if (data && Array.isArray(data.races)) {
+          TACTIS_LEARNING = data;
+          updateTactisLearningBadge();
+        }
+      } catch (e) { /* オフライン・未配置時は学習なしで通常動作 */ }
+    }
+
+    function updateTactisLearningBadge() {
+      const badge = document.getElementById('tactisLearningBadge');
+      if (!badge) return;
+      const n = (TACTIS_LEARNING.races || []).length;
+      badge.textContent = `📚 学習Lv.${n}（${n}レース検証済）`;
+    }
+
+    function computeTactisLearningStats() {
+      const races = (TACTIS_LEARNING.races || []).filter(r => Array.isArray(r.predictions) && Array.isArray(r.actual));
+      if (races.length === 0) return null;
+      let top1Runs = 0, top1Wins = 0, top1Top3 = 0, top1PredWinSum = 0;
+      let top3Slots = 0, top3Hits = 0, top5Slots = 0, top5Hits = 0;
+      let coverSlots = 0, coverHits = 0;
+      const winnerPredRanks = [];
+      races.forEach(r => {
+        const predByNum = {};
+        r.predictions.forEach(p => { predByNum[p.num] = p; });
+        const actualByNum = {};
+        r.actual.forEach(a => { actualByNum[a.num] = a; });
+        const p1 = r.predictions.find(p => p.rank === 1);
+        if (p1) {
+          top1Runs++;
+          top1PredWinSum += (p1.winRate || 0);
+          const a = actualByNum[p1.num];
+          if (a && a.rank === 1) top1Wins++;
+          if (a && a.rank <= 3) top1Top3++;
+        }
+        const winner = r.actual.find(a => a.rank === 1);
+        if (winner) winnerPredRanks.push(predByNum[winner.num] ? predByNum[winner.num].rank : null);
+        r.predictions.filter(p => p.rank <= 3).forEach(p => {
+          top3Slots++;
+          const a = actualByNum[p.num];
+          if (a && a.rank <= 3) top3Hits++;
+        });
+        r.predictions.filter(p => p.rank <= 5).forEach(p => {
+          top5Slots++;
+          const a = actualByNum[p.num];
+          if (a && a.rank <= 3) top5Hits++;
+        });
+        r.actual.filter(a => a.rank <= 3).forEach(a => {
+          coverSlots++;
+          const p = predByNum[a.num];
+          if (p && p.rank <= 5) coverHits++;
+        });
+      });
+      const pct = (h, s) => s > 0 ? (h / s * 100).toFixed(1) : "-";
+      return {
+        raceCount: races.length,
+        top1Runs, top1Wins, top1Top3,
+        top1AvgPredWin: top1Runs > 0 ? (top1PredWinSum / top1Runs).toFixed(1) : "-",
+        top3HitRate: pct(top3Hits, top3Slots),
+        top5HitRate: pct(top5Hits, top5Slots),
+        coverRate: pct(coverHits, coverSlots),
+        winnerPredRanks,
+        lessons: races.map(r => `【${r.raceName}】${r.lesson}`).filter(Boolean)
+      };
+    }
+
+    function buildTactisLearningText() {
+      const s = computeTactisLearningStats();
+      if (!s) return "";
+      const winnerRanks = s.winnerPredRanks.map(x => x === null ? "予測圏外" : `${x}位`).join("・");
+      return `📚 学習記録（過去${s.raceCount}レースの予測と実績を照合済み）\n` +
+        `・シミュレーション1位の実績: ${s.top1Runs}戦 ${s.top1Wins}勝、3着内 ${s.top1Top3}回（予測勝率の平均 ${s.top1AvgPredWin}%）→ 1位でも勝ち切れないことがある。軸の1着固定は慎重に。\n` +
+        `・予測上位3頭が3着内に入った割合: ${s.top3HitRate}% ／ 上位5頭では ${s.top5HitRate}%\n` +
+        `・実際の3着内馬を予測上位5頭でカバーできた割合: ${s.coverRate}%\n` +
+        `・勝ち馬の予測順位: ${winnerRanks} → 勝ち馬は予測の中位評価からも出ている。\n` +
+        `・学んだ教訓:\n` +
+        s.lessons.map(l => `　- ${l}`).join("\n");
+    }
+
+    function buildTactisLearningPromptSection() {
+      const text = buildTactisLearningText();
+      if (!text) return "";
+      return `\n【タクティスの学習記録（過去レースの予測と実績から学習済み）】\n${text}\n上記の学習内容を踏まえ、予測1位への過信を避け、バランスの取れた見解を述べてください。\n`;
     }
 
     // --- JRA公式枠順確定データ自動同期機能 (再発防止6要件対応) ---
@@ -3652,6 +3760,7 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
       const initialKey = RACE_DATABASE[state.currentRaceKey] ? state.currentRaceKey : Object.keys(RACE_DATABASE)[0];
       loadRace(initialKey);
       checkAndSyncRemoteRaceData();
+      loadTactisLearning();
       runMonteCarloSimulation(1000);
       calculateAndRenderBets();
       initBudgetBetting();
