@@ -4256,6 +4256,36 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
       return parseFloat(((hit / hist.length) * 100).toFixed(1));
     }
 
+    // 表示中フォーメーション（1着/2着/3着などの候補集合）を実際に展開したときの全点数を計算する。
+    // カードに表示される候補集合と購入点数の関係を明示し、表示の不整合を防ぐためのもの。
+    function computeFormationPoints(firstRow, secondRow, thirdRow, betType) {
+      const R1 = Array.from(new Set(firstRow || []));
+      const R2 = Array.from(new Set(secondRow || []));
+      const R3 = Array.from(new Set(thirdRow || []));
+      if (betType === "umaren" || betType === "wide") {
+        const pairs = new Set();
+        R1.forEach(a => R2.forEach(b => {
+          if (a !== b) pairs.add(a < b ? `${a}-${b}` : `${b}-${a}`);
+        }));
+        return pairs.size;
+      }
+      if (betType === "sanrenpuku") {
+        const triples = new Set();
+        R1.forEach(a => R2.forEach(b => R3.forEach(c => {
+          if (a !== b && b !== c && a !== c) {
+            triples.add([a, b, c].sort((x, y) => x - y).join("-"));
+          }
+        })));
+        return triples.size;
+      }
+      // trifecta: 順序あり・同一馬の重複を除外して数える
+      let count = 0;
+      R1.forEach(a => R2.forEach(b => R3.forEach(c => {
+        if (a !== b && b !== c && a !== c) count++;
+      })));
+      return count;
+    }
+
     // ★ カート・AI予想印・タクティス共通の確率ベース買い目生成エンジン ★
     function buildUnifiedRecommendedBets(betType, budget, race) {
       const results = state.monteResults || [];
@@ -6674,6 +6704,7 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
               <div class="text-[11px] text-slate-400 font-mono-num pt-1">
                 倍率レンジ: ${minOdds.toFixed(1)}倍 〜 ${maxOdds.toFixed(1)}倍
               </div>
+              ${(card.firstRow && card.firstRow.length > 0) ? `<div class="text-[11px] text-slate-400 font-mono-num">フォーメーション換算: 全${computeFormationPoints(card.firstRow, card.secondRow, card.thirdRow, betKey)}点 ／ 購入は確率上位の ${points}点 に抜粋</div>` : ''}
             </div>
 
             <div class="sm:col-span-5 flex flex-col sm:items-end justify-center bg-slate-900/50 sm:bg-transparent p-2.5 sm:p-0 rounded-xl space-y-1.5 text-right font-mono-num">
