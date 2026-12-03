@@ -4259,6 +4259,15 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
       return { marketWinRate, tag: "fair", label: "" };
     }
 
+    // 市場の評価（人気）を数値で取り出す。
+    // 自動取得データは popularity フィールドを持ち、手動データは odds 文字列 "33.4倍 (9人気)" から読む。
+    function getHorsePopularity(h) {
+      if (!h) return null;
+      if (typeof h.popularity === "number" && h.popularity > 0) return h.popularity;
+      const m = String(h.odds || "").match(/\((\d+)人気\)/);
+      return m ? parseInt(m[1], 10) : null;
+    }
+
     function computeComboCoverRate(combos, betType) {
       const hist = state.trialTop3History || [];
       if (!combos || combos.length === 0 || hist.length === 0) return 0;
@@ -4480,6 +4489,7 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
             name: h.name,
             style: h.style,
             odds: h.odds,
+            popularity: getHorsePopularity(h),
             jockey: h.jockey,
             jockeyRank: h.jockeyRank || "A",
             trainingGrade: h.trainingGrade,
@@ -5158,6 +5168,7 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
         const m = Math.floor(r.avgTime / 60);
         const s = (r.avgTime % 60).toFixed(1);
         const formattedTime = `${m}:${s < 10 ? '0' : ''}${s}`;
+        const pop = (typeof r.popularity === 'number') ? r.popularity : getHorsePopularity(r);
 
         tr.innerHTML = `
           <td class="py-3 px-3 text-center ${signCls}">${sign}</td>
@@ -5176,7 +5187,7 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
               <span>手腕発揮: <strong class="${parseFloat(r.godRideRate) >= 80 ? 'text-emerald-400 font-bold' : 'text-slate-300'}">${r.godRideRate}%</strong></span>
             </div>
           </td>
-          <td class="py-3 px-2 text-right text-slate-400 font-mono-num font-bold">${r.odds || '-'}</td>
+          <td class="py-3 px-2 text-right text-slate-400 font-mono-num font-bold">${r.odds || '-'}${pop ? `<div class="text-[10px] text-slate-500 font-bold">${pop}人気（市場評価）</div>` : ''}</td>
           <td class="py-3 px-2 text-right font-black text-amber-400 text-sm">${r.winRate}%</td>
           <td class="py-3 px-2 text-right text-blue-400 font-extrabold">${r.top2Rate}%</td>
           <td class="py-3 px-2 text-right text-emerald-400 font-extrabold">${r.top3Rate}%</td>
@@ -6709,10 +6720,13 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
             const waku = getWaku(num, race.horses.length);
             const mark = marks[num] || "";
             const markColor = mark === "◎" ? "text-rose-500" : mark === "◯" ? "text-slate-300" : mark === "▲" ? "text-amber-400" : "text-blue-400";
+            const st = statLookup[num];
+            const pop = st ? ((typeof st.popularity === 'number') ? st.popularity : getHorsePopularity(st)) : null;
             return `
               <div class="flex flex-col items-center">
                 <span class="text-[10px] font-black ${markColor} leading-none h-3">${mark}</span>
                 <span class="waku-${waku} w-6 h-6 sm:w-7 sm:h-7 rounded-lg flex items-center justify-center font-black text-xs font-mono-num shadow-sm">${num}</span>
+                ${pop ? `<span class="text-[8px] text-slate-500 font-bold leading-none mt-0.5">${pop}人気</span>` : ''}
               </div>
             `;
           }).join("");
