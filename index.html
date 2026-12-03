@@ -5703,60 +5703,82 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
           placedBoxes.push({ x1: pos.x - 11, y1: pos.y - 11, x2: pos.x + 11, y2: pos.y + 11 });
         });
 
-        // Pass 2: Place all horse name labels without colliding with ANY horse badge or other label
+        // Pass 2: Place horse name labels NEAR their own badge.
+        // Rank-priority: the leader reserves a slot first, so front runners are
+        // always labelled. The search stays local (<=130px) and is biased toward
+        // the empty infield; the previous whole-screen band scan scattered labels
+        // up to ~600px away from their horse, which made the names useless.
+        // If no local slot is free the label is skipped (the number badge and the
+        // live order strip still identify the horse), except the top 3, who keep
+        // a band fallback as a last-resort guarantee.
         const isMobileW = w < 480;
-        const lblFont = isMobileW ? "bold 8px 'Noto Sans JP', sans-serif" : "bold 9px 'Noto Sans JP', sans-serif";
-        const lblH = isMobileW ? 11 : 13;
+        const lblFont = isMobileW ? "bold 9px 'Noto Sans JP', sans-serif" : "bold 9.5px 'Noto Sans JP', sans-serif";
+        const lblH = isMobileW ? 12 : 13;
 
         const boxCollides = (box) => placedBoxes.some(b => !(box.x2 < b.x1 || box.x1 > b.x2 || box.y2 < b.y1 || box.y1 > b.y2));
 
-        // Build candidate coordinates across nearby offsets + upper/lower/infield bands so 18 clustered horses never overlap
-        horsePositions.forEach(({ hItem, pos }) => {
+        const rankedPositions = [...horsePositions].sort((a, b) => b.hItem.distCovered - a.hItem.distCovered);
+        rankedPositions.forEach(({ hItem, pos }, rank) => {
           ctx.font = lblFont;
           const lblW = ctx.measureText(hItem.name).width + 6;
           const candidates = [];
-          const dySteps = [-18, 18, -32, 32, -46, 46, -60, 60];
-          const dxSteps = [0, -35, 35, -70, 70, -105, 105, -140, 140];
+          const dySteps = [0, -18, 18, -32, 32, -46, 46, -62, 62];
+          const dxSteps = [0, -30, 30, -(lblW / 2 + 16), (lblW / 2 + 16), -70, 70, -(lblW + 20), (lblW + 20), -110, 110];
           dySteps.forEach(dy => {
             dxSteps.forEach(dx => {
-              candidates.push({ x: pos.x + dx, y: pos.y + dy });
+              candidates.push({ x: pos.x + dx, y: pos.y + dy, d: Math.hypot(dx, dy) });
             });
           });
-          // Fallback scan across top margin, infield middle, and bottom margin
-          const bandYs = [12, 26, h * 0.35, h * 0.50, h * 0.65, h - 24, h - 10];
-          for (let by of bandYs) {
-            for (let bx = lblW / 2 + 6; bx <= w - lblW / 2 - 6; bx += Math.max(24, lblW * 0.5)) {
-              candidates.push({ x: bx, y: by });
-            }
-          }
+          // Infield-biased candidates: the inside of the oval is empty space
+          const vx = w / 2 - pos.x, vy = h / 2 - pos.y;
+          const vl = Math.hypot(vx, vy) || 1;
+          const ux = vx / vl, uy = vy / vl;
+          [30, 52, 74, 96].forEach(m => {
+            candidates.push({ x: pos.x + ux * m, y: pos.y + uy * m, d: m });
+            candidates.push({ x: pos.x + ux * m - uy * 26, y: pos.y + uy * m + ux * 26, d: Math.hypot(m, 26) });
+            candidates.push({ x: pos.x + ux * m + uy * 26, y: pos.y + uy * m - ux * 26, d: Math.hypot(m, 26) });
+          });
+          candidates.sort((a, b) => a.d - b.d);
 
-          let chosenX = pos.x, chosenY = pos.y - 18;
-          let placed = false;
+          let chosen = null;
           for (let ci = 0; ci < candidates.length; ci++) {
+            if (candidates[ci].d > 130) break;
             const cx = Math.max(lblW / 2 + 3, Math.min(w - lblW / 2 - 3, candidates[ci].x));
             const cy = Math.max(lblH / 2 + 2, Math.min(h - lblH / 2 - 2, candidates[ci].y));
             const box = { x1: cx - lblW / 2 - 1, y1: cy - lblH / 2 - 1, x2: cx + lblW / 2 + 1, y2: cy + lblH / 2 + 1 };
             if (!boxCollides(box)) {
-              chosenX = cx;
-              chosenY = cy;
-              placedBoxes.push(box);
-              placed = true;
+              chosen = { x: cx, y: cy, box };
               break;
             }
           }
-          if (!placed) {
-            chosenX = Math.max(lblW / 2 + 3, Math.min(w - lblW / 2 - 3, pos.x));
-            chosenY = Math.max(lblH / 2 + 2, Math.min(h - lblH / 2 - 2, pos.y - 18));
+          if (!chosen && rank < 3) {
+            // Leader guarantee: margin/infield bands as a last resort for the top 3
+            const bandYs = [12, 26, h * 0.35, h * 0.50, h * 0.65, h - 24, h - 10];
+            bandScan:
+            for (let by of bandYs) {
+              for (let bx = lblW / 2 + 6; bx <= w - lblW / 2 - 6; bx += Math.max(24, lblW * 0.5)) {
+                const box = { x1: bx - lblW / 2 - 1, y1: by - lblH / 2 - 1, x2: bx + lblW / 2 + 1, y2: by + lblH / 2 + 1 };
+                if (!boxCollides(box)) {
+                  chosen = { x: bx, y: by, box };
+                  break bandScan;
+                }
+              }
+            }
           }
-          hItem._labelBox = { x: chosenX, y: chosenY, w: lblW, h: lblH };
+          if (!chosen) {
+            hItem._labelBox = null;
+            return;
+          }
+          placedBoxes.push(chosen.box);
+          hItem._labelBox = { x: chosen.x, y: chosen.y, w: lblW, h: lblH };
 
           // Leader line connecting label to horse badge
-          if (Math.hypot(chosenX - pos.x, chosenY - pos.y) > 14) {
+          if (Math.hypot(chosen.x - pos.x, chosen.y - pos.y) > 14) {
             ctx.beginPath();
             ctx.strokeStyle = "rgba(255, 255, 255, 0.42)";
             ctx.lineWidth = 0.8;
             ctx.moveTo(pos.x, pos.y);
-            ctx.lineTo(chosenX, chosenY);
+            ctx.lineTo(chosen.x, chosen.y);
             ctx.stroke();
           }
         });
@@ -5789,6 +5811,7 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
 
         horsePositions.forEach(({ hItem }) => {
           const lb = hItem._labelBox;
+          if (!lb) return;
           ctx.font = lblFont;
           ctx.fillStyle = "rgba(15, 23, 42, 0.82)";
           ctx.fillRect(lb.x - lb.w / 2, lb.y - lb.h / 2, lb.w, lb.h);
