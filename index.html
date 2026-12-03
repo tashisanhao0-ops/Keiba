@@ -2404,6 +2404,7 @@
       customAxis: "auto",
       currentBudget: 3000,
       betFormationMode: "formation", // "formation" or "top20"
+      paddockPicks: {}, // レースキー -> パドック推奨馬の馬番配列（localStorageと同期）
       topTrifectaCombos: null,
       isAnimRunning: false,
       isAnimPaused: false,
@@ -4087,9 +4088,34 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
       return trueContenders.slice(0, 2);
     }
 
+    // --- パドック推奨マーク（現地・映像で良く見えた馬を手動でON/OFF） ---
+    // 買い目生成（buildUnifiedRecommendedBets）で、推奨馬を含む買い目が自動で優遇される。
+    function getPaddockPickNums() {
+      if (!state.paddockPicks) state.paddockPicks = {};
+      if (!state.paddockPicksLoaded) {
+        try { Object.assign(state.paddockPicks, JSON.parse(localStorage.getItem('keibasimu_paddock_picks') || '{}')); } catch (e) { /* 保存データなし */ }
+        state.paddockPicksLoaded = true;
+      }
+      return state.paddockPicks[state.currentRaceKey] || [];
+    }
+
+    window.togglePaddockPick = function(num) {
+      if (!state.paddockPicks) state.paddockPicks = {};
+      getPaddockPickNums(); // localStorageからの初回読み込みを済ませる
+      const key = state.currentRaceKey;
+      const cur = new Set(state.paddockPicks[key] || []);
+      if (cur.has(num)) cur.delete(num); else cur.add(num);
+      state.paddockPicks[key] = Array.from(cur);
+      try { localStorage.setItem('keibasimu_paddock_picks', JSON.stringify(state.paddockPicks)); } catch (e) { /* 保存失敗時はメモリ上のみ */ }
+      const race = RACE_DATABASE[state.currentRaceKey];
+      if (race) renderRacecard(race);
+      calculateAndRenderBets();
+    };
+
     function renderRacecard(race) {
       const listEl = document.getElementById('racecardList');
       listEl.innerHTML = '';
+      const paddockNums = getPaddockPickNums();
 
       const styleNames = { nige: "逃げ", senko: "先行", sashi: "差し", oikomi: "追込" };
       const styleBadges = {
@@ -4106,6 +4132,7 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
       race.horses.forEach(h => {
         const waku = getWaku(h.num, race.horses.length);
         const isUpset = upsetNums.includes(h.num);
+        const isPaddock = paddockNums.includes(h.num);
         const card = document.createElement('div');
         card.className = isUpset 
           ? "glass-panel rounded-2xl p-4 shadow-lg space-y-2.5 border-2 border-emerald-500/60 bg-emerald-950/15 relative overflow-hidden" 
@@ -4129,6 +4156,7 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
               </div>
             </div>
             <div class="flex items-center gap-3 text-xs font-mono-num">
+              <button onclick="togglePaddockPick(${h.num})" title="パドックで良く見えた馬としてマーク（買い目生成に自動反映）" class="px-2 py-1 rounded-full border text-[10px] font-black transition ${isPaddock ? 'bg-teal-500/25 text-teal-200 border-teal-400/60' : 'bg-slate-800/60 text-slate-400 border-slate-700 hover:text-teal-200 hover:border-teal-400/40'}">🐴 パドック推奨${isPaddock ? ' ON' : ''}</button>
               <span class="text-amber-400 font-black text-sm">${h.odds || ''}</span>
               <span class="text-slate-400">実績上3F: <strong class="text-amber-300">${h.last3F_record}</strong></span>
               ${h.pci ? `<span class="text-slate-400">PCI: <strong class="text-emerald-400">${h.pci}</strong></span>` : ""}
@@ -4339,6 +4367,21 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
           const s1 = statMap[cb.r1];
           return s1 && s1.winRate >= th.minWinRate && marksMap[cb.r1] !== "消" && marksMap[cb.r2] !== "消";
         }).slice(0, 10);
+      }
+
+      // パドック推奨の自動反映：推奨馬を含む買い目を優先順位で優遇する。
+      // 足切り（isQualified）判定は生確率のまま変えず、並び替えのみに使う。
+      const paddockNums = (typeof getPaddockPickNums === "function") ? getPaddockPickNums() : [];
+      if (paddockNums.length > 0 && filtered.length > 1) {
+        const pSet = new Set(paddockNums);
+        const boostOf = (cb) => {
+          let hits = 0;
+          if (pSet.has(cb.r1)) hits++;
+          if (pSet.has(cb.r2)) hits++;
+          if (cb.r3 && pSet.has(cb.r3)) hits++;
+          return (cb.prob || 0) * (1 + 0.30 * hits);
+        };
+        filtered = filtered.slice().sort((a, b) => boostOf(b) - boostOf(a));
       }
 
       const normBudget = Math.max(100, Math.floor((budget || 3000) / 100) * 100);
@@ -6561,6 +6604,7 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
       const marks = getUnifiedHorseMarks(state.monteResults);
       const statLookup = {};
       state.monteResults.forEach(r => { statLookup[r.num] = r; });
+      const paddockSet = new Set((typeof getPaddockPickNums === "function") ? getPaddockPickNums() : []);
 
       let cardConfigs = [];
       const uPlan = buildUnifiedRecommendedBets(betKey, budget, race);
@@ -6749,10 +6793,10 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
                     return `
                       <tr class="hover:bg-slate-800/40">
                         <td class="py-1 px-2 font-bold text-white">
-                          <span class="waku-${getWaku(cb.r1, race.horses.length)} px-1.5 py-0.2 rounded text-[10px]">${cb.r1}</span>
+                          <span class="waku-${getWaku(cb.r1, race.horses.length)} px-1.5 py-0.2 rounded text-[10px]">${cb.r1}</span>${paddockSet.has(cb.r1) ? '🐴' : ''}
                           ${card.isPair ? '－' : card.isTrio ? '－' : '→'}
-                          <span class="waku-${getWaku(cb.r2, race.horses.length)} px-1.5 py-0.2 rounded text-[10px]">${cb.r2}</span>
-                          ${cb.r3 ? (card.isTrio ? '－' : '→') + `<span class="waku-${getWaku(cb.r3, race.horses.length)} px-1.5 py-0.2 rounded text-[10px]">${cb.r3}</span>` : ''}
+                          <span class="waku-${getWaku(cb.r2, race.horses.length)} px-1.5 py-0.2 rounded text-[10px]">${cb.r2}</span>${paddockSet.has(cb.r2) ? '🐴' : ''}
+                          ${cb.r3 ? (card.isTrio ? '－' : '→') + `<span class="waku-${getWaku(cb.r3, race.horses.length)} px-1.5 py-0.2 rounded text-[10px]">${cb.r3}</span>` + (paddockSet.has(cb.r3) ? '🐴' : '') : ''}
                         </td>
                         <td class="py-1 px-2 text-emerald-400">${cb.odds.toFixed(1)}倍</td>
                         <td class="py-1 px-2 text-amber-400 font-bold">的中確率${cb.prob ? cb.prob.toFixed(2) : '0.00'}%</td>
@@ -6773,7 +6817,7 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
       const totalCoverRate = computeComboCoverRate(allSelectedCombos, betKey);
       const stickyLabel = document.getElementById('cartStickyTotalLabel');
       if (stickyLabel) {
-        stickyLabel.textContent = `${cardConfigs.length}組 ${grandTotalPoints}点 / 合計 ${grandTotalAmount.toLocaleString()}円 (カバー率 ${totalCoverRate}%)`;
+        stickyLabel.textContent = `${cardConfigs.length}組 ${grandTotalPoints}点 / 合計 ${grandTotalAmount.toLocaleString()}円 (カバー率 ${totalCoverRate}%)` + (paddockSet.size > 0 ? ` ｜ 🐴パドック推奨${paddockSet.size}頭を反映中` : '');
       }
       const betTotalEl = document.getElementById('betTotalAmount');
       if (betTotalEl) betTotalEl.textContent = grandTotalAmount.toLocaleString();
