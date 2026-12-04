@@ -3551,6 +3551,31 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
       return true;
     }
 
+    // --- 終了レースの非表示判定 ---
+    // JSTの今日をYYYYMMDD形式で返す
+    function getTodayJstYmd() {
+      const jst = new Date(Date.now() + 9 * 60 * 60 * 1000);
+      return `${jst.getUTCFullYear()}${String(jst.getUTCMonth() + 1).padStart(2, '0')}${String(jst.getUTCDate()).padStart(2, '0')}`;
+    }
+
+    // レースの開催日（YYYYMMDD）を取り出す。raceDate優先、無ければraceKey先頭8桁。取れなければnull
+    function getRaceDateYmd(race) {
+      if (!race) return null;
+      const rd = String(race.raceDate || '').trim();
+      if (/^\d{8}$/.test(rd)) return rd;
+      const rk = String(race.raceKey || '').trim();
+      const m = rk.match(/^(\d{8})/);
+      if (m) return m[1];
+      return null;
+    }
+
+    // 開催日がJSTの今日より前なら終了レース。日付が取れないレースは誤って消さないようfalse
+    function isPastRace(race) {
+      const ymd = getRaceDateYmd(race);
+      if (!ymd) return false;
+      return ymd < getTodayJstYmd();
+    }
+
     function setRemoteSyncBadgeState(mode, labelText) {
       const badge = document.getElementById('remoteSyncBadge');
       const dot = document.getElementById('remoteSyncDot');
@@ -3572,7 +3597,11 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
       const raceSelect = document.getElementById('raceSelect');
       if (!raceSelect) return;
       raceSelect.innerHTML = '';
-      Object.entries(RACE_DATABASE).forEach(([key, r]) => {
+      // 終了レース（開催日が今日より前）は一覧に出さない。全て終了レースの場合は空表示を避けて全件表示
+      const allEntries = Object.entries(RACE_DATABASE);
+      const visibleEntries = allEntries.filter(([, r]) => !isPastRace(r));
+      const entriesToShow = visibleEntries.length > 0 ? visibleEntries : allEntries;
+      entriesToShow.forEach(([key, r]) => {
         const opt = document.createElement('option');
         opt.value = key;
         const cleanName = (r.name || r.raceName || key).replace(/\s*\(確定\d+頭[^)]*\)/, '');
@@ -3698,6 +3727,12 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
           Object.entries(MANUAL_RACE_DATABASE).forEach(([k, r]) => {
             RACE_DATABASE[k] = JSON.parse(JSON.stringify(r));
           });
+          // 終了レースは復元後の一覧からも外す（全て終了済みなら空表示回避のため残す）
+          const fbKeys = Object.keys(RACE_DATABASE);
+          const fbUpcoming = fbKeys.filter(k => !isPastRace(RACE_DATABASE[k]));
+          if (fbUpcoming.length > 0) {
+            fbKeys.forEach(k => { if (!fbUpcoming.includes(k)) delete RACE_DATABASE[k]; });
+          }
           rebuildRaceSelector();
           if (!RACE_DATABASE[state.currentRaceKey]) {
             state.currentRaceKey = Object.keys(RACE_DATABASE)[0];
@@ -3727,6 +3762,16 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
           mergedRaces[key] = Object.assign({}, r, { isManual: false, raceKey: rKey });
           validAutoCount++;
         });
+
+        // 終了レース（開催日がJSTの今日より前）は週次更新のタイミングでマージ結果から外す。
+        // 手動データ本体（MANUAL_RACE_DATABASE）は削除せず保持する。
+        // 全レースが終了済みの場合はアプリが空にならないよう除外しない。
+        const upcomingKeys = Object.keys(mergedRaces).filter(k => !isPastRace(mergedRaces[k]));
+        if (upcomingKeys.length > 0) {
+          Object.keys(mergedRaces).forEach(k => {
+            if (!upcomingKeys.includes(k)) delete mergedRaces[k];
+          });
+        }
 
         if (validAutoCount === 0 && Object.keys(mergedRaces).length === Object.keys(MANUAL_RACE_DATABASE).length && Object.keys(data.races).length > 0) {
           // 全ての自動レースが手動レースと重複または整合性NGだった場合も安全に継続
