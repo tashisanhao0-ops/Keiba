@@ -10,7 +10,9 @@ v5での変更（2026-11-30 もち修正）:
   アプリ側 isValidRemoteRace の必須項目と一致させた（これが無いと自動データは全件棄却されていた）
 - 捏造フォールバックを廃止: 推定オッズ生成、血統プレースホルダ、馬番順の脚質割当、
   馬場「良」・クッション値9.5の固定値をやめ、取れない情報は「未取得／未発表」と明示する
-- 実オッズが1頭も取れないレースは取り込まない（順位も能力値も作らない）
+- 実オッズが1頭も取れないレースも取り込む（2026-12-04修正: 金曜夜などオッズ未発表の
+  タイミングを異常扱いしない）。その場合 oddsVal/popularity は null、能力値は中立値90とし、
+  実オッズは土曜の毎時実行など後続の実行で埋まる（推定オッズの生成は引き続き行わない）
 - 取得が全滅した場合は既存ファイルに触れず終了コード1で終わる（古いデータを新しく見せない）
 - fetched_label / week_range を出力し、アプリの鮮度バッジを機能させる
 - latest_race.json（アプリ未使用）の書き出しを廃止
@@ -367,11 +369,11 @@ def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", race_date="",
     confirmed_count = sum(1 for h in raw_horses if h["confirmed"])
     is_confirmed = confirmed_count > 0 and confirmed_count >= len(raw_horses) // 2
 
-    # 実オッズが1頭も取れないレースは取り込まない（推定オッズの捏造を廃止）。
-    # 人気も能力値も実オッズが土台なので、無いまま出すと「変なデータ」になる。
+    # 実オッズが1頭も取れない場合（金曜夜などオッズ未発表のタイミング）でもレースは取り込む。
+    # 推定オッズは作らず、oddsVal/popularity は null、能力値は中立値（90）にする。
+    # 実オッズは土曜の毎時実行など後続の実行で置き換わる。
     if not has_live_odds:
-        print(f"  -> {race_name}: 実オッズ未取得のためスキップ")
-        return None
+        print(f"  -> {race_name}: 実オッズ未取得（未発表）のため、オッズなしで登録")
 
     # オッズ未取得の馬だけ末尾に回す（数値は作らない）
     for h in raw_horses:
@@ -383,10 +385,10 @@ def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", race_date="",
 
     horses = []
     for idx, h in enumerate(raw_horses):
-        pop = pop_rank_map[idx]
+        pop = pop_rank_map[idx] if has_live_odds else None
         jockey = h["jockey"]
         is_top_jockey = any(k in jockey for k in TOP_JOCKEYS)
-        base_stat = max(85, 99 - (pop - 1) // 2)
+        base_stat = max(85, 99 - (pop - 1) // 2) if pop is not None else 90
         # 脚質が実績から取れない場合は一律「差し」を既定にする（馬番順の機械的割当は廃止）
         style = h["style"] or "sashi"
         style_label = {"nige": "逃げ", "senko": "先行", "sashi": "差し", "oikomi": "追込"}.get(style, "差し")
@@ -410,8 +412,8 @@ def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", race_date="",
             "gate": 91 if is_top_jockey else 86,
             "sire": h["sire"],
             "bms": h["bms"],
-            "pedigreeFit": "S (コース適性)" if pop <= 3 else "A (コース適性)",
-            "formEval": "絶頂・上積み大" if pop <= 3 else ("上昇気配" if pop <= 8 else "順調"),
+            "pedigreeFit": "S (コース適性)" if (pop is not None and pop <= 3) else "A (コース適性)",
+            "formEval": "絶頂・上積み大" if (pop is not None and pop <= 3) else ("上昇気配" if (pop is not None and pop <= 8) else "順調"),
             "jockeyRank": "S+" if is_top_jockey else "A",
             "jockeyTactic": f"{jockey}騎手・{style_label}戦法",
             "gateHabit": "普通",
