@@ -13,6 +13,9 @@ v5での変更（2026-11-30 もち修正）:
 - 実オッズが1頭も取れないレースも取り込む（2026-12-04修正: 金曜夜などオッズ未発表の
   タイミングを異常扱いしない）。その場合 oddsVal/popularity は null、能力値は中立値90とし、
   実オッズは土曜の毎時実行など後続の実行で埋まる（推定オッズの生成は引き続き行わない）
+- オッズ取得経路の修正（2026-12-05）: netkeiba出馬表のオッズ欄は静的HTMLでは「---.-」の
+  プレースホルダで実オッズはJSが公式API (api_get_jra_odds) から読み込むため、静的取得では
+  永遠に取れなかった。競馬ラボのオッズもJS読込で静的取得不可。APIを直接叩く経路を第1優先に追加
 - 取得が全滅した場合は既存ファイルに触れず終了コード1で終わる（古いデータを新しく見せない）
 - fetched_label / week_range を出力し、アプリの鮮度バッジを機能させる
 - latest_race.json（アプリ未使用）の書き出しを廃止
@@ -193,6 +196,56 @@ def parse_keibalab_odds_html(html):
     return odds_map
 
 
+def parse_netkeiba_odds_json(payload):
+    """netkeiba公式オッズAPI (api_get_jra_odds, type=1) のJSONから {馬番: (単勝オッズ, 人気)} を抽出。
+    data.odds['1'] が単勝で、各馬の配列は [.., .., .., 単勝オッズ, .., 人気] 形式。
+    オッズ未確定の馬は配列が短くオッズ欄自体が無いので、その馬は含めない（推測で埋めない）。"""
+    odds_map = {}
+    try:
+        win = (payload.get("data") or {}).get("odds", {}).get("1", {})
+    except AttributeError:
+        return odds_map
+    if not isinstance(win, dict):
+        return odds_map
+    for num_str, entry in win.items():
+        if not isinstance(entry, list) or len(entry) < 4:
+            continue
+        try:
+            odds_val = float(entry[3])
+        except (TypeError, ValueError):
+            continue
+        if odds_val <= 0:
+            continue
+        pop_val = None
+        if len(entry) >= 6:
+            try:
+                p = int(entry[5])
+                if p > 0:
+                    pop_val = p
+            except (TypeError, ValueError):
+                pop_val = None
+        try:
+            odds_map[int(num_str)] = (odds_val, pop_val)
+        except (TypeError, ValueError):
+            continue
+    return odds_map
+
+
+def fetch_netkeiba_odds(race_id):
+    """netkeiba公式オッズAPIから単勝オッズ＆人気を取得する。
+    出馬表ページのオッズ欄は静的HTMLでは「---.-」表示で、実オッズはページのJSが
+    このAPIから読み込むため、静的取得ではAPIを直接叩くしかない。
+    取れない場合は推測で埋めず空dictを返す。"""
+    url = f"https://race.netkeiba.com/api/api_get_jra_odds.html?type=1&race_id={race_id}"
+    headers = dict(HEADERS)
+    headers["Referer"] = f"https://race.netkeiba.com/odds/index.html?race_id={race_id}"
+    headers["X-Requested-With"] = "XMLHttpRequest"
+    headers["Accept"] = "application/json, text/javascript, */*; q=0.01"
+    resp = requests.get(url, headers=headers, timeout=20)
+    resp.raise_for_status()
+    return parse_netkeiba_odds_json(resp.json())
+
+
 def parse_keibalab_race_html(html, odds_map=None):
     """競馬ラボ 出馬表ページから各馬の騎手・血統・脚質別成績・過去走を抽出"""
     odds_map = odds_map or {}
@@ -262,10 +315,11 @@ def parse_keibalab_race_html(html, odds_map=None):
     return horses_extra
 
 
-def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", race_date="", kl_data=None, kl_odds=None):
+def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", race_date="", kl_data=None, kl_odds=None, nk_odds=None):
     soup = BeautifulSoup(html, "html.parser")
     kl_data = kl_data or {}
     kl_odds = kl_odds or {}
+    nk_odds = nk_odds or {}
 
     title_el = soup.select_one(".RaceName")
     race_name = title_el.get_text(" ", strip=True) if title_el else f"重賞レース ({race_id})"
@@ -330,7 +384,12 @@ def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", race_date="",
                 break
 
         odds_val = None
-        if num in kl_odds:
+        pop_api = None
+        if num in nk_odds:
+            odds_val = nk_odds[num][0]
+            pop_api = nk_odds[num][1]
+            has_live_odds = True
+        elif num in kl_odds:
             odds_val = kl_odds[num][0]
             has_live_odds = True
         elif kl_h.get("odds_val"):
@@ -355,6 +414,7 @@ def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", race_date="",
             "jockey": jockey,
             "trainer": trainer,
             "odds_val": odds_val,
+            "pop_api": pop_api,
             "confirmed": is_umaban_confirmed,
             "odds_missing": odds_val is None,
             "sire": kl_h.get("sire", "未取得"),
@@ -385,7 +445,8 @@ def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", race_date="",
 
     horses = []
     for idx, h in enumerate(raw_horses):
-        pop = pop_rank_map[idx] if has_live_odds else None
+        # 人気はAPIの公式値を優先し、無い馬だけオッズ順位から補完する
+        pop = h.get("pop_api") if h.get("pop_api") is not None else (pop_rank_map[idx] if has_live_odds else None)
         jockey = h["jockey"]
         is_top_jockey = any(k in jockey for k in TOP_JOCKEYS)
         base_stat = max(85, 99 - (pop - 1) // 2) if pop is not None else 90
@@ -497,11 +558,17 @@ def update_race():
                 except Exception as re_err:
                     print(f"keibalab race warning ({kl_id}): {re_err}")
 
+            nk_odds = {}
+            try:
+                nk_odds = fetch_netkeiba_odds(rid)
+            except Exception as ne:
+                print(f"netkeiba odds api warning ({rid}): {ne}")
+
             html = fetch_html(f"https://race.netkeiba.com/race/shutuba.html?race_id={rid}")
-            parsed = parse_shutuba_html(html, rid, grade_hint=grade, date_hint=date_str, race_date=yyyymmdd, kl_data=kl_data, kl_odds=kl_odds)
+            parsed = parse_shutuba_html(html, rid, grade_hint=grade, date_hint=date_str, race_date=yyyymmdd, kl_data=kl_data, kl_odds=kl_odds, nk_odds=nk_odds)
             if parsed and len(parsed["horses"]) >= 5:
                 fetched_races[parsed["id"]] = parsed
-                print(f"Parsed {parsed['name']} (odds={len(kl_odds)}, kl_data={len(kl_data)})")
+                print(f"Parsed {parsed['name']} (nk_odds={len(nk_odds)}, odds={len(kl_odds)}, kl_data={len(kl_data)})")
         except Exception as e:
             print(f"Failed to parse race_id={rid}: {e}")
 
