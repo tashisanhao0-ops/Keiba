@@ -33,6 +33,13 @@ v5での変更（2026-11-30 もち修正）:
   trainingComment に入れる。タイム明細は有料領域のため trainingTime は
   「未取得」のまま（捏造しない）。取得失敗・未公開時は従来の「未取得＋B」に
   フォールバックし、馬番＋馬名の両方で対応付けを確認して付け間違いを防ぐ
+- 馬場実測＋トラックバイアス判定（2026-12-05）: JRA公式「馬場情報」のデータファイル
+  （_data_cushion.html / _data_moist.html、公式ページ自身が表示に使う実測）から
+  クッション値（芝のみ公表）と含水率（芝/ダート別・ゴール前/4角の平均）を取得し、
+  cushionValue / moisture に実測を入れる。取れない場合はフィールド自体を入れない。
+  トラックバイアスは、同日・同場・同馬場の先行レース結果（netkeiba結果ページ）の
+  1〜3着馬の枠分布と通過順位を集計して inside/outside/flat を判定し、根拠を
+  trackBiasDetail に残す。先行レース3鞍未満・傾向が割れた場合は flat のまま
 - 取得が全滅した場合は既存ファイルに触れず終了コード1で終わる（古いデータを新しく見せない）
 - fetched_label / week_range を出力し、アプリの鮮度バッジを機能させる
 - latest_race.json（アプリ未使用）の書き出しを廃止
@@ -666,7 +673,289 @@ def parse_keibalab_race_html(html, odds_map=None):
     return horses_extra
 
 
-def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", race_date="", kl_data=None, kl_odds=None, nk_odds=None, ability_map=None, training_map=None):
+# ============================================================
+# 馬場実測データ＋トラックバイアス判定（2026-12-05追加）
+#
+# (A) クッション値・含水率: JRA公式「馬場情報」ページ自身が表示に使う
+#     データファイル (_data_cushion.html / _data_moist.html) から、競馬場ごとの
+#     最新測定値を取得する（無料・ログインなし、Shift_JIS）。
+#     - クッション値は芝のみ公表されるため、芝レースのときだけ cushionValue に入れる
+#     - 含水率は芝/ダート別に、ゴール前と4コーナーの2地点が公表される。
+#       対象レースの馬場種別に対応する2地点の平均を moisture（%）に入れ、
+#       生値は moistureDetail に残す
+#     - 取れない・未発表の場合はフィールド自体を入れない。アプリ側の既定値
+#       フォールバック（クッション9.4等）がそのまま働く。捏造はしない。
+#
+# (B) トラックバイアス判定: 対象レースと同日・同競馬場・同馬場（芝/ダート）の
+#     先行レース（対象より前のレース番号）の結果を netkeiba 結果ページから取得し、
+#     1〜3着馬の (a) 枠の内外分布 (b) 通過順位（先行残り／差し・追込の届き）を
+#     集計して inside / outside / flat を判定する。
+#     同馬場の先行レースが3鞍未満、または枠と脚質の傾向が割れた場合は
+#     無理に判定せず flat のままにする。判定根拠は trackBiasDetail に残す。
+#     金曜や当日の午前中など先行レース結果が無いタイミングでは自然に flat になり、
+#     午後の再実行で先行レースが揃えば更新される。
+# ============================================================
+
+JRA_BABA_BASE = "https://www.jra.go.jp/keiba/baba"
+RESULT_SLEEP_SEC = 1.2  # 先行レース結果の取得間隔（過剰アクセス防止）
+BIAS_MIN_RACES = 3      # 判定に必要な同馬場の先行レース数（未満は flat）
+
+
+def _fetch_jra_data_file(name):
+    """JRA馬場情報のデータファイルを取得する（Shift_JIS固定でデコードする）"""
+    resp = requests.get(f"{JRA_BABA_BASE}/{name}", headers=HEADERS, timeout=20)
+    resp.raise_for_status()
+    return resp.content.decode("cp932", errors="replace")
+
+
+def parse_jra_cushion_html(html):
+    """JRA _data_cushion.html から {競馬場名: {"value": float, "measured": str}} を返す。
+    各競馬場ブロックの先頭の .unit が最新の測定値。"""
+    soup = BeautifulSoup(html, "html.parser")
+    result = {}
+    for div in soup.select("div[id^='rc']"):
+        course = (div.get("title") or "").strip()
+        unit = div.select_one(".unit")
+        if not course or unit is None:
+            continue
+        val_el = unit.select_one(".cushion")
+        time_el = unit.select_one(".time")
+        try:
+            value = float(val_el.get_text(strip=True)) if val_el else None
+        except ValueError:
+            value = None
+        if value is None:
+            continue
+        result[course] = {
+            "value": value,
+            "measured": time_el.get_text(" ", strip=True) if time_el else "",
+        }
+    return result
+
+
+def parse_jra_moist_html(html):
+    """JRA _data_moist.html から
+    {競馬場名: {"turf": (ゴール前, 4角), "dirt": (ゴール前, 4角), "measured": str}} を返す。
+    各競馬場ブロックの先頭の .unit が最新の測定値。"""
+    soup = BeautifulSoup(html, "html.parser")
+    result = {}
+    for div in soup.select("div[id^='rc']"):
+        course = (div.get("title") or "").strip()
+        unit = div.select_one(".unit")
+        if not course or unit is None:
+            continue
+        entry = {"measured": ""}
+        time_el = unit.select_one(".time")
+        if time_el:
+            entry["measured"] = time_el.get_text(" ", strip=True)
+        ok = False
+        for surf_key, cls in (("turf", "turf"), ("dirt", "dirt")):
+            block = unit.select_one(f".{cls}")
+            if block is None:
+                continue
+            mg_el = block.select_one(".mg")
+            m4_el = block.select_one(".m4c")
+            try:
+                mg = float(mg_el.get_text(strip=True)) if mg_el else None
+                m4 = float(m4_el.get_text(strip=True)) if m4_el else None
+            except ValueError:
+                mg = m4 = None
+            if mg is not None and m4 is not None:
+                entry[surf_key] = (mg, m4)
+                ok = True
+        if ok:
+            result[course] = entry
+    return result
+
+
+def fetch_jra_baba_info():
+    """JRA公式馬場情報からクッション値と含水率を取得する。片方が失敗しても
+    もう片方は活かす（全体を落とさない）。"""
+    info = {"cushion": {}, "moisture": {}}
+    try:
+        info["cushion"] = parse_jra_cushion_html(_fetch_jra_data_file("_data_cushion.html"))
+        print(f"  jra baba cushion: {info['cushion']}")
+    except Exception as e:
+        print(f"jra cushion warning: {e}")
+    try:
+        info["moisture"] = parse_jra_moist_html(_fetch_jra_data_file("_data_moist.html"))
+        print(f"  jra baba moisture: {info['moisture']}")
+    except Exception as e:
+        print(f"jra moisture warning: {e}")
+    return info
+
+
+def parse_result_html(html):
+    """netkeiba レース結果ページから、そのレースの馬場種別・距離と
+    1〜3着馬の枠・馬番・通過順位を抽出する。無料で読める列だけを使う。
+    結果表が無い（未実施レース等）場合は None を返す。"""
+    if not html:
+        return None
+    soup = BeautifulSoup(html, "html.parser")
+    data01 = soup.select_one(".RaceData01")
+    meta_text = data01.get_text(" ", strip=True) if data01 else ""
+    dist_m = re.search(r"(芝|ダ|ダート)\s*(\d+)m", meta_text)
+    if not dist_m:
+        return None
+    surface = "芝" if dist_m.group(1) == "芝" else "ダート"
+
+    table = None
+    for t in soup.select("table"):
+        head = t.get_text(" ", strip=True)
+        if "着順" in head and "馬番" in head and "枠" in head:
+            table = t
+            break
+    if table is None:
+        return None
+
+    rows = table.select("tr")
+    if not rows:
+        return None
+
+    def _norm(s):
+        return re.sub(r"[\s　]+", "", s or "")
+
+    header = [_norm(th.get_text(" ", strip=True)) for th in rows[0].select("th, td")]
+    col = {}
+    for i, htxt in enumerate(header):
+        if htxt == "着順":
+            col["finish"] = i
+        elif htxt.startswith("枠"):
+            col["waku"] = i
+        elif htxt == "馬番":
+            col["num"] = i
+        elif "通過" in htxt:
+            col["passing"] = i
+    if not all(k in col for k in ("finish", "waku", "num")):
+        return None
+
+    field = 0
+    top3 = []
+    for tr in rows[1:]:
+        tds = [td.get_text(" ", strip=True) for td in tr.select("td")]
+        if len(tds) <= max(col.values()):
+            continue
+        finish_txt = tds[col["finish"]]
+        if not finish_txt.isdigit():
+            continue  # 中止・取消・除外などは頭数にも入れない
+        field += 1
+        if int(finish_txt) <= 3:
+            passing = []
+            if "passing" in col:
+                passing = [int(x) for x in re.findall(r"\d+", tds[col["passing"]] or "") if int(x) > 0]
+            try:
+                waku = int(tds[col["waku"]])
+                num = int(tds[col["num"]])
+            except ValueError:
+                continue
+            top3.append({
+                "finish": int(finish_txt),
+                "waku": waku,
+                "num": num,
+                "passing_first": passing[0] if passing else None,
+            })
+    if field < 3 or not top3:
+        return None
+    return {"surface": surface, "distance": int(dist_m.group(2)), "field": field, "top3": top3}
+
+
+def judge_track_bias(race_results):
+    """同日・同場・同馬場の先行レース結果リストから (bias, detail) を判定する。
+
+    - 枠スコア frameScore = (内枠の上位馬数 − 外枠の上位馬数) / 上位馬総数
+      内外は枠の相対位置（(枠-1)/(総枠数-1)）で判定し、内≦0.25／外≧0.75 とする
+    - 脚質は1コーナー通過順位の対頭数比で、先行≦0.34／差し追込≧0.60 とする
+    - inside: frameScore >= +0.30 かつ 先行残り数が差し・追込の届き数以上
+      outside: frameScore <= -0.30 かつ 差し・追込の届き数が先行残り数以上
+      それ以外（サンプル不足・傾向が割れた場合）は flat
+    """
+    detail = {
+        "racesUsed": len(race_results),
+        "top3Count": 0,
+        "inner": 0,
+        "middle": 0,
+        "outer": 0,
+        "front": 0,
+        "closer": 0,
+        "frameScore": None,
+        "verdict": "flat",
+        "reason": "",
+        "source": "netkeiba先行レース結果（同日・同場・同馬場の1〜3着集計）",
+    }
+    if len(race_results) < BIAS_MIN_RACES:
+        detail["reason"] = "sample_insufficient"
+        return "flat", detail
+
+    for r in race_results:
+        field = r.get("field") or 0
+        if field < 3:
+            continue
+        waku_total = min(8, (field + 1) // 2)
+        for h in r.get("top3", []):
+            detail["top3Count"] += 1
+            ratio = (h["waku"] - 1) / (waku_total - 1) if waku_total > 1 else 0.5
+            if ratio <= 0.25:
+                detail["inner"] += 1
+            elif ratio >= 0.75:
+                detail["outer"] += 1
+            else:
+                detail["middle"] += 1
+            pf = h.get("passing_first")
+            if pf:
+                pr = pf / field
+                if pr <= 0.34:
+                    detail["front"] += 1
+                elif pr >= 0.60:
+                    detail["closer"] += 1
+
+    n = detail["top3Count"]
+    if n == 0:
+        detail["reason"] = "no_top3_data"
+        return "flat", detail
+    frame_score = (detail["inner"] - detail["outer"]) / n
+    detail["frameScore"] = round(frame_score, 3)
+
+    if frame_score >= 0.30 and detail["front"] >= detail["closer"]:
+        detail["verdict"] = "inside"
+        detail["reason"] = "inner_frame_and_front_runners"
+        return "inside", detail
+    if frame_score <= -0.30 and detail["closer"] >= detail["front"]:
+        detail["verdict"] = "outside"
+        detail["reason"] = "outer_frame_and_closers"
+        return "outside", detail
+    detail["reason"] = "split_or_weak_signal"
+    return "flat", detail
+
+
+def fetch_track_bias(race_id, track_type, result_cache=None):
+    """対象レースと同日・同競馬場の先行レース結果を集めてバイアスを判定する。
+    result_cache（{race_id: parse_result_htmlの結果 or None}）を渡すと、
+    同じ開催日の複数対象レースで取得済み結果を再利用する。"""
+    if len(race_id) != 12:
+        return "flat", {"racesUsed": 0, "verdict": "flat", "reason": "invalid_race_id",
+                         "source": "netkeiba先行レース結果（同日・同場・同馬場の1〜3着集計）"}
+    prefix = race_id[:10]
+    target_num = int(race_id[10:12])
+    results = []
+    for rn in range(1, target_num):
+        rid = f"{prefix}{rn:02d}"
+        parsed = result_cache.get(rid) if result_cache is not None else None
+        if result_cache is None or rid not in result_cache:
+            try:
+                html = fetch_html(f"https://race.netkeiba.com/race/result.html?race_id={rid}")
+                parsed = parse_result_html(html)
+            except Exception as e:
+                print(f"  bias result warning ({rid}): {e}")
+                parsed = None
+            if result_cache is not None:
+                result_cache[rid] = parsed
+            time.sleep(RESULT_SLEEP_SEC)
+        if parsed and parsed.get("surface") == track_type:
+            results.append(parsed)
+    return judge_track_bias(results)
+
+
+def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", race_date="", kl_data=None, kl_odds=None, nk_odds=None, ability_map=None, training_map=None, baba_info=None):
     soup = BeautifulSoup(html, "html.parser")
     kl_data = kl_data or {}
     kl_odds = kl_odds or {}
@@ -881,6 +1170,32 @@ def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", race_date="",
     race_num = int(race_id[10:12]) if len(race_id) == 12 else 0
     race_key = f"{race_date}_{jyo_code}_{race_num:02d}" if race_date else f"race_{race_id}"
 
+    # JRA公式の馬場実測（クッション値・含水率）。取れた項目だけを入れる
+    # （無い項目はアプリ側の既定値フォールバックに任せ、数値は作らない）。
+    baba_fields = {}
+    baba_info = baba_info or {}
+    course_short = c_meta["name"].replace("競馬場", "")
+    cush = (baba_info.get("cushion") or {}).get(course_short)
+    if cush and track_type == "芝":
+        baba_fields["cushionValue"] = cush["value"]
+        baba_fields["cushionDetail"] = {
+            "value": cush["value"],
+            "measured": cush.get("measured", ""),
+            "source": "JRA公式馬場情報",
+        }
+    moist = (baba_info.get("moisture") or {}).get(course_short)
+    if moist:
+        pair = moist.get("turf" if track_type == "芝" else "dirt")
+        if pair:
+            baba_fields["moisture"] = round((pair[0] + pair[1]) / 2, 1)
+            baba_fields["moistureDetail"] = {
+                "goalFront": pair[0],
+                "corner4": pair[1],
+                "surface": track_type,
+                "measured": moist.get("measured", ""),
+                "source": "JRA公式馬場情報",
+            }
+
     return {
         "id": f"race_{race_id}",
         "raceKey": race_key,
@@ -894,6 +1209,8 @@ def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", race_date="",
         "trackType": track_type,
         "trackCondition": track_condition,
         "trackBias": "flat",
+        "trackBiasDetail": {"verdict": "flat", "reason": "not_evaluated", "racesUsed": 0},
+        **baba_fields,
         "straight": c_meta["straight"],
         "slope": c_meta["slope"],
         "bias": f"{c_meta['name']} {track_type}{distance}m（{date_hint or '今週開催'}）の最新同期データ。",
@@ -932,8 +1249,13 @@ def update_race():
 
     candidates.sort(key=grade_sort_key)
 
+    # JRA公式の馬場実測（クッション値・含水率）は開催日単位で1回だけ取得する
+    baba_info = fetch_jra_baba_info()
+
     fetched_races = {}
     history_cache = {}  # 馬ID→過去走リスト（同一馬の重複取得を避ける）
+    result_cache = {}  # 先行レース結果（バイアス判定用、開催日単位で再利用）
+    today_yyyymmdd = now_jst.strftime("%Y%m%d")
     for rid, title, grade, date_str, yyyymmdd in candidates[:5]:
         try:
             kl_id = f"{yyyymmdd}{rid[4:6]}{rid[10:12]}" if len(rid) == 12 else ""
@@ -992,8 +1314,18 @@ def update_race():
             except Exception as oe:
                 print(f"oikiri warning ({rid}): {oe}")
 
-            parsed = parse_shutuba_html(html, rid, grade_hint=grade, date_hint=date_str, race_date=yyyymmdd, kl_data=kl_data, kl_odds=kl_odds, nk_odds=nk_odds, ability_map=ability_map, training_map=training_map)
+            parsed = parse_shutuba_html(html, rid, grade_hint=grade, date_hint=date_str, race_date=yyyymmdd, kl_data=kl_data, kl_odds=kl_odds, nk_odds=nk_odds, ability_map=ability_map, training_map=training_map, baba_info=baba_info)
             if parsed and len(parsed["horses"]) >= 5:
+                # トラックバイアス判定は当日のレースだけが対象（先行レース結果が
+                # 存在しうるのは当日のみ）。前日以前の取得では flat のまま。
+                if yyyymmdd == today_yyyymmdd:
+                    try:
+                        bias, bias_detail = fetch_track_bias(rid, parsed["trackType"], result_cache=result_cache)
+                        parsed["trackBias"] = bias
+                        parsed["trackBiasDetail"] = bias_detail
+                        print(f"  track bias ({rid}): {bias} detail={bias_detail}")
+                    except Exception as be:
+                        print(f"track bias warning ({rid}): {be}")
                 fetched_races[parsed["id"]] = parsed
                 print(f"Parsed {parsed['name']} (nk_odds={len(nk_odds)}, odds={len(kl_odds)}, kl_data={len(kl_data)}, ability={len(ability_map)}, training={len(training_map)})")
         except Exception as e:
@@ -1019,7 +1351,7 @@ def update_race():
         "last_updated": now_str,
         "week_range": week_range,
         "fetched_label": f"{week_range}の重賞（{now_jst.strftime('%m/%d %H:%M')}取得）",
-        "update_cycle": "毎週自動同期 v6 (過去走実績ベース能力値 + netkeibaオッズAPI + 調教実データ)",
+        "update_cycle": "毎週自動同期 v7 (過去走実績ベース能力値 + netkeibaオッズAPI + 調教実データ + JRA馬場実測 + 先行レースバイアス判定)",
     }
 
     with open(OUTPUT_FILE, "w", encoding="utf-8") as f:

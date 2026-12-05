@@ -4059,6 +4059,21 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
         updateTrackBiasBadge();
       }
 
+      // 含水率のレース初期化（JRA実測が入っているレースのみ。無ければ既定値のまま）
+      if (typeof race.moisture === "number") {
+        const mVal = race.moisture;
+        state.activeMoisture = mVal;
+        // 馬場状態との対応は onMoistureChange と同じ閾値（12.0／15.0／18.0）で揃える
+        state.activeTrackCond = mVal >= 18.0 ? '不良' : mVal >= 15.0 ? '重' : mVal >= 12.0 ? '稍重' : '良';
+        const mSlider = document.getElementById('moistureInput');
+        if (mSlider) mSlider.value = mVal;
+        const mDisp = document.getElementById('moistureValDisplay');
+        if (mDisp) {
+          const mDesc = mVal >= 16.0 ? '極悪タフ道悪' : mVal >= 13.0 ? '道悪・パワー要' : '乾燥標準';
+          mDisp.textContent = `${state.activeTrackCond} (${mVal.toFixed(1)}% / ${mDesc})`;
+        }
+      }
+
       // ★ タクティス・インテリジェンス: 戦術起爆点 ＆ 陣営シナリオHUD更新 ★
       const tacPoint = race.tacticalPoint || "残り400m (直線だらだら坂下)";
       const tacHorse = race.triggerHorse || "単穴馬";
