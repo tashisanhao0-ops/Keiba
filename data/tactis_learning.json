@@ -215,6 +215,81 @@
    "raceName": "ステイヤーズS",
    "sims": 5000,
    "trackCondition": "良"
+  },
+  {
+   "actual": [
+    {
+     "name": "レディネス",
+     "num": 5,
+     "rank": 1,
+     "popularity": 6,
+     "odds": 9.3
+    },
+    {
+     "name": "ホウオウビスケッツ",
+     "num": 1,
+     "rank": 2,
+     "popularity": 4
+    },
+    {
+     "name": "ヤマニンブークリエ",
+     "num": 10,
+     "rank": 3,
+     "popularity": 15
+    },
+    {
+     "name": "キープカルム",
+     "num": 7,
+     "rank": 4
+    },
+    {
+     "name": "ファーヴェント",
+     "num": 3,
+     "rank": 5
+    }
+   ],
+   "course": "阪神 芝1800m",
+   "date": "2026-12-05",
+   "grade": "G3",
+   "lesson": "予測2位のレディネスが6番人気で1着、予測4位ファーヴェントが5着と上位2頭は拾えたが、予測1位ロードデルレイは6着、3位センツブラッドは9着、5位サフィラは14着と崩れた。2着ホウオウビスケッツと3着の15番人気ヤマニンブークリエは予測圏外で、3連単54万7600円の大波乱。人気薄の激走を拾えなかった。",
+   "predictions": [
+    {
+     "name": "ロードデルレイ",
+     "num": 14,
+     "rank": 1,
+     "winRate": 7.7,
+     "popularity": 3
+    },
+    {
+     "name": "レディネス",
+     "num": 5,
+     "rank": 2,
+     "winRate": 7.4,
+     "popularity": 6,
+     "odds": 9.3
+    },
+    {
+     "name": "センツブラッド",
+     "num": 2,
+     "rank": 3,
+     "winRate": 7.3
+    },
+    {
+     "name": "ファーヴェント",
+     "num": 3,
+     "rank": 4,
+     "winRate": 7.0
+    },
+    {
+     "name": "サフィラ",
+     "num": 18,
+     "rank": 5,
+     "winRate": 6.9
+    }
+   ],
+   "raceName": "鳴尾記念",
+   "sims": 5000,
+   "trackCondition": "良"
   }
  ],
  "updated": "2026-12-05",
