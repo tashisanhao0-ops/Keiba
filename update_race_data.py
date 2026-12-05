@@ -19,8 +19,15 @@ v5での変更（2026-11-30 もち修正）:
 - 能力値の実データ化（2026-12-05）: db.netkeiba.com の競走成績表から過去走（着順・タイム・
   上がり3F・通過順位）を1頭1リクエストで取得し、基準タイム比＋着順から speed / spurt、
   長距離実績から stamina、通過順位から脚質を算出する。タイム指数・馬場指数は有料マスク
-  （「**」表示）のため使わない。取得できない馬は従来処理（人気ベース／中立値90・脚質
-  デフォルト）にフォールバックし、推測で数値は作らない
+  （「**」表示）のため使わない。取得できない馬は中立値90・脚質デフォルトにフォールバック
+  し、推測で数値は作らない
+- オッズ付け間違い事故の修正（2026-12-05）: オッズAPIは action=init 無しだと枠番キーの
+  別形式が返り、旧パーサ（entry[3]/entry[5] 読み）が馬番1〜8へ別馬のオッズを付け間違えた。
+  正しい構造は {馬番（ゼロ埋め）: [単勝オッズ, "0.0", 人気]}（実レスポンスで検証済み）。
+  パーサを修正し、action=init を付与。さらに安全弁として、対応付けが「出走全馬と一致・
+  人気が1..頭数の順列・オッズ順と単調一致」を満たさない場合はオッズを全頭 null に戻す。
+  人気の順位補完も全頭分のオッズが揃った場合に限定し、能力値の人気逆算フォールバック
+  （3項目同一値の偽能力値＋人気異常時の連鎖汚染）を廃止して中立値90に統一した
 - 取得が全滅した場合は既存ファイルに触れず終了コード1で終わる（古いデータを新しく見せない）
 - fetched_label / week_range を出力し、アプリの鮮度バッジを機能させる
 - latest_race.json（アプリ未使用）の書き出しを廃止
@@ -203,9 +210,17 @@ def parse_keibalab_odds_html(html):
 
 
 def parse_netkeiba_odds_json(payload):
-    """netkeiba公式オッズAPI (api_get_jra_odds, type=1) のJSONから {馬番: (単勝オッズ, 人気)} を抽出。
-    data.odds['1'] が単勝で、各馬の配列は [.., .., .., 単勝オッズ, .., 人気] 形式。
-    オッズ未確定の馬は配列が短くオッズ欄自体が無いので、その馬は含めない（推測で埋めない）。"""
+    """netkeiba公式オッズAPI (api_get_jra_odds, type=1&action=init) のJSONから
+    {馬番: (単勝オッズ, 人気)} を抽出する。
+
+    実レスポンスで確認した構造（2026-12-05 ステイヤーズS・確定オッズで検証）:
+      data.odds['1'] は {馬番（ゼロ埋め文字列）: [単勝オッズ, "0.0", 人気]} の辞書。
+      例: "13": ["3.4", "0.0", "1"] = 13番 3.4倍・1番人気。
+    単勝オッズは entry[0]、人気は entry[2]。旧実装は entry[3]/entry[5] を読んでいたが、
+    action=init 無しで叩いた場合に返る別形式（枠番キー）の entry[3] が「その枠の
+    若い方の馬の単勝」に一致したため、馬番1〜8へ別馬のオッズを付け間違えた。
+    ここでは形式が想定と違うエントリは取り込まず、呼び出し側の全頭検証
+    （validate_odds_map）が最終防衛線になる。"""
     odds_map = {}
     try:
         win = (payload.get("data") or {}).get("odds", {}).get("1", {})
@@ -214,27 +229,47 @@ def parse_netkeiba_odds_json(payload):
     if not isinstance(win, dict):
         return odds_map
     for num_str, entry in win.items():
-        if not isinstance(entry, list) or len(entry) < 4:
+        if not isinstance(entry, (list, tuple)) or len(entry) < 1:
             continue
         try:
-            odds_val = float(entry[3])
+            num = int(num_str)
+            odds_val = float(entry[0])
         except (TypeError, ValueError):
             continue
         if odds_val <= 0:
             continue
         pop_val = None
-        if len(entry) >= 6:
+        if len(entry) >= 3:
             try:
-                p = int(entry[5])
+                p = int(entry[2])
                 if p > 0:
                     pop_val = p
             except (TypeError, ValueError):
                 pop_val = None
-        try:
-            odds_map[int(num_str)] = (odds_val, pop_val)
-        except (TypeError, ValueError):
-            continue
+        odds_map[num] = (odds_val, pop_val)
     return odds_map
+
+
+def validate_odds_map(odds_map, field_nums):
+    """オッズ対応付けの安全弁。以下を全て満たす場合のみ True を返す:
+    - キーの集合が出走全馬の馬番と完全一致する（部分取得は信用しない）
+    - 全馬に人気が付いており、人気が 1..頭数 の順列になっている
+    - オッズの昇順と人気順が単調に一致する（付け間違いの検出）
+    1つでも崩れれば「対応付けに確信が持てない」として呼び出し側で全頭 null に戻す。
+    間違ったオッズを表示するくらいなら未発表の方がまし、が絶対条件。"""
+    if not odds_map or not field_nums:
+        return False
+    if set(odds_map.keys()) != set(field_nums):
+        return False
+    pops = [v[1] for v in odds_map.values()]
+    if any(p is None for p in pops):
+        return False
+    if sorted(pops) != list(range(1, len(field_nums) + 1)):
+        return False
+    by_odds = sorted(odds_map.values(), key=lambda v: v[0])
+    if any(by_odds[i][1] > by_odds[i + 1][1] for i in range(len(by_odds) - 1)):
+        return False
+    return True
 
 
 def fetch_netkeiba_odds(race_id):
@@ -242,7 +277,9 @@ def fetch_netkeiba_odds(race_id):
     出馬表ページのオッズ欄は静的HTMLでは「---.-」表示で、実オッズはページのJSが
     このAPIから読み込むため、静的取得ではAPIを直接叩くしかない。
     取れない場合は推測で埋めず空dictを返す。"""
-    url = f"https://race.netkeiba.com/api/api_get_jra_odds.html?type=1&race_id={race_id}"
+    # action=init が必須。付けないと枠番キーの別形式が返り、馬番と対応付けできない
+    # （2026-12-05の付け間違い事故の根本原因）。
+    url = f"https://race.netkeiba.com/api/api_get_jra_odds.html?type=1&race_id={race_id}&action=init"
     headers = dict(HEADERS)
     headers["Referer"] = f"https://race.netkeiba.com/odds/index.html?race_id={race_id}"
     headers["X-Requested-With"] = "XMLHttpRequest"
@@ -395,7 +432,8 @@ def extract_horse_ids(html):
         link = row.select_one(".HorseName a[href]")
         if not link:
             continue
-        m = re.search(r"/horse/(\d{10})/", link.get("href", ""))
+        # 末尾スラッシュ無し・クエリ付きの href でも拾えるよう末尾条件を緩める
+        m = re.search(r"/horse/(\d{10})(?:[/?#]|$)", link.get("href", ""))
         if m:
             id_map[num] = m.group(1)
     return id_map
@@ -594,6 +632,19 @@ def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", race_date="",
     rows = soup.select("tr.HorseList")
     has_live_odds = False
 
+    # 安全弁: netkeibaオッズAPIの対応付けを、出走全馬の馬番・人気の順列・
+    # オッズ順との単調性で検証し、少しでも疑わしければ丸ごと破棄する
+    # （部分的に正しそうでも、付け間違いを1頭でも出す方が未発表より悪い）。
+    if nk_odds:
+        field_nums = set()
+        for r_idx, r_row in enumerate(rows):
+            r_el = r_row.select_one("td[class*='Umaban']")
+            r_txt = r_el.get_text(strip=True) if r_el else ""
+            field_nums.add(int(r_txt) if r_txt.isdigit() else r_idx + 1)
+        if not validate_odds_map(nk_odds, field_nums):
+            print(f"  -> netkeibaオッズAPIの対応付け検証に失敗（{len(nk_odds)}件 / 出走{len(field_nums)}頭）のため、オッズは未発表として扱います")
+            nk_odds = {}
+
     for idx, row in enumerate(rows):
         umaban_el = row.select_one("td[class*='Umaban']")
         waku_el = row.select_one("td[class*='Waku']")
@@ -678,21 +729,27 @@ def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", race_date="",
     if not has_live_odds:
         print(f"  -> {race_name}: 実オッズ未取得（未発表）のため、オッズなしで登録")
 
-    # オッズ未取得の馬だけ末尾に回す（数値は作らない）
-    for h in raw_horses:
-        if h["odds_val"] is None:
-            h["odds_val"] = 999.0
-    sorted_indices = sorted(range(len(raw_horses)), key=lambda i: raw_horses[i]["odds_val"])
-
-    pop_rank_map = {orig_idx: rank + 1 for rank, orig_idx in enumerate(sorted_indices)}
+    # 人気の順位補完は「全頭分の実オッズが揃った場合」に限る。部分的にしか
+    # 取れていない状態で順位を付けると、未取得馬に馬番どおりの連番人気など
+    # 実在しない人気を作ってしまう（2026-12-05事故）。揃わない場合は
+    # popularity は全頭 null（未発表）にし、オッズ自体も各馬の実値のみ出す。
+    odds_covered = sum(1 for h in raw_horses if not h["odds_missing"])
+    full_odds_coverage = len(raw_horses) > 0 and odds_covered == len(raw_horses)
+    sorted_indices = sorted(
+        range(len(raw_horses)),
+        key=lambda i: (raw_horses[i]["odds_val"] is None, raw_horses[i]["odds_val"] or 0.0),
+    )
+    pop_rank_map = (
+        {orig_idx: rank + 1 for rank, orig_idx in enumerate(sorted_indices)}
+        if full_odds_coverage else {}
+    )
 
     horses = []
     for idx, h in enumerate(raw_horses):
-        # 人気はAPIの公式値を優先し、無い馬だけオッズ順位から補完する
-        pop = h.get("pop_api") if h.get("pop_api") is not None else (pop_rank_map[idx] if has_live_odds else None)
+        # 人気はAPIの公式値を優先し、無い場合は全頭分のオッズが揃ったときに限り順位で補完する
+        pop = h.get("pop_api") if h.get("pop_api") is not None else pop_rank_map.get(idx)
         jockey = h["jockey"]
         is_top_jockey = any(k in jockey for k in TOP_JOCKEYS)
-        base_stat = max(85, 99 - (pop - 1) // 2) if pop is not None else 90
         ab = ability_map.get(h["num"]) or {}
         # 脚質は過去走の通過順位から算出したものを最優先し、取れない場合は従来通り
         # 競馬ラボ実績→一律「差し」既定にする（馬番順の機械的割当は廃止）
@@ -708,14 +765,17 @@ def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", race_date="",
             "jockey": jockey,
             "trainer": h["trainer"],
             "style": style,
-            "odds": "未発表" if h["odds_missing"] else f"{h['odds_val']:.1f}倍 ({pop}人気)",
+            "odds": "未発表" if h["odds_missing"] else (f"{h['odds_val']:.1f}倍 ({pop}人気)" if pop is not None else f"{h['odds_val']:.1f}倍"),
             # 市場の評価をアプリ側で参照できるよう、数値フィールドでも持たせる（未取得時はNone＝捏造しない）
             "oddsVal": None if h["odds_missing"] else round(h["odds_val"], 1),
             "popularity": pop,
-            # 能力値は過去走実績から算出できた項目だけ上書きし、残りは従来処理のままにする
-            "speed": ab["speed"] if ab.get("speed") else min(100, base_stat),
-            "stamina": ab["stamina"] if ab.get("stamina") else max(85, base_stat - (1 if style == "oikomi" else 0)),
-            "spurt": ab["spurt"] if ab.get("spurt") else min(100, base_stat + (1 if (h["avg_3f"] and h["avg_3f"] <= 34.2) else 0)),
+            # 能力値は過去走実績から算出できた項目だけを使い、残りは中立値90にする。
+            # 人気からの逆算（旧フォールバック）は廃止した: 3項目が同一値になる
+            # 偽の能力値を作るうえ、人気が欠落・異常なときに能力値まで連鎖して
+            # 壊れる構造だった（2026-12-05事故）。取れない項目は正直に中立値。
+            "speed": ab["speed"] if ab.get("speed") else 90,
+            "stamina": ab["stamina"] if ab.get("stamina") else 90,
+            "spurt": ab["spurt"] if ab.get("spurt") else 90,
             "gate": 91 if is_top_jockey else 86,
             "sire": h["sire"],
             "bms": h["bms"],
@@ -817,7 +877,9 @@ def update_race():
             # 能力値を算出する。失敗した馬は ability_map に入れず従来処理にフォールバックする。
             ability_map = {}
             try:
-                for num, hid in extract_horse_ids(html).items():
+                horse_ids = extract_horse_ids(html)
+                history_ok = 0
+                for num, hid in horse_ids.items():
                     if hid not in history_cache:
                         try:
                             history_cache[hid] = fetch_horse_history(hid)
@@ -827,9 +889,13 @@ def update_race():
                         time.sleep(HISTORY_SLEEP_SEC)
                     hist = history_cache.get(hid)
                     if hist:
+                        history_ok += 1
                         ab = compute_ability_from_history(hist)
                         if ab:
                             ability_map[num] = ab
+                # 能力値が全頭フォールバック（中立値90）になった場合に、次回実行ログで
+                # 原因の切り分け（馬ID抽出か過去走取得か）ができるよう内訳を残す
+                print(f"  ability pipeline ({rid}): horse_ids={len(horse_ids)}, history_ok={history_ok}, ability={len(ability_map)}")
             except Exception as ae:
                 print(f"ability calc warning ({rid}): {ae}")
 
