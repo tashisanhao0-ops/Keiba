@@ -428,8 +428,24 @@ def parse_horse_results_html(html):
     return results
 
 
+def parse_race_meta(html):
+    """出馬表HTMLの RaceData01 から (距離, 馬場種別) を先読みする。
+    能力値の適性内訳（距離・馬場種別）を対象レース条件で算出するために使う。
+    読めない場合は (None, None)。"""
+    soup = BeautifulSoup(html, "html.parser")
+    data01 = soup.select_one(".RaceData01")
+    meta_text = data01.get_text(" ", strip=True) if data01 else ""
+    dist_m = re.search(r"(芝|ダ|ダート)(\d+)m", meta_text)
+    if not dist_m:
+        return None, None
+    track_type = "芝" if dist_m.group(1) == "芝" else "ダート"
+    return int(dist_m.group(2)), track_type
+
+
 def fetch_horse_history(horse_id):
-    """競走馬ページから過去走リストを取得する（1頭=1リクエスト）"""
+    """競走馬ページから過去走リストを取得する（1頭=1リクエスト）。
+    失敗時はHTTPステータスを含む例外をそのまま上げ、呼び出し側の切り分け
+    ログ（ability pipeline内訳）で「取得失敗か／パース空か」を判別できるようにする。"""
     return parse_horse_results_html(fetch_html(f"https://db.netkeiba.com/horse/{horse_id}/"))
 
 
@@ -437,21 +453,40 @@ def extract_horse_ids(html):
     """出馬表HTMLから {馬番: netkeiba馬ID} を抽出する（馬名リンクの /horse/<10桁>/ を使用）"""
     soup = BeautifulSoup(html, "html.parser")
     id_map = {}
-    for idx, row in enumerate(soup.select("tr.HorseList")):
+    rows = soup.select("tr.HorseList")
+    for idx, row in enumerate(rows):
         umaban_el = row.select_one("td[class*='Umaban']")
         num_text = umaban_el.get_text(strip=True) if umaban_el else ""
         num = int(num_text) if num_text.isdigit() else (idx + 1)
         link = row.select_one(".HorseName a[href]")
-        if not link:
-            continue
+        href = link.get("href", "") if link else ""
         # 末尾スラッシュ無し・クエリ付きの href でも拾えるよう末尾条件を緩める
-        m = re.search(r"/horse/(\d{10})(?:[/?#]|$)", link.get("href", ""))
+        m = re.search(r"/horse/(\d{10})(?:[/?#]|$)", href)
+        if not m:
+            # フォールバック: 馬名リンクで取れない場合は行全体のHTMLから /horse/<10桁> を探す
+            # （リンクのクラス構成が変わった場合の保険。行＝1頭なので付け間違いは起きない）
+            m = re.search(r"/horse/(\d{10})(?:[/?#\"']|$)", str(row))
         if m:
             id_map[num] = m.group(1)
+    if rows and len(id_map) < len(rows):
+        print(f"  extract_horse_ids: {len(rows)}行中 {len(id_map)}頭分のみ馬ID抽出（残りは能力値フォールバック）")
     return id_map
 
 
-def compute_ability_from_history(history):
+def _parse_history_date(text):
+    """'2025/11/02' / '2025.11.02' / '20251102' を date に変換する。できなければ None"""
+    if not text:
+        return None
+    m = re.search(r"(\d{4})[/.\-]?(\d{2})[/.\-]?(\d{2})", str(text))
+    if not m:
+        return None
+    try:
+        return datetime.date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+    except ValueError:
+        return None
+
+
+def compute_ability_from_history(history, target_distance=None, target_surface=None, race_date=None):
     """過去走から能力値を算出する。材料が不足する項目は None を返し、推測で数値は作らない。
 
     - speed: 各走の「基準タイム比（重み65%）＋着順パーセンタイル（35%）」を直近最大8走で
@@ -460,6 +495,15 @@ def compute_ability_from_history(history):
     - stamina: 2400m以上のレースでの着順パーセンタイル。長距離実績が無い場合は全体実績を
       強く90へ縮小した値（未証明＝中立寄り）
     - style: 通過順位の先頭コーナー位置（対頭数比）の加重平均で判定（2走以上必要）
+    - earlySpeed: テンの速さ。先頭コーナー位置の対頭数比から（前で運べる馬ほど高い）。
+      style と同じ材料だが、こちらは連続値としてペース創発・位置取り計算に使う
+    - surfaceFit / distFit / heavyFit: 適性の内訳。着順パーセンタイルを 82+pct*16 の
+      スケールに直し、対象馬場種別／対象距離±400m／重・不良・稍重の各条件に合う
+      過去走だけで集計する（2走未満は None＝未証明）。標本数で90へ縮小
+    - formEval: 近走の勢い。直近3走とその前3走の着順パーセンタイル比較で
+      「上昇」「好調キープ」を判定（人気などの市場情報は一切使わない＝循環論法の排除）
+    - intervalDays / runsSinceBreak: ローテーション。前走からの間隔日数と、
+      直近の90日以上の休養明けから数えた出走回数（叩き何戦目か）
     いずれも標本数に応じて 90 へ縮小（shrinkage: n/(n+2)）し、80〜102 にクランプする。
     アプリ側シミュレーションの前提スケール（90中心・85〜100程度）に合わせた正規化。"""
     usable = [r for r in history if r.get("time_sec") and r.get("finish")][:8]
@@ -526,6 +570,60 @@ def compute_ability_from_history(history):
 
     latest_last3f = next((r["last3f"] for r in usable if r.get("last3f")), None)
 
+    # --- テンの速さ（earlySpeed）: 先頭コーナー位置の対頭数比を連続値化 ---
+    early_speed = None
+    early_rows = [r for r in usable if r.get("passing") and r.get("field")]
+    if len(early_rows) >= 2:
+        ratio_e = _wavg([r["passing"][0] / r["field"] for r in early_rows])
+        # 比0.05（ほぼ先頭）→97、0.25→93、0.50→88、0.75→83 の線形。前に行ける馬ほど序盤が速い
+        early_speed = _clamp(_shrink(98.0 - ratio_e * 20.0, len(early_rows)))
+
+    # --- 適性の内訳: 条件別の着順パーセンタイル集計 ---
+    def _fit_score(rows):
+        if len(rows) < 2:
+            return None
+        raw = _wavg([82.0 + _finish_pct(r) * 16.0 for r in rows])
+        return _clamp(_shrink(raw, len(rows)))
+
+    surface_fit = None
+    if target_surface:
+        surface_fit = _fit_score([r for r in usable if r["surface"] == target_surface])
+    dist_fit = None
+    if target_distance:
+        dist_fit = _fit_score([r for r in usable if abs(r["distance"] - target_distance) <= 400])
+    heavy_fit = _fit_score([r for r in usable if r["condition"] in ("稍重", "重", "不良")])
+
+    # --- 近走の勢い（formEval）: 市場の人気ではなく自前の着順推移だけで判定 ---
+    form_eval = None
+    pcts = [_finish_pct(r) for r in usable]
+    if len(pcts) >= 4:
+        recent = _wavg(pcts[:3])
+        prior = _wavg(pcts[3:6]) if len(pcts) > 3 else None
+        if prior is not None and recent - prior >= 0.15:
+            form_eval = "上昇"
+        elif recent >= 0.75:
+            form_eval = "好調キープ"
+    elif len(pcts) >= 2 and _wavg(pcts[:3]) >= 0.8:
+        form_eval = "好調キープ"
+
+    # --- ローテーション: 前走間隔と叩き回数（日付が読める過去走だけを使う） ---
+    interval_days = None
+    runs_since_break = None
+    race_d = _parse_history_date(race_date) if race_date else None
+    hist_dates = [_parse_history_date(r.get("date")) for r in history]
+    hist_dates = [d for d in hist_dates if d is not None]
+    if hist_dates:
+        latest = hist_dates[0]
+        if race_d and race_d >= latest:
+            interval_days = (race_d - latest).days
+        # 新しい順にたどり、90日以上の間隔（休養）が見つかるまでの出走数が「叩き何戦目か」
+        count = 1
+        for newer, older in zip(hist_dates, hist_dates[1:]):
+            if (newer - older).days >= 90:
+                break
+            count += 1
+        runs_since_break = count
+
     if speed is None and spurt is None and style is None:
         return None
     return {
@@ -533,6 +631,13 @@ def compute_ability_from_history(history):
         "stamina": stamina,
         "spurt": spurt,
         "style": style,
+        "earlySpeed": early_speed,
+        "surfaceFit": surface_fit,
+        "distFit": dist_fit,
+        "heavyFit": heavy_fit,
+        "formEval": form_eval,
+        "intervalDays": interval_days,
+        "runsSinceBreak": runs_since_break,
         "latest_last3f": latest_last3f,
         "races_used": len(usable),
     }
@@ -1144,11 +1249,26 @@ def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", race_date="",
             "speed": ab["speed"] if ab.get("speed") else 90,
             "stamina": ab["stamina"] if ab.get("stamina") else 90,
             "spurt": ab["spurt"] if ab.get("spurt") else 90,
+            # 適性の内訳・テンの速さ・ローテーション（過去走実績からのみ算出）。
+            # 算出できなかった項目は null のままにし、アプリ側で中立扱いにする（捏造しない）
+            "earlySpeed": ab.get("earlySpeed"),
+            "surfaceFit": ab.get("surfaceFit"),
+            "distFit": ab.get("distFit"),
+            "heavyFit": ab.get("heavyFit"),
+            "intervalDays": ab.get("intervalDays"),
+            "runsSinceBreak": ab.get("runsSinceBreak"),
+            "abilityDetail": ({"racesUsed": ab.get("races_used"),
+                               "computed": [k for k in ("speed", "stamina", "spurt", "earlySpeed", "surfaceFit", "distFit", "heavyFit") if ab.get(k) is not None]}
+                              if ab else None),
             "gate": 91 if is_top_jockey else 86,
             "sire": h["sire"],
             "bms": h["bms"],
-            "pedigreeFit": "S (コース適性)" if (pop is not None and pop <= 3) else "A (コース適性)",
-            "formEval": "絶頂・上積み大" if (pop is not None and pop <= 3) else ("上昇気配" if (pop is not None and pop <= 8) else "順調"),
+            # pedigreeFit / formEval は以前は人気（市場の結果の裏返し）から作っていたが、
+            # シミュレーションの入力に人気を使うのは循環論法になるため廃止した。
+            # pedigreeFit: 血統適性の実績データが無いので「未取得」（アプリ側は中立扱い）。
+            # formEval: 過去走の着順推移から算出した実績値だけを使う（無ければ「未取得」）。
+            "pedigreeFit": "未取得",
+            "formEval": ab.get("formEval") or "未取得",
             "jockeyRank": "S+" if is_top_jockey else "A",
             "jockeyTactic": f"{jockey}騎手・{style_label}戦法",
             "gateHabit": "普通",
@@ -1283,24 +1403,48 @@ def update_race():
             ability_map = {}
             try:
                 horse_ids = extract_horse_ids(html)
-                history_ok = 0
+                target_distance, target_track = parse_race_meta(html)
+                target_surface = "芝" if target_track == "芝" else ("ダ" if target_track else None)
+                # 段階ごとの内訳カウンタ（次回Actionsログで空振り箇所を1行で特定するため）
+                st_fetch_ok = 0      # 過去走ページのHTTP取得に成功
+                st_parse_rows = 0    # 競走成績表から1走以上パースできた
+                st_usable = 0        # 算出に使える過去走が2走以上あった
+                first_fail = ""
                 for num, hid in horse_ids.items():
                     if hid not in history_cache:
                         try:
                             history_cache[hid] = fetch_horse_history(hid)
                         except Exception as he:
                             print(f"horse history warning ({hid}): {he}")
+                            if not first_fail:
+                                first_fail = f"{hid}: fetch/parse exception: {he}"
                             history_cache[hid] = None
                         time.sleep(HISTORY_SLEEP_SEC)
                     hist = history_cache.get(hid)
+                    if hist is not None:
+                        st_fetch_ok += 1
                     if hist:
-                        history_ok += 1
-                        ab = compute_ability_from_history(hist)
+                        st_parse_rows += 1
+                        usable_n = len([r for r in hist if r.get("time_sec") and r.get("finish")])
+                        if usable_n >= 2:
+                            st_usable += 1
+                        elif not first_fail:
+                            first_fail = f"{hid}: parsed {len(hist)} rows but usable={usable_n} (<2)"
+                        ab = compute_ability_from_history(
+                            hist,
+                            target_distance=target_distance,
+                            target_surface=target_surface,
+                            race_date=yyyymmdd,
+                        )
                         if ab:
                             ability_map[num] = ab
-                # 能力値が全頭フォールバック（中立値90）になった場合に、次回実行ログで
-                # 原因の切り分け（馬ID抽出か過去走取得か）ができるよう内訳を残す
-                print(f"  ability pipeline ({rid}): horse_ids={len(horse_ids)}, history_ok={history_ok}, ability={len(ability_map)}")
+                    elif hist is not None and not first_fail:
+                        first_fail = f"{hid}: fetched but 0 result rows parsed (table structure?)"
+                # 内訳: ids（馬ID抽出）→ fetch_ok（HTTP成功）→ parse_rows（表パース）→
+                # usable（算出材料2走以上）→ ability（算出成功）。どこで落ちたか一目で分かる
+                print(f"  ability pipeline ({rid}): horse_ids={len(horse_ids)}, fetch_ok={st_fetch_ok}, parse_rows={st_parse_rows}, usable={st_usable}, ability={len(ability_map)}")
+                if first_fail:
+                    print(f"  ability pipeline first_fail ({rid}): {first_fail}")
             except Exception as ae:
                 print(f"ability calc warning ({rid}): {ae}")
 
@@ -1351,7 +1495,7 @@ def update_race():
         "last_updated": now_str,
         "week_range": week_range,
         "fetched_label": f"{week_range}の重賞（{now_jst.strftime('%m/%d %H:%M')}取得）",
-        "update_cycle": "毎週自動同期 v7 (過去走実績ベース能力値 + netkeibaオッズAPI + 調教実データ + JRA馬場実測 + 先行レースバイアス判定)",
+        "update_cycle": "毎週自動同期 v8 (過去走実績ベース能力値＋適性内訳・テン・ローテーション + netkeibaオッズAPI + 調教実データ + JRA馬場実測 + 先行レースバイアス判定)",
     }
 
     with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
