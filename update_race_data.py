@@ -28,6 +28,11 @@ v5での変更（2026-11-30 もち修正）:
   人気が1..頭数の順列・オッズ順と単調一致」を満たさない場合はオッズを全頭 null に戻す。
   人気の順位補完も全頭分のオッズが揃った場合に限定し、能力値の人気逆算フォールバック
   （3項目同一値の偽能力値＋人気異常時の連鎖汚染）を廃止して中立値90に統一した
+- 調教データの実データ化（2026-12-05）: netkeiba PC版 調教ページ (race/oikiri.html)
+  の一覧表から全頭分の短評と評価(A〜D)を取得し、各馬の trainingGrade と
+  trainingComment に入れる。タイム明細は有料領域のため trainingTime は
+  「未取得」のまま（捏造しない）。取得失敗・未公開時は従来の「未取得＋B」に
+  フォールバックし、馬番＋馬名の両方で対応付けを確認して付け間違いを防ぐ
 - 取得が全滅した場合は既存ファイルに触れず終了コード1で終わる（古いデータを新しく見せない）
 - fetched_label / week_range を出力し、アプリの鮮度バッジを機能させる
 - latest_race.json（アプリ未使用）の書き出しを廃止
@@ -526,6 +531,72 @@ def compute_ability_from_history(history):
     }
 
 
+# ============================================================
+# 調教データの実データ化（2026-12-05追加）
+# netkeiba PC版 調教ページ (race/oikiri.html?race_id=) の一覧表から
+# 全頭分の「短評」と「評価(A〜D)」（デイリースポーツ提供）を無料・ログインなしで取得する。
+# 各馬のラップタイム明細は有料領域のため trainingTime は「未取得」のまま（捏造禁止）。
+# 公開時刻は G1=レース前々日13時 / それ以外=レース前日13時で、既存ワークフロー
+# （金曜18:00 JST＋土日毎時）と噛み合う。未公開・取得失敗時は空dictを返し、
+# 呼び出し側は現行の「未取得＋B」にフォールバックする（fail-safe）。
+# パーサは 2026-12-03 調査のプロトタイプ (proto_oikiri.py) を土台にしたもの。
+# ============================================================
+
+OIKIRI_GRADE_RE = re.compile(r"^[A-D]$")
+
+
+def parse_oikiri_summary_rows(rows):
+    """一覧表の行（セル文字列リスト）から {馬番: {name, comment, grade}} を抽出する。
+    PC版HTMLの table tr -> td テキスト列を想定した汎用パーサ（特定クラス名に依存しない）。
+    列構成（2026-12-03実測: 枠/馬番/印/馬名/短評/評価）に依存せず、後ろから単独の
+    A〜Dセルを探し、その前が短評、さらに前が馬名、馬番は名前より前の最後の数値セル
+    （枠→馬番の順なので最後の数値が馬番になる）。"""
+    result = {}
+    for cells in rows:
+        cells = [c.strip() for c in cells if c and c.strip()]
+        if len(cells) < 4:
+            continue
+        # 評価セル（単独の A〜D）を後ろから探す
+        grade_idx = None
+        for i in range(len(cells) - 1, -1, -1):
+            if OIKIRI_GRADE_RE.match(cells[i]):
+                grade_idx = i
+                break
+        if grade_idx is None or grade_idx < 3:
+            continue
+        comment = cells[grade_idx - 1]
+        name_cell = cells[grade_idx - 2]
+        name = re.sub(r"\s*前走\s*$", "", name_cell).strip()
+        # 馬番は先頭側の数値セル（枠の次）
+        num = None
+        for c in cells[:grade_idx - 2]:
+            if c.isdigit():
+                num = int(c)  # 最後に見つかった数値セルが馬番（枠→馬番の順）
+        if num is None or not name:
+            continue
+        result[num] = {"name": name, "comment": comment, "grade": cells[grade_idx]}
+    return result
+
+
+def parse_oikiri_html(html):
+    """netkeiba 調教ページHTMLから {馬番: {name, comment, grade}} を抽出する。
+    表が見つからない・行が読めない場合は空dictを返す（呼び出し側がフォールバックする）。"""
+    soup = BeautifulSoup(html, "html.parser")
+    rows = []
+    for tr in soup.select("tr"):
+        cells = [td.get_text(" ", strip=True) for td in tr.select("td")]
+        if cells:
+            rows.append(cells)
+    return parse_oikiri_summary_rows(rows)
+
+
+def fetch_oikiri(race_id):
+    """netkeiba PC版 調教ページから全頭分の短評＋評価を取得する。
+    取れない場合は推測で埋めず空dictを返す。"""
+    url = f"https://race.netkeiba.com/race/oikiri.html?race_id={race_id}"
+    return parse_oikiri_html(fetch_html(url))
+
+
 def parse_keibalab_race_html(html, odds_map=None):
     """競馬ラボ 出馬表ページから各馬の騎手・血統・脚質別成績・過去走を抽出"""
     odds_map = odds_map or {}
@@ -595,12 +666,13 @@ def parse_keibalab_race_html(html, odds_map=None):
     return horses_extra
 
 
-def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", race_date="", kl_data=None, kl_odds=None, nk_odds=None, ability_map=None):
+def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", race_date="", kl_data=None, kl_odds=None, nk_odds=None, ability_map=None, training_map=None):
     soup = BeautifulSoup(html, "html.parser")
     kl_data = kl_data or {}
     kl_odds = kl_odds or {}
     nk_odds = nk_odds or {}
     ability_map = ability_map or {}
+    training_map = training_map or {}
 
     title_el = soup.select_one(".RaceName")
     race_name = title_el.get_text(" ", strip=True) if title_el else f"重賞レース ({race_id})"
@@ -756,6 +828,13 @@ def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", race_date="",
         style = ab.get("style") or h["style"] or "sashi"
         style_label = {"nige": "逃げ", "senko": "先行", "sashi": "差し", "oikomi": "追込"}.get(style, "差し")
 
+        # 調教の対応付けは馬番＋馬名の両方で確認する（表レイアウト変化による
+        # 別馬への付け間違いを防ぐ。名前が合わなければ未取得にフォールバック）
+        tr = training_map.get(h["num"]) or {}
+        tr_name = tr.get("name") or ""
+        tr_ok = bool(tr.get("grade")) and (not tr_name or tr_name == h["name"] or h["name"] in tr_name)
+        if tr and not tr_ok:
+            print(f"  -> 調教データの馬名不一致（{h['num']}番 {h['name']} vs {tr_name}）のため未取得扱い")
         horses.append({
             "num": h["num"],
             "waku": h["waku"],
@@ -785,9 +864,13 @@ def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", race_date="",
             "jockeyTactic": f"{jockey}騎手・{style_label}戦法",
             "gateHabit": "普通",
             "gateDelayRate": 0.04 if is_top_jockey else 0.06,
-            # 調教データは取得元が無いので捏造しない。全頭一律の評価＋「未取得」明示
+            # 調教データ: netkeiba調教ページから取れた評価・短評だけを使い、取れない馬は
+            # 従来どおり「未取得＋B」にフォールバックする。タイム明細は有料領域のため
+            # trainingTime は「未取得」のまま（捏造しない）。短評は trainingComment に
+            # 入れ、アプリ側で表示できるようにする
             "trainingTime": "未取得",
-            "trainingGrade": "B",
+            "trainingGrade": tr["grade"] if tr_ok else "B",
+            "trainingComment": tr["comment"] if tr_ok else "未取得",
             "last3F_record": (f"{ab['latest_last3f']}s" if ab.get("latest_last3f") else (f"{h['avg_3f']}s" if h["avg_3f"] else "未取得")),
             "comment": f"{'確定' if is_confirmed else '登録'}{h['waku']}枠{h['num']}番({style_label})。{jockey}騎手で{race_name}へ挑む。"
         })
@@ -899,10 +982,20 @@ def update_race():
             except Exception as ae:
                 print(f"ability calc warning ({rid}): {ae}")
 
-            parsed = parse_shutuba_html(html, rid, grade_hint=grade, date_hint=date_str, race_date=yyyymmdd, kl_data=kl_data, kl_odds=kl_odds, nk_odds=nk_odds, ability_map=ability_map)
+            # 調教データの実データ化: netkeiba調教ページから全頭分の短評＋評価を取得する。
+            # 未公開・取得失敗時は空dictとなり、parse_shutuba_html 側で「未取得＋B」に
+            # フォールバックする（既存の出馬表取得や他のデータを壊さない）。
+            training_map = {}
+            try:
+                training_map = fetch_oikiri(rid)
+                print(f"  oikiri ({rid}): training={len(training_map)}")
+            except Exception as oe:
+                print(f"oikiri warning ({rid}): {oe}")
+
+            parsed = parse_shutuba_html(html, rid, grade_hint=grade, date_hint=date_str, race_date=yyyymmdd, kl_data=kl_data, kl_odds=kl_odds, nk_odds=nk_odds, ability_map=ability_map, training_map=training_map)
             if parsed and len(parsed["horses"]) >= 5:
                 fetched_races[parsed["id"]] = parsed
-                print(f"Parsed {parsed['name']} (nk_odds={len(nk_odds)}, odds={len(kl_odds)}, kl_data={len(kl_data)}, ability={len(ability_map)})")
+                print(f"Parsed {parsed['name']} (nk_odds={len(nk_odds)}, odds={len(kl_odds)}, kl_data={len(kl_data)}, ability={len(ability_map)}, training={len(training_map)})")
         except Exception as e:
             print(f"Failed to parse race_id={rid}: {e}")
 
@@ -926,7 +1019,7 @@ def update_race():
         "last_updated": now_str,
         "week_range": week_range,
         "fetched_label": f"{week_range}の重賞（{now_jst.strftime('%m/%d %H:%M')}取得）",
-        "update_cycle": "毎週自動同期 v6 (過去走実績ベース能力値 + netkeibaオッズAPI)",
+        "update_cycle": "毎週自動同期 v6 (過去走実績ベース能力値 + netkeibaオッズAPI + 調教実データ)",
     }
 
     with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
