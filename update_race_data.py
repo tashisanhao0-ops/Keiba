@@ -28,6 +28,13 @@ v5での変更（2026-11-30 もち修正）:
   人気が1..頭数の順列・オッズ順と単調一致」を満たさない場合はオッズを全頭 null に戻す。
   人気の順位補完も全頭分のオッズが揃った場合に限定し、能力値の人気逆算フォールバック
   （3項目同一値の偽能力値＋人気異常時の連鎖汚染）を廃止して中立値90に統一した
+- オッズ付け間違い再発の修正（2026-12-06）: 12-05の安全弁は netkeiba API 経路しか
+  守っておらず、競馬ラボ経由のオッズ（1〜8番のみ・付け間違い）が無検証で素通りして
+  再発した。対策として (1) 競馬ラボ odds.html のオッズにも経路別の validate_odds_map
+  検証を追加し、(2) どの経路（API／競馬ラボ／出馬表内オッズ）から来た値でも、
+  parse_shutuba_html の書き込み直前に「最終形のオッズマップ全体」を validate_odds_map
+  で検証する最終安全弁を必須化した。全頭分が揃わない部分取得も検証不成立として
+  そのレースのオッズは全頭 null（未発表）に戻す。部分的に正しそうなオッズは残さない
 - 調教データの実データ化（2026-12-05）: netkeiba PC版 調教ページ (race/oikiri.html)
   の一覧表から全頭分の短評と評価(A〜D)を取得し、各馬の trainingGrade と
   trainingComment に入れる。タイム明細は有料領域のため trainingTime は
@@ -1098,18 +1105,26 @@ def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", race_date="",
     rows = soup.select("tr.HorseList")
     has_live_odds = False
 
-    # 安全弁: netkeibaオッズAPIの対応付けを、出走全馬の馬番・人気の順列・
-    # オッズ順との単調性で検証し、少しでも疑わしければ丸ごと破棄する
-    # （部分的に正しそうでも、付け間違いを1頭でも出す方が未発表より悪い）。
+    # 安全弁（経路別）: 取得経路ごとのオッズ対応付けを、出走全馬の馬番・人気の
+    # 順列・オッズ順との単調性で検証し、少しでも疑わしければその経路のオッズは
+    # 丸ごと破棄する（部分的に正しそうでも、付け間違いを1頭でも出す方が未発表
+    # より悪い）。2026-12-05の安全弁は netkeiba API 経路しか守っておらず、
+    # 2026-12-06に競馬ラボ経由のオッズ（1〜8番のみ・付け間違い）が素通りして
+    # 再発したため、競馬ラボ経路にも同じ検証をかける。さらに書き込み直前には
+    # 経路を混ぜた最終形でもう一度検証する（下記「最終安全弁」）。
+    field_nums = set()
+    for r_idx, r_row in enumerate(rows):
+        r_el = r_row.select_one("td[class*='Umaban']")
+        r_txt = r_el.get_text(strip=True) if r_el else ""
+        field_nums.add(int(r_txt) if r_txt.isdigit() else r_idx + 1)
     if nk_odds:
-        field_nums = set()
-        for r_idx, r_row in enumerate(rows):
-            r_el = r_row.select_one("td[class*='Umaban']")
-            r_txt = r_el.get_text(strip=True) if r_el else ""
-            field_nums.add(int(r_txt) if r_txt.isdigit() else r_idx + 1)
         if not validate_odds_map(nk_odds, field_nums):
             print(f"  -> netkeibaオッズAPIの対応付け検証に失敗（{len(nk_odds)}件 / 出走{len(field_nums)}頭）のため、オッズは未発表として扱います")
             nk_odds = {}
+    if kl_odds:
+        if not validate_odds_map(kl_odds, field_nums):
+            print(f"  -> 競馬ラボオッズの対応付け検証に失敗（{len(kl_odds)}件 / 出走{len(field_nums)}頭）のため、競馬ラボ経由のオッズは破棄します")
+            kl_odds = {}
 
     for idx, row in enumerate(rows):
         umaban_el = row.select_one("td[class*='Umaban']")
@@ -1197,8 +1212,7 @@ def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", race_date="",
 
     # 人気の順位補完は「全頭分の実オッズが揃った場合」に限る。部分的にしか
     # 取れていない状態で順位を付けると、未取得馬に馬番どおりの連番人気など
-    # 実在しない人気を作ってしまう（2026-12-05事故）。揃わない場合は
-    # popularity は全頭 null（未発表）にし、オッズ自体も各馬の実値のみ出す。
+    # 実在しない人気を作ってしまう（2026-12-05事故）。
     odds_covered = sum(1 for h in raw_horses if not h["odds_missing"])
     full_odds_coverage = len(raw_horses) > 0 and odds_covered == len(raw_horses)
     sorted_indices = sorted(
@@ -1209,6 +1223,31 @@ def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", race_date="",
         {orig_idx: rank + 1 for rank, orig_idx in enumerate(sorted_indices)}
         if full_odds_coverage else {}
     )
+
+    # 最終安全弁（全経路共通・書き込み直前）: 各馬へ実際に付けるオッズ全体を
+    # 1つのマップとして validate_odds_map で検証する。netkeiba API／競馬ラボ
+    # odds.html／競馬ラボ出馬表内オッズ／出馬表HTML内蔵オッズのどの経路から
+    # 来た値でも、ここを通らなければそのレースのオッズは全頭 null（未発表）。
+    # 全頭分が揃っていない部分取得（例: 1〜8番だけ）も検証不成立として全頭
+    # null にする。部分的に正しそうなオッズを残すことはしない（2026-12-06
+    # 再発対策: 経路別検証だけでは出馬表内オッズ等の混入経路を塞ぎきれない
+    # ため、最終形での検証を必須にした）。
+    if odds_covered > 0:
+        final_odds_map = {}
+        if full_odds_coverage:
+            for i, h in enumerate(raw_horses):
+                p = h.get("pop_api") if h.get("pop_api") is not None else pop_rank_map.get(i)
+                final_odds_map[h["num"]] = (h["odds_val"], p)
+        odds_ok = full_odds_coverage and validate_odds_map(
+            final_odds_map, [h["num"] for h in raw_horses])
+        if not odds_ok:
+            print(f"  -> {race_name}: 最終オッズ検証に失敗（{odds_covered}/{len(raw_horses)}頭分）のため、オッズは全頭未発表として扱います")
+            for h in raw_horses:
+                h["odds_val"] = None
+                h["pop_api"] = None
+                h["odds_missing"] = True
+            pop_rank_map = {}
+            full_odds_coverage = False
 
     horses = []
     for idx, h in enumerate(raw_horses):

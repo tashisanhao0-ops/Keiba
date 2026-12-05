@@ -38,7 +38,7 @@
       "slope": "高低差 3.5m (直線412.5m・急坂2.0m)",
       "bias": "中京競馬場 ダート1800m（12/06）の最新同期データ。",
       "tacticalPoint": "残り600m〜直線入口",
-      "triggerHorse": "1番 ヴァルツァーシャル (斎藤)",
+      "triggerHorse": "6番 カズタンジャー (田山)",
       "triggerAction": "静的HTML実オッズ・脚質・血統データに基づき自動展開生成",
       "tacticalAdvantage": "コース形態と当日の馬場バイアスを活かせる好位・差し勢",
       "pedigreeInsight": "中京競馬場 ダート1800m 適性上位血統",
@@ -673,7 +673,7 @@
       "slope": "高低差 5.3m (急坂2.2m・小回り)",
       "bias": "中山競馬場 芝3600m（12/05）の最新同期データ。",
       "tacticalPoint": "残り600m〜直線入口",
-      "triggerHorse": "1番 ゴールデンスナップ (浜中)",
+      "triggerHorse": "7番 メイショウブレゲ (石橋脩)",
       "triggerAction": "静的HTML実オッズ・脚質・血統データに基づき自動展開生成",
       "tacticalAdvantage": "コース形態と当日の馬場バイアスを活かせる好位・差し勢",
       "pedigreeInsight": "中山競馬場 芝3600m 適性上位血統",
@@ -712,7 +712,7 @@
           "trainingTime": "未取得",
           "trainingGrade": "B",
           "trainingComment": "追毎良化",
-          "last3F_record": "未取得",
+          "last3F_record": "34.7s",
           "comment": "確定1枠1番(差し)。浜中騎手でステイヤーズS G2へ挑む。"
         },
         {
@@ -749,7 +749,7 @@
           "trainingTime": "未取得",
           "trainingGrade": "C",
           "trainingComment": "仕上十分",
-          "last3F_record": "未取得",
+          "last3F_record": "34.2s",
           "comment": "確定2枠2番(差し)。武藤騎手でステイヤーズS G2へ挑む。"
         },
         {
@@ -786,7 +786,7 @@
           "trainingTime": "未取得",
           "trainingGrade": "B",
           "trainingComment": "迫力十分",
-          "last3F_record": "未取得",
+          "last3F_record": "35.4s",
           "comment": "確定2枠3番(差し)。丹内騎手でステイヤーズS G2へ挑む。"
         },
         {
@@ -823,7 +823,7 @@
           "trainingTime": "未取得",
           "trainingGrade": "C",
           "trainingComment": "多少良化",
-          "last3F_record": "未取得",
+          "last3F_record": "34.7s",
           "comment": "確定3枠4番(差し)。津村騎手でステイヤーズS G2へ挑む。"
         },
         {
@@ -860,7 +860,7 @@
           "trainingTime": "未取得",
           "trainingGrade": "B",
           "trainingComment": "好気配",
-          "last3F_record": "未取得",
+          "last3F_record": "35.33s",
           "comment": "確定3枠5番(差し)。杉原騎手でステイヤーズS G2へ挑む。"
         },
         {
@@ -897,7 +897,7 @@
           "trainingTime": "未取得",
           "trainingGrade": "B",
           "trainingComment": "元気一杯",
-          "last3F_record": "未取得",
+          "last3F_record": "35.2s",
           "comment": "確定4枠6番(差し)。菅原明騎手でステイヤーズS G2へ挑む。"
         },
         {
@@ -934,7 +934,7 @@
           "trainingTime": "未取得",
           "trainingGrade": "B",
           "trainingComment": "出来は良",
-          "last3F_record": "未取得",
+          "last3F_record": "34.4s",
           "comment": "確定4枠7番(差し)。石橋脩騎手でステイヤーズS G2へ挑む。"
         },
         {
@@ -971,7 +971,7 @@
           "trainingTime": "未取得",
           "trainingGrade": "B",
           "trainingComment": "変身十分",
-          "last3F_record": "未取得",
+          "last3F_record": "34.5s",
           "comment": "確定5枠8番(差し)。ムーア騎手でステイヤーズS G2へ挑む。"
         },
         {
@@ -1008,7 +1008,7 @@
           "trainingTime": "未取得",
           "trainingGrade": "D",
           "trainingComment": "動き平凡",
-          "last3F_record": "未取得",
+          "last3F_record": "34.2s",
           "comment": "確定5枠9番(差し)。ルメール騎手でステイヤーズS G2へ挑む。"
         },
         {
@@ -1045,7 +1045,7 @@
           "trainingTime": "未取得",
           "trainingGrade": "C",
           "trainingComment": "良化薄い",
-          "last3F_record": "未取得",
+          "last3F_record": "36.6s",
           "comment": "確定6枠10番(差し)。荻野極騎手でステイヤーズS G2へ挑む。"
         },
         {
@@ -1082,7 +1082,7 @@
           "trainingTime": "未取得",
           "trainingGrade": "B",
           "trainingComment": "仕上良好",
-          "last3F_record": "未取得",
+          "last3F_record": "34.7s",
           "comment": "確定6枠11番(差し)。横山和騎手でステイヤーズS G2へ挑む。"
         },
         {
@@ -1119,7 +1119,7 @@
           "trainingTime": "未取得",
           "trainingGrade": "B",
           "trainingComment": "追毎良化",
-          "last3F_record": "未取得",
+          "last3F_record": "34.2s",
           "comment": "確定7枠12番(差し)。田辺騎手でステイヤーズS G2へ挑む。"
         },
         {
@@ -1156,7 +1156,7 @@
           "trainingTime": "未取得",
           "trainingGrade": "B",
           "trainingComment": "元気一杯",
-          "last3F_record": "未取得",
+          "last3F_record": "34.9s",
           "comment": "確定7枠13番(差し)。戸崎圭騎手でステイヤーズS G2へ挑む。"
         },
         {
@@ -1193,7 +1193,7 @@
           "trainingTime": "未取得",
           "trainingGrade": "C",
           "trainingComment": "完調手前",
-          "last3F_record": "未取得",
+          "last3F_record": "35.2s",
           "comment": "確定8枠14番(差し)。プーシャン騎手でステイヤーズS G2へ挑む。"
         },
         {
@@ -1230,7 +1230,7 @@
           "trainingTime": "未取得",
           "trainingGrade": "C",
           "trainingComment": "反応平凡",
-          "last3F_record": "未取得",
+          "last3F_record": "36.3s",
           "comment": "確定8枠15番(差し)。菊沢騎手でステイヤーズS G2へ挑む。"
         }
       ]
@@ -1271,7 +1271,7 @@
       "slope": "高低差 2.4m (ゴール前急坂1.8m)",
       "bias": "阪神競馬場 芝1800m（12/05）の最新同期データ。",
       "tacticalPoint": "残り600m〜直線入口",
-      "triggerHorse": "1番 ホウオウビスケッツ (岩田康)",
+      "triggerHorse": "7番 キープカルム (坂井)",
       "triggerAction": "静的HTML実オッズ・脚質・血統データに基づき自動展開生成",
       "tacticalAdvantage": "コース形態と当日の馬場バイアスを活かせる好位・差し勢",
       "pedigreeInsight": "阪神競馬場 芝1800m 適性上位血統",
@@ -1310,7 +1310,7 @@
           "trainingTime": "未取得",
           "trainingGrade": "C",
           "trainingComment": "前走並み",
-          "last3F_record": "未取得",
+          "last3F_record": "33.4s",
           "comment": "確定1枠1番(差し)。岩田康騎手で鳴尾記念 G3へ挑む。"
         },
         {
@@ -1347,7 +1347,7 @@
           "trainingTime": "未取得",
           "trainingGrade": "B",
           "trainingComment": "末脚良し",
-          "last3F_record": "未取得",
+          "last3F_record": "33.6s",
           "comment": "確定1枠2番(差し)。川田騎手で鳴尾記念 G3へ挑む。"
         },
         {
@@ -1384,7 +1384,7 @@
           "trainingTime": "未取得",
           "trainingGrade": "B",
           "trainingComment": "動き上々",
-          "last3F_record": "未取得",
+          "last3F_record": "33.6s",
           "comment": "確定2枠3番(差し)。Ｃデムーロ騎手で鳴尾記念 G3へ挑む。"
         },
         {
@@ -1421,7 +1421,7 @@
           "trainingTime": "未取得",
           "trainingGrade": "B",
           "trainingComment": "気配上々",
-          "last3F_record": "未取得",
+          "last3F_record": "34.0s",
           "comment": "確定2枠4番(差し)。菱田騎手で鳴尾記念 G3へ挑む。"
         },
         {
@@ -1458,7 +1458,7 @@
           "trainingTime": "未取得",
           "trainingGrade": "B",
           "trainingComment": "好気配",
-          "last3F_record": "未取得",
+          "last3F_record": "33.3s",
           "comment": "確定3枠5番(差し)。横山典騎手で鳴尾記念 G3へ挑む。"
         },
         {
@@ -1495,7 +1495,7 @@
           "trainingTime": "未取得",
           "trainingGrade": "B",
           "trainingComment": "好気配",
-          "last3F_record": "未取得",
+          "last3F_record": "33.1s",
           "comment": "確定3枠6番(差し)。幸騎手で鳴尾記念 G3へ挑む。"
         },
         {
@@ -1532,7 +1532,7 @@
           "trainingTime": "未取得",
           "trainingGrade": "B",
           "trainingComment": "伸び上々",
-          "last3F_record": "未取得",
+          "last3F_record": "33.65s",
           "comment": "確定4枠7番(差し)。坂井騎手で鳴尾記念 G3へ挑む。"
         },
         {
@@ -1569,7 +1569,7 @@
           "trainingTime": "未取得",
           "trainingGrade": "C",
           "trainingComment": "目立たず",
-          "last3F_record": "未取得",
+          "last3F_record": "33.6s",
           "comment": "確定4枠8番(差し)。田山騎手で鳴尾記念 G3へ挑む。"
         },
         {
@@ -1606,7 +1606,7 @@
           "trainingTime": "未取得",
           "trainingGrade": "A",
           "trainingComment": "鋭く伸る",
-          "last3F_record": "未取得",
+          "last3F_record": "33.9s",
           "comment": "確定5枠9番(差し)。池添騎手で鳴尾記念 G3へ挑む。"
         },
         {
@@ -1643,7 +1643,7 @@
           "trainingTime": "未取得",
           "trainingGrade": "C",
           "trainingComment": "良化遅い",
-          "last3F_record": "未取得",
+          "last3F_record": "32.9s",
           "comment": "確定5枠10番(差し)。角田和騎手で鳴尾記念 G3へ挑む。"
         },
         {
@@ -1680,7 +1680,7 @@
           "trainingTime": "未取得",
           "trainingGrade": "B",
           "trainingComment": "状態良好",
-          "last3F_record": "未取得",
+          "last3F_record": "33.0s",
           "comment": "確定6枠11番(差し)。武豊騎手で鳴尾記念 G3へ挑む。"
         },
         {
@@ -1717,7 +1717,7 @@
           "trainingTime": "未取得",
           "trainingGrade": "C",
           "trainingComment": "平行線",
-          "last3F_record": "未取得",
+          "last3F_record": "33.4s",
           "comment": "確定6枠12番(差し)。高倉騎手で鳴尾記念 G3へ挑む。"
         },
         {
@@ -1754,7 +1754,7 @@
           "trainingTime": "未取得",
           "trainingGrade": "B",
           "trainingComment": "態勢整う",
-          "last3F_record": "未取得",
+          "last3F_record": "33.5s",
           "comment": "確定7枠13番(差し)。岩田望騎手で鳴尾記念 G3へ挑む。"
         },
         {
@@ -1791,7 +1791,7 @@
           "trainingTime": "未取得",
           "trainingGrade": "C",
           "trainingComment": "目立たず",
-          "last3F_record": "未取得",
+          "last3F_record": "33.3s",
           "comment": "確定7枠14番(差し)。マーカンド騎手で鳴尾記念 G3へ挑む。"
         },
         {
@@ -1828,7 +1828,7 @@
           "trainingTime": "未取得",
           "trainingGrade": "A",
           "trainingComment": "態勢万全",
-          "last3F_record": "未取得",
+          "last3F_record": "33.3s",
           "comment": "確定7枠15番(差し)。西村淳騎手で鳴尾記念 G3へ挑む。"
         },
         {
@@ -1865,7 +1865,7 @@
           "trainingTime": "未取得",
           "trainingGrade": "C",
           "trainingComment": "気配平凡",
-          "last3F_record": "未取得",
+          "last3F_record": "34.27s",
           "comment": "確定8枠16番(差し)。吉村騎手で鳴尾記念 G3へ挑む。"
         },
         {
@@ -1902,7 +1902,7 @@
           "trainingTime": "未取得",
           "trainingGrade": "C",
           "trainingComment": "仕上るも",
-          "last3F_record": "未取得",
+          "last3F_record": "33.4s",
           "comment": "確定8枠17番(差し)。飛田愛騎手で鳴尾記念 G3へ挑む。"
         },
         {
@@ -1939,15 +1939,15 @@
           "trainingTime": "未取得",
           "trainingGrade": "C",
           "trainingComment": "目立たず",
-          "last3F_record": "未取得",
+          "last3F_record": "33.1s",
           "comment": "確定8枠18番(差し)。松山騎手で鳴尾記念 G3へ挑む。"
         }
       ]
     }
   },
   "status": "confirmed",
-  "last_updated": "2026-12-06 07:58:01 JST",
+  "last_updated": "2026-12-06 01:13:25 JST",
   "week_range": "12/5〜12/6",
-  "fetched_label": "12/5〜12/6の重賞（12/06 07:58取得）",
+  "fetched_label": "12/5〜12/6の重賞（12/06 01:13取得）",
   "update_cycle": "毎週自動同期 v8 (過去走実績ベース能力値＋適性内訳・テン・ローテーション + netkeibaオッズAPI + 調教実データ + JRA馬場実測 + 先行レースバイアス判定)"
 }
