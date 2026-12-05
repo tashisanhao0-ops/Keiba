@@ -4037,6 +4037,18 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
       state.activeCushionValue = defaultCushion;
       state.activeTrackBias = defaultBias;
 
+      // 当日馬体重増減の自動投入（配線のみ）: レースデータの各馬に bodyWeightDiff
+      // （前走比kg）が入っていれば bodyWeightDiffs に取り込み、計算側の馬体重補正を
+      // 自動で効かせる。データが無い馬は手入力（従来UI）の値を尊重するため触らない。
+      if (race.horses) {
+        if (!state.bodyWeightDiffs) state.bodyWeightDiffs = {};
+        race.horses.forEach(h => {
+          if (h.bodyWeightDiff != null && state.bodyWeightDiffs[h.num] == null) {
+            state.bodyWeightDiffs[h.num] = h.bodyWeightDiff;
+          }
+        });
+      }
+
       const cSlider = document.getElementById('cushionInput');
       if (cSlider) cSlider.value = defaultCushion;
       const cDisp = document.getElementById('cushionValDisplay');
@@ -4594,6 +4606,31 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
           highProb = 0.38; slowProb = 0.10;
         }
 
+        // ★ ペースの創発化（段階実装）: ペースは抽選で決まるものではなく、各馬の
+        // テンの速さ（earlySpeed＝過去走の先頭コーナー位置から算出した実績値）の
+        // 競り合いから生まれる。先行勢の平均 earlySpeed が高い（＝速い馬同士が
+        // 前を取り合う）ほどハイペース確率を上げ、低いほどスロー寄りに補正する。
+        // earlySpeed が無い馬（手動データ等）は中立90として扱い、補正は±0.10以内に制限。
+        const frontHorses = race.horses.filter(h => h.style === 'nige' || h.style === 'senko');
+        if (frontHorses.length > 0) {
+          const avgFrontEarly = frontHorses.reduce((s, h) => s + (h.earlySpeed != null ? h.earlySpeed : 90), 0) / frontHorses.length;
+          const earlyAdj = Math.max(-0.10, Math.min(0.10, (avgFrontEarly - 90) * 0.02));
+          highProb = Math.max(0.05, Math.min(0.60, highProb + earlyAdj));
+          slowProb = Math.max(0.05, Math.min(0.60, slowProb - earlyAdj));
+        }
+
+        // ★ 位置取りの混み具合（traffic の相互作用用）: 同じ脚質の頭数が多いほど
+        // 隊列が密集し、進路が塞がれる確率は上がる。前方集団（逃げ+先行）と
+        // 後方集団（差し+追込）それぞれの密集度を馬ごとに前計算する。
+        const fieldSize = race.horses.length;
+        const backCount = fieldSize - nigeCount - senkoCount;
+        const crowdByNum = {};
+        race.horses.forEach(h => {
+          const isFront = (h.style === 'nige' || h.style === 'senko');
+          const groupSize = isFront ? (nigeCount + senkoCount) : backCount;
+          crowdByNum[h.num] = fieldSize > 1 ? (groupSize - 1) / (fieldSize - 1) : 0;
+        });
+
         for (let i = 0; i < trials; i++) {
           const paceRoll = Math.random();
           let pace = "middle";
@@ -4611,6 +4648,31 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
             const abilityDiff = ((h.speed - 90) * 0.08) + ((h.spurt - 90) * 0.05);
             const tAdj = trainPts[h.trainingGrade] || 0.05;
             const cAdj = (h.commentScore || 0) * 0.08;
+
+            // ★ 適性の内訳（実績ベース）: 過去走を条件別に集計した surfaceFit（馬場種別）/
+            // distFit（距離帯）/ heavyFit（重・稍重・不良）を、その条件が今日当てはまる
+            // 範囲でだけ効かせる。未算出（null）は中立。合計は±0.25秒に制限し、
+            // speed/spurt の本筋を食わない脇役に留める（理由: 適性は「条件が合うか」の
+            // 問題であり、絶対能力そのものではないため）。
+            let aptAdj = 0.0;
+            if (h.surfaceFit != null) aptAdj += (h.surfaceFit - 90) * 0.04;
+            if (h.distFit != null) aptAdj += (h.distFit - 90) * 0.04;
+            const isWetNow = (race.trackCondition === '重' || race.trackCondition === '不良' || race.trackCondition === '稍重')
+              || ((state.activeMoisture || 9.0) >= 12.5);
+            if (isWetNow && h.heavyFit != null) aptAdj += (h.heavyFit - 90) * 0.04;
+            aptAdj = Math.max(-0.25, Math.min(0.25, aptAdj));
+
+            // ★ ローテーション補正（実績ベース）: 休み明けは仕上がり途上として小幅割引、
+            // 叩き2・3戦目は上積み、連闘（中9日以下）は疲労として割引。
+            // いずれも経験則ベースの小幅補正であり、較正は学習データ蓄積後の課題。
+            let rotAdj = 0.0;
+            if (h.intervalDays != null) {
+              if (h.intervalDays >= 120) rotAdj -= 0.10;
+              else if (h.intervalDays >= 70) rotAdj -= 0.05;
+              else if (h.intervalDays <= 9) rotAdj -= 0.06;
+            }
+            if (h.runsSinceBreak === 2) rotAdj += 0.05;
+            else if (h.runsSinceBreak === 3) rotAdj += 0.03;
 
             // 血統ボーナス
             let pedigreeBonus = 0;
@@ -4664,10 +4726,14 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
               else if (!isLongStraight && (h.style === "nige" || h.style === "senko")) paceAdj += 0.12;
             }
 
-            let slopePenalty = 0.0;
-            if (hasSteepSlope && h.stamina < 90) {
-              slopePenalty = (90 - h.stamina) * 0.015;
-            }
+            // ★ スタミナの連続モデル: 旧仕様は「急坂×stamina90未満」の段差ペナルティ
+            // だったが、スタミナはペースが速いほど・距離が長いほど・坂があるほど
+            // 連続的に削れるものとして置き換える。stamina 92 を消耗ゼロの基準とし、
+            // それ未満は消耗（プラス秒）、超える分は持続力の利得（マイナス秒）。
+            // 旧ペナルティとは置き換えであり二重計上はしない。
+            const paceDrainMult = pace === 'high' ? 1.5 : (pace === 'slow' ? 0.7 : 1.0);
+            const slopeDrainMult = hasSteepSlope ? 1.6 : 1.0;
+            const slopePenalty = (92 - (h.stamina || 90)) * 0.004 * (race.distance / 1600) * paceDrainMult * slopeDrainMult;
 
             // 出遅れ判定 (各馬固有の gateDelayRate に基づいて個別集計)
             const delayRisk = h.gateDelayRate || 0.04;
@@ -4677,8 +4743,12 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
             }
             const delay = isDelayed ? (0.35 + Math.random() * 0.70) : 0.0;
 
-            // 前が壁・進路不利 (ルメールはほぼ回避)
-            const traffic = Math.random() < trafficAvoidRate ? (0.3 + Math.random() * 0.6) : 0.0;
+            // 前が壁・進路不利: 旧仕様は騎手ランクだけで決まる独立抽選だったが、
+            // 実際は同じ脚質の密集度（隊列の混み具合）で塞がれやすさが変わる。
+            // 騎手の回避率 × (0.7 + 自分の集団の密集度) で発生確率を補正する。
+            const crowd = crowdByNum[h.num] || 0;
+            const trafficProb = trafficAvoidRate * (0.7 + crowd);
+            const traffic = Math.random() < trafficProb ? (0.3 + Math.random() * 0.6) : 0.0;
 
             // 横山典弘ポツン一気の大激走ボーナス
             const isNoriPotsun = h.jockeyTactic && h.jockeyTactic.includes("典ポツン");
@@ -4838,7 +4908,7 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
             else if (bwDiff >= 2 && bwDiff <= 8) bodyWeightAdj = 0.04;
 
             // 走破秒数算出
-            const totalBonus = abilityDiff + tAdj + cAdj + paceAdj + pedigreeBonus + formBonus + jockeySkillBonus + railBonus + cushionBonus + (outsideManeuverBonus || 0.0) + windAdj + readinessBonus + rainMoistureBonus + packCourseAdj + distRotAdj + bodyWeightAdj;
+            const totalBonus = abilityDiff + tAdj + cAdj + aptAdj + rotAdj + paceAdj + pedigreeBonus + formBonus + jockeySkillBonus + railBonus + cushionBonus + (outsideManeuverBonus || 0.0) + windAdj + readinessBonus + rainMoistureBonus + packCourseAdj + distRotAdj + bodyWeightAdj;
             const raceTime = baseTime - totalBonus + slopePenalty + delay + traffic + greatRun + noise + wideLoss + targetPressure + temperamentPenalty;
 
             const spurtBase = (600.0 / (16.2 + (h.spurt - 90) * 0.02 + paceAdj * 0.3));
