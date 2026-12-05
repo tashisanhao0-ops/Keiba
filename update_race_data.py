@@ -16,6 +16,11 @@ v5での変更（2026-11-30 もち修正）:
 - オッズ取得経路の修正（2026-12-05）: netkeiba出馬表のオッズ欄は静的HTMLでは「---.-」の
   プレースホルダで実オッズはJSが公式API (api_get_jra_odds) から読み込むため、静的取得では
   永遠に取れなかった。競馬ラボのオッズもJS読込で静的取得不可。APIを直接叩く経路を第1優先に追加
+- 能力値の実データ化（2026-12-05）: db.netkeiba.com の競走成績表から過去走（着順・タイム・
+  上がり3F・通過順位）を1頭1リクエストで取得し、基準タイム比＋着順から speed / spurt、
+  長距離実績から stamina、通過順位から脚質を算出する。タイム指数・馬場指数は有料マスク
+  （「**」表示）のため使わない。取得できない馬は従来処理（人気ベース／中立値90・脚質
+  デフォルト）にフォールバックし、推測で数値は作らない
 - 取得が全滅した場合は既存ファイルに触れず終了コード1で終わる（古いデータを新しく見せない）
 - fetched_label / week_range を出力し、アプリの鮮度バッジを機能させる
 - latest_race.json（アプリ未使用）の書き出しを廃止
@@ -25,6 +30,7 @@ import os
 import re
 import sys
 import json
+import time
 import datetime
 import requests
 from bs4 import BeautifulSoup
@@ -246,6 +252,242 @@ def fetch_netkeiba_odds(race_id):
     return parse_netkeiba_odds_json(resp.json())
 
 
+# ============================================================
+# 能力値の実データ化（2026-12-05追加）
+# db.netkeiba.com の競走馬ページ (horse/<馬ID>/) の競走成績表から過去走を取得し、
+# 基準タイム比と着順から speed / spurt、長距離実績から stamina、通過順位から脚質を算出する。
+# 取得は1頭1リクエスト＋間隔確保を厳守し、失敗した馬は従来処理にフォールバックする。
+# ============================================================
+
+HISTORY_SLEEP_SEC = 1.2  # netkeibaへの過剰アクセス（403ブロック）を避けるための取得間隔
+
+# 距離別基準タイム（良馬場・秒）。JRA平地の距離別の標準的な勝ち時計水準をアンカーとし、
+# アンカー間は線形補間する。相対評価のための近似基準であり、個別コースのレコードではない
+# （馬場状態による遅れは COND_TIME_FACTOR で基準側を緩和して補正する）。
+STD_TIME_ANCHORS = {
+    "芝": [(1000, 56.8), (1200, 68.5), (1400, 81.0), (1600, 93.5), (1800, 105.8),
+           (2000, 118.5), (2200, 131.8), (2400, 144.8), (2500, 151.0), (2600, 157.5),
+           (2800, 170.5), (3000, 185.5), (3200, 197.0), (3400, 212.5), (3600, 227.5)],
+    "ダ": [(1000, 59.8), (1200, 71.8), (1400, 84.8), (1600, 98.0), (1700, 104.8),
+           (1800, 111.8), (2100, 131.5), (2400, 152.5), (2500, 159.0)],
+}
+
+# 上がり3Fの距離別基準（良馬場・芝・秒）。ダートは +1.2秒として扱う
+STD_LAST3F_ANCHORS = [(1000, 34.3), (1200, 34.3), (1400, 34.6), (1600, 34.9),
+                      (1800, 35.1), (2000, 35.3), (2200, 35.5), (2400, 35.7),
+                      (2600, 35.9), (3000, 36.1), (3200, 36.2), (3400, 36.3), (3600, 36.4)]
+
+COND_TIME_FACTOR = {"良": 1.000, "稍重": 1.005, "重": 1.011, "不良": 1.018}
+COND_LAST3F_ADD = {"良": 0.0, "稍重": 0.2, "重": 0.4, "不良": 0.6}
+
+
+def _interp_standard(anchors, distance):
+    if distance <= anchors[0][0]:
+        return anchors[0][1]
+    for (d0, t0), (d1, t1) in zip(anchors, anchors[1:]):
+        if distance <= d1:
+            return t0 + (t1 - t0) * (distance - d0) / (d1 - d0)
+    (d0, t0), (d1, t1) = anchors[-2], anchors[-1]
+    return t1 + (t1 - t0) * (distance - d1) / (d1 - d0)
+
+
+def _parse_race_time(text):
+    """'3:16.1' / '1:59.8' / '58.5' を秒に変換する。変換できなければ None"""
+    if not text:
+        return None
+    m = re.fullmatch(r"(?:(\d+):)?(\d{1,2}\.\d)", text.strip())
+    if not m:
+        return None
+    return (int(m.group(1)) * 60 if m.group(1) else 0) + float(m.group(2))
+
+
+def parse_horse_results_html(html):
+    """db.netkeiba.com 競走馬ページの競走成績表をパースし、過去走リスト（新しい順）を返す。
+    無料で読める列（日付・頭数・着順・距離・馬場・タイム・通過・上り）だけを使う。
+    タイム指数・馬場指数は有料マスク（'**'）のため対象外。"""
+    soup = BeautifulSoup(html, "html.parser")
+    table = soup.select_one("table.db_h_race_results")
+    if table is None:
+        for t in soup.select("table"):
+            head = t.get_text(" ", strip=True)
+            if "着順" in head and "タイム" in head and "通過" in head:
+                table = t
+                break
+    if table is None:
+        return []
+
+    rows = table.select("tr")
+    if not rows:
+        return []
+
+    def _norm(s):
+        return re.sub(r"[\s　]+", "", s or "")
+
+    header = [_norm(th.get_text(" ", strip=True)) for th in rows[0].select("th, td")]
+    col = {}
+    for key in ("日付", "頭数", "着順", "距離", "馬場", "タイム", "通過", "上り"):
+        for i, htxt in enumerate(header):
+            if htxt == key:
+                col[key] = i
+                break
+    if not all(k in col for k in ("着順", "距離", "タイム")):
+        return []
+
+    results = []
+    for tr in rows[1:]:
+        tds = [td.get_text(" ", strip=True) for td in tr.select("td")]
+        if len(tds) <= max(col.values()):
+            continue
+        finish_txt = tds[col["着順"]]
+        if not finish_txt.isdigit():
+            continue  # 中止・取消・除外・失格などは使わない
+        dist_m = re.match(r"(芝|ダ|障)(\d+)", tds[col["距離"]] or "")
+        if not dist_m or dist_m.group(1) == "障":
+            continue  # 障害戦は平地能力の算出対象外
+        time_sec = _parse_race_time(tds[col["タイム"]])
+        if time_sec is None:
+            continue
+        field = None
+        if "頭数" in col and tds[col["頭数"]].isdigit():
+            field = int(tds[col["頭数"]])
+        last3f = None
+        if "上り" in col:
+            try:
+                v = float(tds[col["上り"]])
+                if 25.0 <= v <= 45.0:
+                    last3f = v
+            except ValueError:
+                last3f = None
+        passing = []
+        if "通過" in col:
+            passing = [int(x) for x in re.findall(r"\d+", tds[col["通過"]] or "") if int(x) > 0]
+        cond_raw = tds[col["馬場"]] if "馬場" in col else ""
+        cond = next((c for c in ("稍重", "不良", "良", "重") if c in (cond_raw or "")), "良")
+        results.append({
+            "date": tds[col["日付"]] if "日付" in col else "",
+            "surface": dist_m.group(1),
+            "distance": int(dist_m.group(2)),
+            "condition": cond,
+            "finish": int(finish_txt),
+            "field": field,
+            "time_sec": time_sec,
+            "last3f": last3f,
+            "passing": passing,
+        })
+
+    results.sort(key=lambda r: r["date"], reverse=True)
+    return results
+
+
+def fetch_horse_history(horse_id):
+    """競走馬ページから過去走リストを取得する（1頭=1リクエスト）"""
+    return parse_horse_results_html(fetch_html(f"https://db.netkeiba.com/horse/{horse_id}/"))
+
+
+def extract_horse_ids(html):
+    """出馬表HTMLから {馬番: netkeiba馬ID} を抽出する（馬名リンクの /horse/<10桁>/ を使用）"""
+    soup = BeautifulSoup(html, "html.parser")
+    id_map = {}
+    for idx, row in enumerate(soup.select("tr.HorseList")):
+        umaban_el = row.select_one("td[class*='Umaban']")
+        num_text = umaban_el.get_text(strip=True) if umaban_el else ""
+        num = int(num_text) if num_text.isdigit() else (idx + 1)
+        link = row.select_one(".HorseName a[href]")
+        if not link:
+            continue
+        m = re.search(r"/horse/(\d{10})/", link.get("href", ""))
+        if m:
+            id_map[num] = m.group(1)
+    return id_map
+
+
+def compute_ability_from_history(history):
+    """過去走から能力値を算出する。材料が不足する項目は None を返し、推測で数値は作らない。
+
+    - speed: 各走の「基準タイム比（重み65%）＋着順パーセンタイル（35%）」を直近最大8走で
+      新しい順に加重平均（重み 0.92^i）
+    - spurt: 上がり3Fを距離別基準と比較し、同様に加重平均
+    - stamina: 2400m以上のレースでの着順パーセンタイル。長距離実績が無い場合は全体実績を
+      強く90へ縮小した値（未証明＝中立寄り）
+    - style: 通過順位の先頭コーナー位置（対頭数比）の加重平均で判定（2走以上必要）
+    いずれも標本数に応じて 90 へ縮小（shrinkage: n/(n+2)）し、80〜102 にクランプする。
+    アプリ側シミュレーションの前提スケール（90中心・85〜100程度）に合わせた正規化。"""
+    usable = [r for r in history if r.get("time_sec") and r.get("finish")][:8]
+    if len(usable) < 2:
+        return None
+
+    def _wavg(vals):
+        ws = [0.92 ** i for i in range(len(vals))]
+        return sum(v * w for v, w in zip(vals, ws)) / sum(ws)
+
+    def _shrink(raw, n):
+        return 90.0 + (raw - 90.0) * n / (n + 2)
+
+    def _clamp(v):
+        return int(round(max(80.0, min(102.0, v))))
+
+    def _finish_pct(r):
+        f = r.get("field") or 0
+        if f <= 1:
+            return 1.0
+        return 1.0 - (r["finish"] - 1) / (f - 1)
+
+    speed_scores = []
+    for r in usable:
+        anchors = STD_TIME_ANCHORS.get(r["surface"])
+        if not anchors:
+            continue
+        std = _interp_standard(anchors, r["distance"]) * COND_TIME_FACTOR.get(r["condition"], 1.0)
+        time_score = max(70.0, min(110.0, 90.0 + (std - r["time_sec"]) / std * 1200.0))
+        speed_scores.append(0.65 * time_score + 0.35 * (82.0 + _finish_pct(r) * 16.0))
+    speed = _clamp(_shrink(_wavg(speed_scores), len(speed_scores))) if speed_scores else None
+
+    spurt_rows = [r for r in usable if r.get("last3f")]
+    spurt = None
+    if spurt_rows:
+        vals = []
+        for r in spurt_rows:
+            std3f = _interp_standard(STD_LAST3F_ANCHORS, r["distance"]) \
+                + (1.2 if r["surface"] == "ダ" else 0.0) \
+                + COND_LAST3F_ADD.get(r["condition"], 0.0)
+            vals.append(max(72.0, min(108.0, 90.0 + (std3f - r["last3f"]) * 6.0)))
+        spurt = _clamp(_shrink(_wavg(vals), len(vals)))
+
+    long_rows = [r for r in usable if r["distance"] >= 2400]
+    if long_rows:
+        raw_stamina = 84.0 + _wavg([_finish_pct(r) for r in long_rows]) * 14.0
+        stamina = _clamp(_shrink(raw_stamina, len(long_rows)))
+    else:
+        raw_all = 84.0 + _wavg([_finish_pct(r) for r in usable]) * 14.0
+        stamina = _clamp(90.0 + (raw_all - 90.0) * 0.35)
+
+    style = None
+    style_rows = [r for r in usable if r.get("passing") and r.get("field")]
+    if len(style_rows) >= 2:
+        ratio = _wavg([r["passing"][0] / r["field"] for r in style_rows])
+        if ratio <= 0.16:
+            style = "nige"
+        elif ratio <= 0.40:
+            style = "senko"
+        elif ratio <= 0.70:
+            style = "sashi"
+        else:
+            style = "oikomi"
+
+    latest_last3f = next((r["last3f"] for r in usable if r.get("last3f")), None)
+
+    if speed is None and spurt is None and style is None:
+        return None
+    return {
+        "speed": speed,
+        "stamina": stamina,
+        "spurt": spurt,
+        "style": style,
+        "latest_last3f": latest_last3f,
+        "races_used": len(usable),
+    }
+
+
 def parse_keibalab_race_html(html, odds_map=None):
     """競馬ラボ 出馬表ページから各馬の騎手・血統・脚質別成績・過去走を抽出"""
     odds_map = odds_map or {}
@@ -315,11 +557,12 @@ def parse_keibalab_race_html(html, odds_map=None):
     return horses_extra
 
 
-def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", race_date="", kl_data=None, kl_odds=None, nk_odds=None):
+def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", race_date="", kl_data=None, kl_odds=None, nk_odds=None, ability_map=None):
     soup = BeautifulSoup(html, "html.parser")
     kl_data = kl_data or {}
     kl_odds = kl_odds or {}
     nk_odds = nk_odds or {}
+    ability_map = ability_map or {}
 
     title_el = soup.select_one(".RaceName")
     race_name = title_el.get_text(" ", strip=True) if title_el else f"重賞レース ({race_id})"
@@ -450,8 +693,10 @@ def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", race_date="",
         jockey = h["jockey"]
         is_top_jockey = any(k in jockey for k in TOP_JOCKEYS)
         base_stat = max(85, 99 - (pop - 1) // 2) if pop is not None else 90
-        # 脚質が実績から取れない場合は一律「差し」を既定にする（馬番順の機械的割当は廃止）
-        style = h["style"] or "sashi"
+        ab = ability_map.get(h["num"]) or {}
+        # 脚質は過去走の通過順位から算出したものを最優先し、取れない場合は従来通り
+        # 競馬ラボ実績→一律「差し」既定にする（馬番順の機械的割当は廃止）
+        style = ab.get("style") or h["style"] or "sashi"
         style_label = {"nige": "逃げ", "senko": "先行", "sashi": "差し", "oikomi": "追込"}.get(style, "差し")
 
         horses.append({
@@ -467,9 +712,10 @@ def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", race_date="",
             # 市場の評価をアプリ側で参照できるよう、数値フィールドでも持たせる（未取得時はNone＝捏造しない）
             "oddsVal": None if h["odds_missing"] else round(h["odds_val"], 1),
             "popularity": pop,
-            "speed": min(100, base_stat),
-            "stamina": max(85, base_stat - (1 if style == "oikomi" else 0)),
-            "spurt": min(100, base_stat + (1 if (h["avg_3f"] and h["avg_3f"] <= 34.2) else 0)),
+            # 能力値は過去走実績から算出できた項目だけ上書きし、残りは従来処理のままにする
+            "speed": ab["speed"] if ab.get("speed") else min(100, base_stat),
+            "stamina": ab["stamina"] if ab.get("stamina") else max(85, base_stat - (1 if style == "oikomi" else 0)),
+            "spurt": ab["spurt"] if ab.get("spurt") else min(100, base_stat + (1 if (h["avg_3f"] and h["avg_3f"] <= 34.2) else 0)),
             "gate": 91 if is_top_jockey else 86,
             "sire": h["sire"],
             "bms": h["bms"],
@@ -482,7 +728,7 @@ def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", race_date="",
             # 調教データは取得元が無いので捏造しない。全頭一律の評価＋「未取得」明示
             "trainingTime": "未取得",
             "trainingGrade": "B",
-            "last3F_record": f"{h['avg_3f']}s" if h["avg_3f"] else "未取得",
+            "last3F_record": (f"{ab['latest_last3f']}s" if ab.get("latest_last3f") else (f"{h['avg_3f']}s" if h["avg_3f"] else "未取得")),
             "comment": f"{'確定' if is_confirmed else '登録'}{h['waku']}枠{h['num']}番({style_label})。{jockey}騎手で{race_name}へ挑む。"
         })
 
@@ -544,6 +790,7 @@ def update_race():
     candidates.sort(key=grade_sort_key)
 
     fetched_races = {}
+    history_cache = {}  # 馬ID→過去走リスト（同一馬の重複取得を避ける）
     for rid, title, grade, date_str, yyyymmdd in candidates[:5]:
         try:
             kl_id = f"{yyyymmdd}{rid[4:6]}{rid[10:12]}" if len(rid) == 12 else ""
@@ -565,10 +812,31 @@ def update_race():
                 print(f"netkeiba odds api warning ({rid}): {ne}")
 
             html = fetch_html(f"https://race.netkeiba.com/race/shutuba.html?race_id={rid}")
-            parsed = parse_shutuba_html(html, rid, grade_hint=grade, date_hint=date_str, race_date=yyyymmdd, kl_data=kl_data, kl_odds=kl_odds, nk_odds=nk_odds)
+
+            # 能力値の実データ化: 出走馬ごとに過去走を取得（1頭1リクエスト＋間隔確保）し、
+            # 能力値を算出する。失敗した馬は ability_map に入れず従来処理にフォールバックする。
+            ability_map = {}
+            try:
+                for num, hid in extract_horse_ids(html).items():
+                    if hid not in history_cache:
+                        try:
+                            history_cache[hid] = fetch_horse_history(hid)
+                        except Exception as he:
+                            print(f"horse history warning ({hid}): {he}")
+                            history_cache[hid] = None
+                        time.sleep(HISTORY_SLEEP_SEC)
+                    hist = history_cache.get(hid)
+                    if hist:
+                        ab = compute_ability_from_history(hist)
+                        if ab:
+                            ability_map[num] = ab
+            except Exception as ae:
+                print(f"ability calc warning ({rid}): {ae}")
+
+            parsed = parse_shutuba_html(html, rid, grade_hint=grade, date_hint=date_str, race_date=yyyymmdd, kl_data=kl_data, kl_odds=kl_odds, nk_odds=nk_odds, ability_map=ability_map)
             if parsed and len(parsed["horses"]) >= 5:
                 fetched_races[parsed["id"]] = parsed
-                print(f"Parsed {parsed['name']} (nk_odds={len(nk_odds)}, odds={len(kl_odds)}, kl_data={len(kl_data)})")
+                print(f"Parsed {parsed['name']} (nk_odds={len(nk_odds)}, odds={len(kl_odds)}, kl_data={len(kl_data)}, ability={len(ability_map)})")
         except Exception as e:
             print(f"Failed to parse race_id={rid}: {e}")
 
@@ -592,7 +860,7 @@ def update_race():
         "last_updated": now_str,
         "week_range": week_range,
         "fetched_label": f"{week_range}の重賞（{now_jst.strftime('%m/%d %H:%M')}取得）",
-        "update_cycle": "毎週自動同期 v5 (競馬ラボ静的オッズ・脚質 + netkeiba)",
+        "update_cycle": "毎週自動同期 v6 (過去走実績ベース能力値 + netkeibaオッズAPI)",
     }
 
     with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
