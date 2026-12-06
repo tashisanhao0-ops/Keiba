@@ -47,6 +47,14 @@ v5での変更（2026-11-30 もち修正）:
   トラックバイアスは、同日・同場・同馬場の先行レース結果（netkeiba結果ページ）の
   1〜3着馬の枠分布と通過順位を集計して inside/outside/flat を判定し、根拠を
   trackBiasDetail に残す。先行レース3鞍未満・傾向が割れた場合は flat のまま
+- パイプライン診断のデータ書き出し（2026-12-06）: 能力値パイプラインの段階別
+  カウンタ（horse_ids→fetch_ok→parse_rows→usable→ability）と first_fail、レース
+  ごとのオッズ/調教の取得頭数、馬場実測の有無、バイアス判定結果を
+  data/pipeline_diag.json にも書き出す。Actionsの実行ログはログイン必須で外部から
+  読めないため、診断をデータ側に残してワークフローの git add data/ で一緒に
+  コミット・公開し、公開ファイルを見るだけで失敗箇所を特定できるようにする。
+  診断の書き出しは取得全滅時（異常終了）でも先に行い、書き出し自体の失敗では
+  本処理を止めない
 - 取得が全滅した場合は既存ファイルに触れず終了コード1で終わる（古いデータを新しく見せない）
 - fetched_label / week_range を出力し、アプリの鮮度バッジを機能させる
 - latest_race.json（アプリ未使用）の書き出しを廃止
@@ -63,6 +71,24 @@ from bs4 import BeautifulSoup
 
 DATA_DIR = "data"
 OUTPUT_FILE = os.path.join(DATA_DIR, "races_this_week.json")
+DIAG_FILE = os.path.join(DATA_DIR, "pipeline_diag.json")
+
+
+def write_pipeline_diag(diag):
+    """パイプライン診断を data/pipeline_diag.json に書き出す。
+
+    Actionsの実行ログは外部から読めないため、診断結果をデータ側にも残し、
+    ワークフローの `git add data/` で races_this_week.json と一緒に
+    コミット・公開されるようにするためのもの。書き出し自体の失敗で
+    本処理（レースデータ生成）を止めないよう、例外はここで握って
+    警告表示だけにする。"""
+    try:
+        os.makedirs(DATA_DIR, exist_ok=True)
+        with open(DIAG_FILE, "w", encoding="utf-8") as f:
+            json.dump(diag, f, ensure_ascii=False, indent=2)
+        print(f"pipeline diag written: {DIAG_FILE}")
+    except Exception as e:
+        print(f"pipeline diag write warning: {e}")
 
 JST = datetime.timezone(datetime.timedelta(hours=9))
 
@@ -1411,11 +1437,32 @@ def update_race():
     # JRA公式の馬場実測（クッション値・含水率）は開催日単位で1回だけ取得する
     baba_info = fetch_jra_baba_info()
 
+    # パイプライン診断: レースごとの健全性（能力値の段階別カウンタ等）を集め、
+    # data/pipeline_diag.json に書き出す。レース単位の dict はループの最初に
+    # 登録しておき、途中で例外が起きても集まった分は残るようにする。
+    diag = {
+        "generated_at": now_str,
+        "baba": {
+            "cushion_venues": sorted((baba_info or {}).get("cushion", {}).keys()),
+            "moisture_venues": sorted((baba_info or {}).get("moisture", {}).keys()),
+        },
+        "races": {},
+    }
+
     fetched_races = {}
     history_cache = {}  # 馬ID→過去走リスト（同一馬の重複取得を避ける）
     result_cache = {}  # 先行レース結果（バイアス判定用、開催日単位で再利用）
     today_yyyymmdd = now_jst.strftime("%Y%m%d")
     for rid, title, grade, date_str, yyyymmdd in candidates[:5]:
+        # 診断エントリはループの最初に登録する（このレースの処理が途中で
+        # 例外になっても、登録済みの範囲は診断ファイルに残る）
+        race_diag = {
+            "race_id": rid,
+            "title": title,
+            "grade": grade,
+            "race_date": yyyymmdd,
+        }
+        diag["races"][rid] = race_diag
         try:
             kl_id = f"{yyyymmdd}{rid[4:6]}{rid[10:12]}" if len(rid) == 12 else ""
             kl_odds, kl_data = {}, {}
@@ -1434,21 +1481,30 @@ def update_race():
                 nk_odds = fetch_netkeiba_odds(rid)
             except Exception as ne:
                 print(f"netkeiba odds api warning ({rid}): {ne}")
+                race_diag["odds_error"] = str(ne)
+            race_diag["odds"] = {
+                "nk_odds": len(nk_odds),
+                "kl_odds": len(kl_odds),
+                "kl_data": len(kl_data),
+            }
 
             html = fetch_html(f"https://race.netkeiba.com/race/shutuba.html?race_id={rid}")
 
             # 能力値の実データ化: 出走馬ごとに過去走を取得（1頭1リクエスト＋間隔確保）し、
             # 能力値を算出する。失敗した馬は ability_map に入れず従来処理にフォールバックする。
             ability_map = {}
+            # 段階ごとの内訳カウンタは try の外で初期化する（途中で例外が起きても
+            # その時点までの内訳を診断ファイルに残せるようにするため）
+            horse_ids = {}
+            st_fetch_ok = 0      # 過去走ページのHTTP取得に成功
+            st_parse_rows = 0    # 競走成績表から1走以上パースできた
+            st_usable = 0        # 算出に使える過去走が2走以上あった
+            first_fail = ""
+            first_fail_info = None
             try:
                 horse_ids = extract_horse_ids(html)
                 target_distance, target_track = parse_race_meta(html)
                 target_surface = "芝" if target_track == "芝" else ("ダ" if target_track else None)
-                # 段階ごとの内訳カウンタ（次回Actionsログで空振り箇所を1行で特定するため）
-                st_fetch_ok = 0      # 過去走ページのHTTP取得に成功
-                st_parse_rows = 0    # 競走成績表から1走以上パースできた
-                st_usable = 0        # 算出に使える過去走が2走以上あった
-                first_fail = ""
                 for num, hid in horse_ids.items():
                     if hid not in history_cache:
                         try:
@@ -1457,6 +1513,7 @@ def update_race():
                             print(f"horse history warning ({hid}): {he}")
                             if not first_fail:
                                 first_fail = f"{hid}: fetch/parse exception: {he}"
+                                first_fail_info = {"num": num, "horse_id": hid, "reason": first_fail}
                             history_cache[hid] = None
                         time.sleep(HISTORY_SLEEP_SEC)
                     hist = history_cache.get(hid)
@@ -1469,6 +1526,7 @@ def update_race():
                             st_usable += 1
                         elif not first_fail:
                             first_fail = f"{hid}: parsed {len(hist)} rows but usable={usable_n} (<2)"
+                            first_fail_info = {"num": num, "horse_id": hid, "reason": first_fail}
                         ab = compute_ability_from_history(
                             hist,
                             target_distance=target_distance,
@@ -1479,6 +1537,7 @@ def update_race():
                             ability_map[num] = ab
                     elif hist is not None and not first_fail:
                         first_fail = f"{hid}: fetched but 0 result rows parsed (table structure?)"
+                        first_fail_info = {"num": num, "horse_id": hid, "reason": first_fail}
                 # 内訳: ids（馬ID抽出）→ fetch_ok（HTTP成功）→ parse_rows（表パース）→
                 # usable（算出材料2走以上）→ ability（算出成功）。どこで落ちたか一目で分かる
                 print(f"  ability pipeline ({rid}): horse_ids={len(horse_ids)}, fetch_ok={st_fetch_ok}, parse_rows={st_parse_rows}, usable={st_usable}, ability={len(ability_map)}")
@@ -1486,6 +1545,17 @@ def update_race():
                     print(f"  ability pipeline first_fail ({rid}): {first_fail}")
             except Exception as ae:
                 print(f"ability calc warning ({rid}): {ae}")
+                race_diag["ability_error"] = str(ae)
+            # 段階別カウンタと first_fail は診断ファイルにも残す（Actionsログが
+            # 読めなくても公開ファイルで空振り箇所を特定できるように）
+            race_diag["ability"] = {
+                "horse_ids": len(horse_ids),
+                "fetch_ok": st_fetch_ok,
+                "parse_rows": st_parse_rows,
+                "usable": st_usable,
+                "ability": len(ability_map),
+                "first_fail": first_fail_info,
+            }
 
             # 調教データの実データ化: netkeiba調教ページから全頭分の短評＋評価を取得する。
             # 未公開・取得失敗時は空dictとなり、parse_shutuba_html 側で「未取得＋B」に
@@ -1496,6 +1566,8 @@ def update_race():
                 print(f"  oikiri ({rid}): training={len(training_map)}")
             except Exception as oe:
                 print(f"oikiri warning ({rid}): {oe}")
+                race_diag["training_error"] = str(oe)
+            race_diag["training"] = len(training_map)
 
             parsed = parse_shutuba_html(html, rid, grade_hint=grade, date_hint=date_str, race_date=yyyymmdd, kl_data=kl_data, kl_odds=kl_odds, nk_odds=nk_odds, ability_map=ability_map, training_map=training_map, baba_info=baba_info)
             if parsed and len(parsed["horses"]) >= 5:
@@ -1510,13 +1582,27 @@ def update_race():
                     except Exception as be:
                         print(f"track bias warning ({rid}): {be}")
                 fetched_races[parsed["id"]] = parsed
+                race_diag["horses"] = len(parsed["horses"])
+                race_diag["baba"] = {
+                    "cushionValue": parsed.get("cushionValue") is not None,
+                    "moisture": parsed.get("moisture") is not None,
+                }
+                race_diag["track_bias"] = {
+                    "verdict": parsed.get("trackBias"),
+                    "racesUsed": (parsed.get("trackBiasDetail") or {}).get("racesUsed"),
+                }
                 print(f"Parsed {parsed['name']} (nk_odds={len(nk_odds)}, odds={len(kl_odds)}, kl_data={len(kl_data)}, ability={len(ability_map)}, training={len(training_map)})")
         except Exception as e:
             print(f"Failed to parse race_id={rid}: {e}")
+            race_diag["error"] = str(e)
 
     # 取得が全滅した場合は既存ファイルに一切触れず、異常終了する。
     # （旧仕様は last_updated だけ進めて古いデータを新しく見せていた）
+    # ただし診断ファイルだけは先に書き出す（全滅したときこそ失敗箇所の
+    # 記録が要るため。ワークフローの git add data/ で一緒にコミットされる）
     if not fetched_races:
+        diag["result"] = "no_races_fetched"
+        write_pipeline_diag(diag)
         print("取得できるレースがありませんでした。既存データは変更せず異常終了します。")
         sys.exit(1)
 
@@ -1539,6 +1625,10 @@ def update_race():
 
     with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
         json.dump(current_data, f, ensure_ascii=False, indent=2)
+
+    diag["result"] = "ok"
+    diag["races_fetched"] = len(fetched_races)
+    write_pipeline_diag(diag)
 
     print(f"[{now_str}] 同期完了！")
 
