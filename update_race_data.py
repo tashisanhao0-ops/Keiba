@@ -65,6 +65,13 @@ v5での変更（2026-11-30 もち修正）:
   ヘッダ行などのメタ情報を pipeline_diag.json の first_fail.page と
   horse_sample に記録する。サンプル採取の失敗でも本処理は止めない。
   パーサ本体は実ページの構造が確定するまで推測で書き換えない
+- 能力値パイプラインの取得URL修正（2026-12-06）: 上記サンプルで、取得していた
+  プロフィールTOPページ（horse/<馬ID>/）には戦績テーブルが存在せず
+  （db_prof_table のみ）、戦績テーブル（db_h_race_results）は「戦績」ページ
+  （horse/result/<馬ID>/）にあることが確定した。過去走の取得URLを
+  horse/result/<馬ID>/ に変更する。パーサ本体は無変更（戦績ページの
+  テーブル構造は検証時の想定どおり）。サンプル採取の仕組みは今後の
+  構造変化の検知用にそのまま残す
 - 取得が全滅した場合は既存ファイルに触れず終了コード1で終わる（古いデータを新しく見せない）
 - fetched_label / week_range を出力し、アプリの鮮度バッジを機能させる
 - latest_race.json（アプリ未使用）の書き出しを廃止
@@ -364,7 +371,7 @@ def fetch_netkeiba_odds(race_id):
 
 # ============================================================
 # 能力値の実データ化（2026-12-05追加）
-# db.netkeiba.com の競走馬ページ (horse/<馬ID>/) の競走成績表から過去走を取得し、
+# db.netkeiba.com の競走馬の戦績ページ (horse/result/<馬ID>/) の競走成績表から過去走を取得し、
 # 基準タイム比と着順から speed / spurt、長距離実績から stamina、通過順位から脚質を算出する。
 # 取得は1頭1リクエスト＋間隔確保を厳守し、失敗した馬は従来処理にフォールバックする。
 # ============================================================
@@ -428,7 +435,7 @@ def _locate_results_table(soup):
 
 
 def parse_horse_results_html(html):
-    """db.netkeiba.com 競走馬ページの競走成績表をパースし、過去走リスト（新しい順）を返す。
+    """db.netkeiba.com 競走馬の戦績ページの競走成績表をパースし、過去走リスト（新しい順）を返す。
     無料で読める列（日付・頭数・着順・距離・馬場・タイム・通過・上り）だけを使う。
     タイム指数・馬場指数は有料マスク（'**'）のため対象外。"""
     soup = BeautifulSoup(html, "html.parser")
@@ -592,18 +599,22 @@ def build_horse_sample(html, meta):
 
 
 def fetch_horse_history_raw(horse_id):
-    """競走馬ページを取得し、(過去走リスト, 生HTML, 構造メタ) を返す。
+    """競走馬の戦績ページを取得し、(過去走リスト, 生HTML, 構造メタ) を返す。
 
     パース0行のときに実ページの構造を特定する材料を残すための入口。
     通常の能力値算出は fetch_horse_history（過去走リストのみ）を使う。
-    取得失敗時は fetch_html の例外（HTTPステータスを含む）がそのまま上がる。"""
-    url = f"https://db.netkeiba.com/horse/{horse_id}/"
+    取得失敗時は fetch_html の例外（HTTPステータスを含む）がそのまま上がる。
+    戦績テーブル（db_h_race_results）はプロフィールTOP（horse/<馬ID>/）には
+    無く、「戦績」ページ（horse/result/<馬ID>/）にあるため、取得先はそちら。
+    2026-12-06の本番サンプルで確定した事実に基づく（それまではTOPページを
+    取得していたため、取得成功でもパースは常に0行だった）。"""
+    url = f"https://db.netkeiba.com/horse/result/{horse_id}/"
     html = fetch_html(url)
     return parse_horse_results_html(html), html, inspect_horse_page(html, url)
 
 
 def fetch_horse_history(horse_id):
-    """競走馬ページから過去走リストを取得する（1頭=1リクエスト）。
+    """競走馬の戦績ページから過去走リストを取得する（1頭=1リクエスト）。
     失敗時はHTTPステータスを含む例外をそのまま上げ、呼び出し側の切り分け
     ログ（ability pipeline内訳）で「取得失敗か／パース空か」を判別できるようにする。"""
     return fetch_horse_history_raw(horse_id)[0]
