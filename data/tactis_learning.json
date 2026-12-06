@@ -135,35 +135,35 @@
     {
      "name": "ローシャムパーク",
      "num": 9,
-     "rank": 1,
+     "odds": 5.5,
      "popularity": 4,
-     "odds": 5.5
+     "rank": 1
     },
     {
      "name": "チャックネイト",
      "num": 8,
-     "rank": 2,
+     "odds": 12.2,
      "popularity": 6,
-     "odds": 12.2
+     "rank": 2
     },
     {
      "name": "パンジャ",
      "num": 12,
-     "rank": 3,
+     "odds": 14.0,
      "popularity": 8,
-     "odds": 14.0
+     "rank": 3
     },
     {
      "name": "ホーエリート",
      "num": 13,
-     "rank": 4,
-     "popularity": 1
+     "popularity": 1,
+     "rank": 4
     },
     {
      "name": "コーチェラバレー",
      "num": 11,
-     "rank": 5,
-     "popularity": 2
+     "popularity": 2,
+     "rank": 5
     }
    ],
    "course": "中山 芝3600m",
@@ -178,25 +178,25 @@
     {
      "name": "ローシャムパーク",
      "num": 9,
-     "rank": 1,
-     "winRate": 9.6,
+     "odds": 5.5,
      "popularity": 4,
-     "odds": 5.5
+     "rank": 1,
+     "winRate": 9.6
     },
     {
      "name": "チャックネイト",
      "num": 8,
-     "rank": 2,
-     "winRate": 9.1,
+     "odds": 12.2,
      "popularity": 6,
-     "odds": 12.2
+     "rank": 2,
+     "winRate": 9.1
     },
     {
      "name": "ホーエリート",
      "num": 13,
+     "popularity": 1,
      "rank": 3,
-     "winRate": 9.0,
-     "popularity": 1
+     "winRate": 9.0
     },
     {
      "name": "メイショウブレゲ",
@@ -207,9 +207,9 @@
     {
      "name": "ミラージュナイト",
      "num": 3,
+     "popularity": 3,
      "rank": 5,
-     "winRate": 6.5,
-     "popularity": 3
+     "winRate": 6.5
     }
    ],
    "raceName": "ステイヤーズS",
@@ -221,21 +221,21 @@
     {
      "name": "レディネス",
      "num": 5,
-     "rank": 1,
+     "odds": 9.3,
      "popularity": 6,
-     "odds": 9.3
+     "rank": 1
     },
     {
      "name": "ホウオウビスケッツ",
      "num": 1,
-     "rank": 2,
-     "popularity": 4
+     "popularity": 4,
+     "rank": 2
     },
     {
      "name": "ヤマニンブークリエ",
      "num": 10,
-     "rank": 3,
-     "popularity": 15
+     "popularity": 15,
+     "rank": 3
     },
     {
      "name": "キープカルム",
@@ -256,17 +256,17 @@
     {
      "name": "ロードデルレイ",
      "num": 14,
+     "popularity": 3,
      "rank": 1,
-     "winRate": 7.7,
-     "popularity": 3
+     "winRate": 7.7
     },
     {
      "name": "レディネス",
      "num": 5,
-     "rank": 2,
-     "winRate": 7.4,
+     "odds": 9.3,
      "popularity": 6,
-     "odds": 9.3
+     "rank": 2,
+     "winRate": 7.4
     },
     {
      "name": "センツブラッド",
@@ -290,8 +290,101 @@
    "raceName": "鳴尾記念",
    "sims": 5000,
    "trackCondition": "良"
+  },
+  {
+   "actual": [
+    {
+     "name": "ミッキーファイト",
+     "num": 11,
+     "odds": 1.9,
+     "popularity": 1,
+     "rank": 1
+    },
+    {
+     "name": "ウィルソンテソーロ",
+     "num": 12,
+     "odds": 8.5,
+     "popularity": 4,
+     "rank": 2
+    },
+    {
+     "name": "パイロマンサー",
+     "num": 4,
+     "odds": 27.5,
+     "popularity": 7,
+     "rank": 3
+    },
+    {
+     "name": "ラムジェット",
+     "num": 7,
+     "popularity": 10,
+     "rank": 4
+    },
+    {
+     "name": "ロードクロンヌ",
+     "num": 10,
+     "odds": 12.6,
+     "popularity": 5,
+     "rank": 5
+    }
+   ],
+   "course": "中京 ダート1800m",
+   "date": "2026-12-06",
+   "grade": "G1",
+   "lesson": "中立値シミュの予測1位11ミッキーファイトが1着、3位4パイロマンサーが3着と上位2頭は拾えたが、2着12ウィルソンテソーロは予測圏外、○13ダブルハートボンドは13着に大敗した。ルメールへの乗り替わりという勝負気配のサインを見逃し、レース前に注目していた4番を最終買い目から落としたのが最大の反省。騎手ファクター（特に一流騎手への乗り替わり）は精査のチェック項目に明示する。",
+   "paddockPicks": [
+    11,
+    13,
+    16,
+    1
+   ],
+   "predictions": [
+    {
+     "name": "ミッキーファイト",
+     "num": 11,
+     "odds": 1.9,
+     "popularity": 1,
+     "rank": 1,
+     "winRate": 12.0
+    },
+    {
+     "name": "ペリエール",
+     "num": 8,
+     "odds": 18.2,
+     "popularity": 8,
+     "rank": 2,
+     "winRate": 8.4
+    },
+    {
+     "name": "パイロマンサー",
+     "num": 4,
+     "odds": 27.5,
+     "popularity": 7,
+     "rank": 3,
+     "winRate": 8.1
+    },
+    {
+     "name": "ムルソー",
+     "num": 16,
+     "odds": 31.3,
+     "popularity": 6,
+     "rank": 4,
+     "winRate": 7.9
+    },
+    {
+     "name": "ダブルハートボンド",
+     "num": 13,
+     "odds": 6.2,
+     "popularity": 2,
+     "rank": 5,
+     "winRate": 7.8
+    }
+   ],
+   "raceName": "チャンピオンズカップ",
+   "sims": 5000,
+   "trackCondition": "重"
   }
  ],
- "updated": "2026-12-05",
+ "updated": "2026-12-06",
  "version": 1
 }
