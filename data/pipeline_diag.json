@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-06 14:58:12 JST",
+  "generated_at": "2026-12-06 17:18:18 JST",
   "baba": {
     "cushion_venues": [
       "中京",
@@ -21,40 +21,15 @@
       "odds": {
         "nk_odds": 16,
         "kl_odds": 8,
-        "kl_data": 0
+        "kl_data": 16
       },
       "ability": {
         "horse_ids": 17,
         "fetch_ok": 17,
-        "parse_rows": 0,
-        "usable": 0,
-        "ability": 0,
-        "first_fail": {
-          "num": 1,
-          "horse_id": "2019102437",
-          "reason": "2019102437: fetched but 0 result rows parsed (table structure?)",
-          "page": {
-            "url": "https://db.netkeiba.com/horse/2019102437/",
-            "http_status": 200,
-            "page_chars": 66220,
-            "page_bytes": 70182,
-            "declared_charset": "UTF-8",
-            "table_count": 1,
-            "table_classes": [
-              "db_prof_table no_OwnerUnit"
-            ],
-            "title": "ヴァルツァーシャル (Walzer Schall) | 競走馬データ - netkeiba",
-            "keywords": {
-              "競走成績": false,
-              "着順": false,
-              "タイム": false,
-              "通過": false,
-              "上り": false
-            },
-            "table_match": null
-          },
-          "sample_file": "data/diag_horse_sample.html"
-        }
+        "parse_rows": 17,
+        "usable": 17,
+        "ability": 17,
+        "first_fail": null
       },
       "training": 16,
       "horses": 16,
@@ -80,35 +55,10 @@
       "ability": {
         "horse_ids": 16,
         "fetch_ok": 16,
-        "parse_rows": 0,
-        "usable": 0,
-        "ability": 0,
-        "first_fail": {
-          "num": 1,
-          "horse_id": "2020106909",
-          "reason": "2020106909: fetched but 0 result rows parsed (table structure?)",
-          "page": {
-            "url": "https://db.netkeiba.com/horse/2020106909/",
-            "http_status": 200,
-            "page_chars": 66192,
-            "page_bytes": 70122,
-            "declared_charset": "UTF-8",
-            "table_count": 1,
-            "table_classes": [
-              "db_prof_table no_OwnerUnit"
-            ],
-            "title": "ゴールデンスナップ (Golden Snap) | 競走馬データ - netkeiba",
-            "keywords": {
-              "競走成績": false,
-              "着順": false,
-              "タイム": false,
-              "通過": false,
-              "上り": false
-            },
-            "table_match": null
-          },
-          "sample_file": "data/diag_horse_sample.html"
-        }
+        "parse_rows": 16,
+        "usable": 16,
+        "ability": 16,
+        "first_fail": null
       },
       "training": 15,
       "horses": 15,
@@ -134,35 +84,10 @@
       "ability": {
         "horse_ids": 19,
         "fetch_ok": 19,
-        "parse_rows": 0,
-        "usable": 0,
-        "ability": 0,
-        "first_fail": {
-          "num": 1,
-          "horse_id": "2020103941",
-          "reason": "2020103941: fetched but 0 result rows parsed (table structure?)",
-          "page": {
-            "url": "https://db.netkeiba.com/horse/2020103941/",
-            "http_status": 200,
-            "page_chars": 66206,
-            "page_bytes": 70132,
-            "declared_charset": "UTF-8",
-            "table_count": 1,
-            "table_classes": [
-              "db_prof_table no_OwnerUnit"
-            ],
-            "title": "ホウオウビスケッツ (Ho O Biscuits) | 競走馬データ - netkeiba",
-            "keywords": {
-              "競走成績": false,
-              "着順": false,
-              "タイム": false,
-              "通過": false,
-              "上り": false
-            },
-            "table_match": null
-          },
-          "sample_file": "data/diag_horse_sample.html"
-        }
+        "parse_rows": 19,
+        "usable": 19,
+        "ability": 19,
+        "first_fail": null
       },
       "training": 18,
       "horses": 18,
@@ -174,30 +99,6 @@
         "verdict": "flat",
         "racesUsed": 0
       }
-    }
-  },
-  "horse_sample": {
-    "file": "data/diag_horse_sample.html",
-    "horse_id": "2019102437",
-    "page": {
-      "url": "https://db.netkeiba.com/horse/2019102437/",
-      "http_status": 200,
-      "page_chars": 66220,
-      "page_bytes": 70182,
-      "declared_charset": "UTF-8",
-      "table_count": 1,
-      "table_classes": [
-        "db_prof_table no_OwnerUnit"
-      ],
-      "title": "ヴァルツァーシャル (Walzer Schall) | 競走馬データ - netkeiba",
-      "keywords": {
-        "競走成績": false,
-        "着順": false,
-        "タイム": false,
-        "通過": false,
-        "上り": false
-      },
-      "table_match": null
     }
   },
   "result": "ok",
