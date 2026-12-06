@@ -55,6 +55,16 @@ v5での変更（2026-11-30 もち修正）:
   コミット・公開し、公開ファイルを見るだけで失敗箇所を特定できるようにする。
   診断の書き出しは取得全滅時（異常終了）でも先に行い、書き出し自体の失敗では
   本処理を止めない
+- 能力値パース0行のサンプル採取（2026-12-06）: 診断で「馬ID抽出17頭・過去走ページ
+  取得17/17成功・パース0行（fetched but 0 result rows parsed）」と特定できた。
+  取得もパースも検証時のプロトタイプと同一コードのため、残る変数は本番環境で
+  返る実ページの構造だけになった。そこで、取得成功なのにパース0行になった
+  最初の1頭について、実ページのサンプル（冒頭＋成績テーブル候補の抜粋、
+  サイズ上限付き）を data/diag_horse_sample.html に書き出し、取得URL・
+  HTTPステータス・ページサイズ・table数と class 一覧・候補テーブルの
+  ヘッダ行などのメタ情報を pipeline_diag.json の first_fail.page と
+  horse_sample に記録する。サンプル採取の失敗でも本処理は止めない。
+  パーサ本体は実ページの構造が確定するまで推測で書き換えない
 - 取得が全滅した場合は既存ファイルに触れず終了コード1で終わる（古いデータを新しく見せない）
 - fetched_label / week_range を出力し、アプリの鮮度バッジを機能させる
 - latest_race.json（アプリ未使用）の書き出しを廃止
@@ -72,6 +82,8 @@ from bs4 import BeautifulSoup
 DATA_DIR = "data"
 OUTPUT_FILE = os.path.join(DATA_DIR, "races_this_week.json")
 DIAG_FILE = os.path.join(DATA_DIR, "pipeline_diag.json")
+HORSE_SAMPLE_FILE = os.path.join(DATA_DIR, "diag_horse_sample.html")
+HORSE_SAMPLE_MAX_CHARS = 120000  # サンプルHTML全体の上限（巨大化防止）
 
 
 def write_pipeline_diag(diag):
@@ -89,6 +101,22 @@ def write_pipeline_diag(diag):
         print(f"pipeline diag written: {DIAG_FILE}")
     except Exception as e:
         print(f"pipeline diag write warning: {e}")
+
+
+def write_horse_sample(sample_text):
+    """パース0行だった競走馬ページのサンプルを data/diag_horse_sample.html に
+    書き出す。レースデータや診断ファイルと一緒にコミット・公開され、次回の
+    構造特定に使う。診断用途なので、書き出しの失敗で本処理を止めないよう
+    例外は握って成否だけを返す。"""
+    try:
+        os.makedirs(DATA_DIR, exist_ok=True)
+        with open(HORSE_SAMPLE_FILE, "w", encoding="utf-8") as f:
+            f.write(sample_text)
+        print(f"horse page sample written: {HORSE_SAMPLE_FILE}")
+        return True
+    except Exception as e:
+        print(f"horse page sample write warning: {e}")
+        return False
 
 JST = datetime.timezone(datetime.timedelta(hours=9))
 
@@ -383,18 +411,28 @@ def _parse_race_time(text):
     return (int(m.group(1)) * 60 if m.group(1) else 0) + float(m.group(2))
 
 
+def _locate_results_table(soup):
+    """競走成績表の候補テーブルを探し、(table, 特定方法) を返す。
+    parse_horse_results_html が使う選択ロジックそのもので、診断
+    （inspect_horse_page / build_horse_sample）からも同じ基準で
+    「パーサがどのテーブルを成績表とみなすか／みなせないか」を
+    記録できるよう切り出した。見つからなければ (None, None)。"""
+    table = soup.select_one("table.db_h_race_results")
+    if table is not None:
+        return table, "class:db_h_race_results"
+    for t in soup.select("table"):
+        head = t.get_text(" ", strip=True)
+        if "着順" in head and "タイム" in head and "通過" in head:
+            return t, "keyword_fallback"
+    return None, None
+
+
 def parse_horse_results_html(html):
     """db.netkeiba.com 競走馬ページの競走成績表をパースし、過去走リスト（新しい順）を返す。
     無料で読める列（日付・頭数・着順・距離・馬場・タイム・通過・上り）だけを使う。
     タイム指数・馬場指数は有料マスク（'**'）のため対象外。"""
     soup = BeautifulSoup(html, "html.parser")
-    table = soup.select_one("table.db_h_race_results")
-    if table is None:
-        for t in soup.select("table"):
-            head = t.get_text(" ", strip=True)
-            if "着順" in head and "タイム" in head and "通過" in head:
-                table = t
-                break
+    table, _how = _locate_results_table(soup)
     if table is None:
         return []
 
@@ -475,11 +513,100 @@ def parse_race_meta(html):
     return int(dist_m.group(2)), track_type
 
 
+def inspect_horse_page(html, url):
+    """取得できた競走馬ページの構造メタ情報を集める（診断用）。
+
+    パース0行の原因が「成績表の class が想定と違う」「そもそも別ページが
+    返っている」「文字コードの読み違いで日本語が壊れている」のどれかを
+    切り分けるための材料。http_status は fetch_html が raise_for_status を
+    通過した成功時のみ呼ばれる前提で 200（リダイレクト後の最終応答）とし、
+    それ以外の情報はすべて実ページから測る。メタ収集自体の失敗で本処理を
+    止めないよう、内部の例外は inspect_error として記録するに留める。"""
+    meta = {
+        "url": url,
+        "http_status": 200,
+        "page_chars": len(html or ""),
+    }
+    try:
+        meta["page_bytes"] = len((html or "").encode("utf-8", errors="replace"))
+        head = (html or "")[:2048]
+        m = re.search(r"charset=([A-Za-z0-9_\-]+)", head, re.IGNORECASE)
+        meta["declared_charset"] = m.group(1) if m else None
+        soup = BeautifulSoup(html or "", "html.parser")
+        tables = soup.select("table")
+        meta["table_count"] = len(tables)
+        meta["table_classes"] = [
+            " ".join(t.get("class") or []) for t in tables[:30]
+        ]
+        title_el = soup.select_one("title")
+        meta["title"] = title_el.get_text(strip=True)[:120] if title_el else ""
+        text = soup.get_text(" ", strip=True)
+        meta["keywords"] = {
+            k: (k in text) for k in ("競走成績", "着順", "タイム", "通過", "上り")
+        }
+        table, how = _locate_results_table(soup)
+        meta["table_match"] = how
+        if table is not None:
+            rows = table.select("tr")
+            meta["candidate_rows"] = len(rows)
+            if rows:
+                meta["candidate_header"] = [
+                    re.sub(r"[\s　]+", "", c.get_text(" ", strip=True))
+                    for c in rows[0].select("th, td")
+                ][:30]
+    except Exception as e:
+        meta["inspect_error"] = str(e)
+    return meta
+
+
+def build_horse_sample(html, meta):
+    """パース0行だった競走馬ページのサンプルHTMLを組み立てる。
+
+    丸ごとは巨大になりうるため、(1) 冒頭部分（head・タイトル・ページ種別の
+    特定用）、(2) 成績表の候補テーブルの抜粋（ヘッダ行と先頭のデータ行が
+    含まれる先頭側を優先）、候補が見つからなければ冒頭の続き、の順で
+    構造が分かる範囲だけを残し、全体に上限を設ける。"""
+    parts = [
+        "<!-- tactis diag sample: db.netkeiba horse page fetched OK but 0 result rows parsed -->\n",
+        f"<!-- url: {meta.get('url')} status: {meta.get('http_status')} "
+        f"chars: {meta.get('page_chars')} tables: {meta.get('table_count')} "
+        f"table_match: {meta.get('table_match')} -->\n",
+        (html or "")[:6000],
+    ]
+    try:
+        soup = BeautifulSoup(html or "", "html.parser")
+        table, _how = _locate_results_table(soup)
+        if table is not None:
+            parts.append("\n<!-- ===== results table candidate ===== -->\n")
+            parts.append(str(table)[:60000])
+        else:
+            parts.append("\n<!-- ===== no results table located; page continuation ===== -->\n")
+            parts.append((html or "")[6000:66000])
+    except Exception as e:
+        parts.append(f"\n<!-- sample build warning: {e} -->\n")
+        parts.append((html or "")[6000:66000])
+    sample = "".join(parts)
+    if len(sample) > HORSE_SAMPLE_MAX_CHARS:
+        sample = sample[:HORSE_SAMPLE_MAX_CHARS] + "\n<!-- truncated by tactis diag -->\n"
+    return sample
+
+
+def fetch_horse_history_raw(horse_id):
+    """競走馬ページを取得し、(過去走リスト, 生HTML, 構造メタ) を返す。
+
+    パース0行のときに実ページの構造を特定する材料を残すための入口。
+    通常の能力値算出は fetch_horse_history（過去走リストのみ）を使う。
+    取得失敗時は fetch_html の例外（HTTPステータスを含む）がそのまま上がる。"""
+    url = f"https://db.netkeiba.com/horse/{horse_id}/"
+    html = fetch_html(url)
+    return parse_horse_results_html(html), html, inspect_horse_page(html, url)
+
+
 def fetch_horse_history(horse_id):
     """競走馬ページから過去走リストを取得する（1頭=1リクエスト）。
     失敗時はHTTPステータスを含む例外をそのまま上げ、呼び出し側の切り分け
     ログ（ability pipeline内訳）で「取得失敗か／パース空か」を判別できるようにする。"""
-    return parse_horse_results_html(fetch_html(f"https://db.netkeiba.com/horse/{horse_id}/"))
+    return fetch_horse_history_raw(horse_id)[0]
 
 
 def extract_horse_ids(html):
@@ -1420,6 +1547,15 @@ def update_race():
     print(f"[{now_str}] --- JRA重賞データ自動取得バッチ開始 (v5: スキーマ整合・捏造廃止) ---")
     os.makedirs(DATA_DIR, exist_ok=True)
 
+    # 前回の実行で残った競走馬ページのサンプルは消しておく（今回の実行で
+    # パース0行が発生しなかった場合に、古いサンプルが最新のものと
+    # 誤読されないようにするため。今回発生すれば新しいサンプルで上書きされる）
+    try:
+        if os.path.exists(HORSE_SAMPLE_FILE):
+            os.remove(HORSE_SAMPLE_FILE)
+    except Exception as e:
+        print(f"horse sample cleanup warning: {e}")
+
     candidates = []
     try:
         candidates = find_graded_races_from_schedule(now_jst)
@@ -1451,6 +1587,8 @@ def update_race():
 
     fetched_races = {}
     history_cache = {}  # 馬ID→過去走リスト（同一馬の重複取得を避ける）
+    history_meta_cache = {}  # 馬ID→競走馬ページの構造メタ（パース0行の切り分け用）
+    sample_state = {"saved": False}  # パース0行サンプルは実行全体で最初の1頭だけ採取する
     result_cache = {}  # 先行レース結果（バイアス判定用、開催日単位で再利用）
     today_yyyymmdd = now_jst.strftime("%Y%m%d")
     for rid, title, grade, date_str, yyyymmdd in candidates[:5]:
@@ -1508,7 +1646,26 @@ def update_race():
                 for num, hid in horse_ids.items():
                     if hid not in history_cache:
                         try:
-                            history_cache[hid] = fetch_horse_history(hid)
+                            hist_list, raw_html, page_meta = fetch_horse_history_raw(hid)
+                            history_cache[hid] = hist_list
+                            history_meta_cache[hid] = page_meta
+                            if not hist_list and not sample_state["saved"]:
+                                # 取得成功なのにパース0行＝本番で返るページの
+                                # テーブル構造が想定と違う可能性が濃厚。最初の
+                                # 1頭だけ実ページのサンプルを data/ に残し、
+                                # 次回以降の構造特定に使う。採取は診断用途の
+                                # ため、失敗しても取得成功の記録や本処理には
+                                # 一切影響させない（独立した try で隔離する）
+                                try:
+                                    if write_horse_sample(build_horse_sample(raw_html, page_meta)):
+                                        sample_state["saved"] = True
+                                        diag["horse_sample"] = {
+                                            "file": HORSE_SAMPLE_FILE.replace(os.sep, "/"),
+                                            "horse_id": hid,
+                                            "page": page_meta,
+                                        }
+                                except Exception as se:
+                                    print(f"horse sample capture warning ({hid}): {se}")
                         except Exception as he:
                             print(f"horse history warning ({hid}): {he}")
                             if not first_fail:
@@ -1538,6 +1695,14 @@ def update_race():
                     elif hist is not None and not first_fail:
                         first_fail = f"{hid}: fetched but 0 result rows parsed (table structure?)"
                         first_fail_info = {"num": num, "horse_id": hid, "reason": first_fail}
+                        # 構造特定の材料（URL・ステータス・ページサイズ・
+                        # table数とclass一覧・候補ヘッダ等）を first_fail に
+                        # 添付し、診断ファイルだけでも一次切り分けできるようにする
+                        page_meta = history_meta_cache.get(hid)
+                        if page_meta:
+                            first_fail_info["page"] = page_meta
+                        if sample_state["saved"]:
+                            first_fail_info["sample_file"] = HORSE_SAMPLE_FILE.replace(os.sep, "/")
                 # 内訳: ids（馬ID抽出）→ fetch_ok（HTTP成功）→ parse_rows（表パース）→
                 # usable（算出材料2走以上）→ ability（算出成功）。どこで落ちたか一目で分かる
                 print(f"  ability pipeline ({rid}): horse_ids={len(horse_ids)}, fetch_ok={st_fetch_ok}, parse_rows={st_parse_rows}, usable={st_usable}, ability={len(ability_map)}")
