@@ -1946,8 +1946,8 @@
     }
   },
   "status": "confirmed",
-  "last_updated": "2026-12-06 12:50:51 JST",
+  "last_updated": "2026-12-06 14:58:12 JST",
   "week_range": "12/5〜12/6",
-  "fetched_label": "12/5〜12/6の重賞（12/06 12:50取得）",
+  "fetched_label": "12/5〜12/6の重賞（12/06 14:58取得）",
   "update_cycle": "毎週自動同期 v8 (過去走実績ベース能力値＋適性内訳・テン・ローテーション + netkeibaオッズAPI + 調教実データ + JRA馬場実測 + 先行レースバイアス判定)"
 }
