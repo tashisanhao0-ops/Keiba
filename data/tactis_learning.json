@@ -303,14 +303,14 @@
     {
      "name": "ウィルソンテソーロ",
      "num": 12,
-     "odds": 8.5,
+     "odds": 8.9,
      "popularity": 4,
      "rank": 2
     },
     {
      "name": "パイロマンサー",
      "num": 4,
-     "odds": 27.5,
+     "odds": 23.8,
      "popularity": 7,
      "rank": 3
     },
@@ -318,12 +318,13 @@
      "name": "ラムジェット",
      "num": 7,
      "popularity": 10,
-     "rank": 4
+     "rank": 4,
+     "odds": 42.0
     },
     {
      "name": "ロードクロンヌ",
      "num": 10,
-     "odds": 12.6,
+     "odds": 11.1,
      "popularity": 5,
      "rank": 5
     }
@@ -350,7 +351,7 @@
     {
      "name": "ペリエール",
      "num": 8,
-     "odds": 18.2,
+     "odds": 25.7,
      "popularity": 8,
      "rank": 2,
      "winRate": 8.4
@@ -358,7 +359,7 @@
     {
      "name": "パイロマンサー",
      "num": 4,
-     "odds": 27.5,
+     "odds": 23.8,
      "popularity": 7,
      "rank": 3,
      "winRate": 8.1
@@ -366,7 +367,7 @@
     {
      "name": "ムルソー",
      "num": 16,
-     "odds": 31.3,
+     "odds": 17.7,
      "popularity": 6,
      "rank": 4,
      "winRate": 7.9
@@ -374,7 +375,7 @@
     {
      "name": "ダブルハートボンド",
      "num": 13,
-     "odds": 6.2,
+     "odds": 6.1,
      "popularity": 2,
      "rank": 5,
      "winRate": 7.8
