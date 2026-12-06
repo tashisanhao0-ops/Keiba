@@ -26,19 +26,19 @@
         "reason": "sample_insufficient",
         "source": "netkeiba先行レース結果（同日・同場・同馬場の1〜3着集計）"
       },
-      "moisture": 7.1,
+      "moisture": 5.8,
       "moistureDetail": {
-        "goalFront": 6.4,
-        "corner4": 7.7,
+        "goalFront": 5.4,
+        "corner4": 6.2,
         "surface": "ダート",
-        "measured": "12月5日（土曜）5時30分",
+        "measured": "12月6日（日曜）5時30分",
         "source": "JRA公式馬場情報"
       },
       "straight": 412,
       "slope": "高低差 3.5m (直線412.5m・急坂2.0m)",
       "bias": "中京競馬場 ダート1800m（12/06）の最新同期データ。",
       "tacticalPoint": "残り600m〜直線入口",
-      "triggerHorse": "6番 カズタンジャー (田山)",
+      "triggerHorse": "1番 ヴァルツァーシャル (斎藤)",
       "triggerAction": "静的HTML実オッズ・脚質・血統データに基づき自動展開生成",
       "tacticalAdvantage": "コース形態と当日の馬場バイアスを活かせる好位・差し勢",
       "pedigreeInsight": "中京競馬場 ダート1800m 適性上位血統",
@@ -655,18 +655,18 @@
         "reason": "not_evaluated",
         "racesUsed": 0
       },
-      "cushionValue": 9.9,
+      "cushionValue": 10.1,
       "cushionDetail": {
-        "value": 9.9,
-        "measured": "12月5日（土曜）7時00分",
+        "value": 10.1,
+        "measured": "12月6日（日曜）7時00分",
         "source": "JRA公式馬場情報"
       },
-      "moisture": 10.2,
+      "moisture": 10.3,
       "moistureDetail": {
-        "goalFront": 9.6,
-        "corner4": 10.8,
+        "goalFront": 9.5,
+        "corner4": 11.1,
         "surface": "芝",
-        "measured": "12月5日（土曜）5時30分",
+        "measured": "12月6日（日曜）6時00分",
         "source": "JRA公式馬場情報"
       },
       "straight": 310,
@@ -1253,18 +1253,18 @@
         "reason": "not_evaluated",
         "racesUsed": 0
       },
-      "cushionValue": 9.5,
+      "cushionValue": 7.8,
       "cushionDetail": {
-        "value": 9.5,
-        "measured": "12月5日（土曜）7時30分",
+        "value": 7.8,
+        "measured": "12月6日（日曜）7時00分",
         "source": "JRA公式馬場情報"
       },
-      "moisture": 14.1,
+      "moisture": 12.3,
       "moistureDetail": {
-        "goalFront": 14.5,
-        "corner4": 13.7,
+        "goalFront": 13.3,
+        "corner4": 11.3,
         "surface": "芝",
-        "measured": "12月5日（土曜）5時30分",
+        "measured": "12月6日（日曜）5時30分",
         "source": "JRA公式馬場情報"
       },
       "straight": 473,
@@ -1946,8 +1946,8 @@
     }
   },
   "status": "confirmed",
-  "last_updated": "2026-12-06 01:13:25 JST",
+  "last_updated": "2026-12-06 12:50:51 JST",
   "week_range": "12/5〜12/6",
-  "fetched_label": "12/5〜12/6の重賞（12/06 01:13取得）",
+  "fetched_label": "12/5〜12/6の重賞（12/06 12:50取得）",
   "update_cycle": "毎週自動同期 v8 (過去走実績ベース能力値＋適性内訳・テン・ローテーション + netkeibaオッズAPI + 調教実データ + JRA馬場実測 + 先行レースバイアス判定)"
 }

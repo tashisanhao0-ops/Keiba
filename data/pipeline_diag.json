@@ -1,0 +1,118 @@
+{
+  "generated_at": "2026-12-06 12:50:51 JST",
+  "baba": {
+    "cushion_venues": [
+      "中京",
+      "中山",
+      "阪神"
+    ],
+    "moisture_venues": [
+      "中京",
+      "中山",
+      "阪神"
+    ]
+  },
+  "races": {
+    "202607040211": {
+      "race_id": "202607040211",
+      "title": "11R チャンピオン 15:40 ダ1800m 16頭",
+      "grade": "G1",
+      "race_date": "20261206",
+      "odds": {
+        "nk_odds": 16,
+        "kl_odds": 8,
+        "kl_data": 0
+      },
+      "ability": {
+        "horse_ids": 17,
+        "fetch_ok": 17,
+        "parse_rows": 0,
+        "usable": 0,
+        "ability": 0,
+        "first_fail": {
+          "num": 1,
+          "horse_id": "2019102437",
+          "reason": "2019102437: fetched but 0 result rows parsed (table structure?)"
+        }
+      },
+      "training": 16,
+      "horses": 16,
+      "baba": {
+        "cushionValue": false,
+        "moisture": true
+      },
+      "track_bias": {
+        "verdict": "flat",
+        "racesUsed": 0
+      }
+    },
+    "202606050111": {
+      "race_id": "202606050111",
+      "title": "11R ステイヤーズ 15:45 芝3600m 15頭",
+      "grade": "G2",
+      "race_date": "20261205",
+      "odds": {
+        "nk_odds": 15,
+        "kl_odds": 8,
+        "kl_data": 15
+      },
+      "ability": {
+        "horse_ids": 16,
+        "fetch_ok": 16,
+        "parse_rows": 0,
+        "usable": 0,
+        "ability": 0,
+        "first_fail": {
+          "num": 1,
+          "horse_id": "2020106909",
+          "reason": "2020106909: fetched but 0 result rows parsed (table structure?)"
+        }
+      },
+      "training": 15,
+      "horses": 15,
+      "baba": {
+        "cushionValue": true,
+        "moisture": true
+      },
+      "track_bias": {
+        "verdict": "flat",
+        "racesUsed": 0
+      }
+    },
+    "202609050111": {
+      "race_id": "202609050111",
+      "title": "11R 鳴尾記念 15:30 芝1800m 18頭",
+      "grade": "G3",
+      "race_date": "20261205",
+      "odds": {
+        "nk_odds": 18,
+        "kl_odds": 8,
+        "kl_data": 18
+      },
+      "ability": {
+        "horse_ids": 19,
+        "fetch_ok": 19,
+        "parse_rows": 0,
+        "usable": 0,
+        "ability": 0,
+        "first_fail": {
+          "num": 1,
+          "horse_id": "2020103941",
+          "reason": "2020103941: fetched but 0 result rows parsed (table structure?)"
+        }
+      },
+      "training": 18,
+      "horses": 18,
+      "baba": {
+        "cushionValue": true,
+        "moisture": true
+      },
+      "track_bias": {
+        "verdict": "flat",
+        "racesUsed": 0
+      }
+    }
+  },
+  "result": "ok",
+  "races_fetched": 3
+}
