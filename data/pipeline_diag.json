@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-12 01:22:03 JST",
+  "generated_at": "2026-12-12 02:18:15 JST",
   "baba": {
     "cushion_venues": [
       "中京",
@@ -25,14 +25,14 @@
       },
       "ability": {
         "horse_ids": 19,
-        "fetch_ok": 19,
-        "parse_rows": 19,
-        "usable": 18,
-        "ability": 18,
+        "fetch_ok": 0,
+        "parse_rows": 0,
+        "usable": 0,
+        "ability": 0,
         "first_fail": {
-          "num": 18,
-          "horse_id": "2024104563",
-          "reason": "2024104563: parsed 1 rows but usable=1 (<2)"
+          "num": 1,
+          "horse_id": "2024107165",
+          "reason": "2024107165: fetch/parse exception: 403 Client Error: Forbidden for url: https://db.netkeiba.com/horse/result/2024107165/"
         }
       },
       "training": 18,
@@ -58,11 +58,15 @@
       },
       "ability": {
         "horse_ids": 19,
-        "fetch_ok": 19,
-        "parse_rows": 19,
-        "usable": 19,
-        "ability": 19,
-        "first_fail": null
+        "fetch_ok": 0,
+        "parse_rows": 0,
+        "usable": 0,
+        "ability": 0,
+        "first_fail": {
+          "num": 1,
+          "horse_id": "2021105228",
+          "reason": "2021105228: fetch/parse exception: 403 Client Error: Forbidden for url: https://db.netkeiba.com/horse/result/2021105228/"
+        }
       },
       "training": 18,
       "horses": 18,
@@ -87,11 +91,15 @@
       },
       "ability": {
         "horse_ids": 17,
-        "fetch_ok": 17,
-        "parse_rows": 17,
-        "usable": 17,
-        "ability": 17,
-        "first_fail": null
+        "fetch_ok": 0,
+        "parse_rows": 0,
+        "usable": 0,
+        "ability": 0,
+        "first_fail": {
+          "num": 1,
+          "horse_id": "2019101975",
+          "reason": "2019101975: fetch/parse exception: 403 Client Error: Forbidden for url: https://db.netkeiba.com/horse/result/2019101975/"
+        }
       },
       "training": 0,
       "horses": 16,
