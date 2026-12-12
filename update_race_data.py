@@ -626,6 +626,13 @@ def extract_horse_ids(html):
     id_map = {}
     rows = soup.select("tr.HorseList")
     for idx, row in enumerate(rows):
+        # 馬名の無い HorseList 行（テンプレート等の余分な行）は出走馬ではない。
+        # 2026-12-12の診断で horse_ids が出走頭数+1（18頭で19件）になっており、
+        # 余分な行の馬IDまで拾って無駄な過去走取得をしていた。parse_shutuba_html
+        # 側の field_nums と同じ「馬名のある行だけ」を対象にそろえる。
+        name_el = row.select_one(".HorseName a, .HorseName")
+        if not (name_el and name_el.get_text(strip=True)):
+            continue
         umaban_el = row.select_one("td[class*='Umaban']")
         num_text = umaban_el.get_text(strip=True) if umaban_el else ""
         num = int(num_text) if num_text.isdigit() else (idx + 1)
@@ -1278,6 +1285,15 @@ def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", race_date="",
     # 経路を混ぜた最終形でもう一度検証する（下記「最終安全弁」）。
     field_nums = set()
     for r_idx, r_row in enumerate(rows):
+        # 馬名の無い HorseList 行は出走馬ではないので数えない（下の raw_horses
+        # 構築でも名前の無い行は除外される）。2026-12-12はこの余分な1行のせいで
+        # field_nums が出走頭数+1になり、全頭分そろっていた netkeiba オッズAPI
+        # の値が validate_odds_map の集合不一致で丸ごと破棄され、全レース
+        # オッズ未発表になっていた（診断: nk_odds=18件/18頭なのに oddsVal 全null、
+        # horse_ids=19件）。
+        r_name_el = r_row.select_one(".HorseName a, .HorseName")
+        if not (r_name_el and r_name_el.get_text(strip=True)):
+            continue
         r_el = r_row.select_one("td[class*='Umaban']")
         r_txt = r_el.get_text(strip=True) if r_el else ""
         field_nums.add(int(r_txt) if r_txt.isdigit() else r_idx + 1)
