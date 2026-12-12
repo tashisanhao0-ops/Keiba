@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-12 11:17:40 JST",
+  "generated_at": "2026-12-12 13:03:11 JST",
   "baba": {
     "cushion_venues": [
       "中京",
@@ -24,7 +24,7 @@
         "kl_data": 0
       },
       "ability": {
-        "horse_ids": 19,
+        "horse_ids": 18,
         "fetch_ok": 0,
         "parse_rows": 0,
         "usable": 0,
@@ -57,7 +57,7 @@
         "kl_data": 0
       },
       "ability": {
-        "horse_ids": 19,
+        "horse_ids": 18,
         "fetch_ok": 0,
         "parse_rows": 0,
         "usable": 0,
@@ -90,7 +90,7 @@
         "kl_data": 0
       },
       "ability": {
-        "horse_ids": 17,
+        "horse_ids": 16,
         "fetch_ok": 0,
         "parse_rows": 0,
         "usable": 0,
@@ -101,7 +101,7 @@
           "reason": "2019101975: fetch/parse exception: 403 Client Error: Forbidden for url: https://db.netkeiba.com/horse/result/2019101975/"
         }
       },
-      "training": 0,
+      "training": 16,
       "horses": 16,
       "baba": {
         "cushionValue": false,
