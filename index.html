@@ -4760,16 +4760,33 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
             const cushion = state.activeCushionValue || (race.cushionValue || 9.4);
             const tBias = state.activeTrackBias || (race.trackBias || "inside");
 
-            // ① クッション値演算: 
-            // 10.0以上(硬め・高速): スピード・瞬発力特化型が優位 (+0.15s), パワー型はスタミナ消耗
-            // 8.5以下(軟らかめ・タフ): パワー・重馬場適性馬が優位 (+0.20s), 切れ味型は末脚が鈍る (-0.18s)
+            // ① クッション値演算（コース相対・段階補正）:
+            // 実測分析（2020-2026・重賞464レース、詳細は ~/workspace/keiba/cushion_analysis.md）:
+            // クッション値の平常値は競馬場で大きく違う（札幌・函館は中央値7.4-7.5、京都10.0、
+            // 中京・中山9.7）。絶対値の閾値だと札幌・函館でほぼ毎回「軟らかい」判定になるため、
+            // 競馬場ごとの中央値からの偏差devで段階を決める。
+            // dev -1.5以下: かなり軟らかい（勝ちタイム+2.5%）/ -1.0以下: 軟らかい（+0.5〜+1.6%）
+            // -0.5〜+0.5: 平常（±0.1%）/ +0.5以上: 高速気味（-0.3〜-0.6%）。+1.0超はn=7で不明のため上乗せなし。
+            const CUSHION_TYPICAL = { '東京': 9.3, '中山': 9.7, '京都': 10.0, '阪神': 9.4, '中京': 9.7, '新潟': 9.4, '小倉': 9.1, '福島': 8.9, '札幌': 7.5, '函館': 7.4 };
+            const _cName = race && race.courseName ? race.courseName : '';
+            let _cTyp = 9.4;
+            for (const _k in CUSHION_TYPICAL) { if (_cName.includes(_k)) { _cTyp = CUSHION_TYPICAL[_k]; break; } }
+            const cushDev = cushion - _cTyp;
+            const isPowerType = h.stamina >= 92 || (h.pedigreeFit && h.pedigreeFit.includes('パワー'));
             let cushionBonus = 0.0;
-            if (cushion >= 10.0) {
+            if (cushDev <= -1.5) {
+              // かなり軟らかい: パワー・スタミナ型が優位、切れ味型は末脚が鈍る
+              cushionBonus += isPowerType ? 0.22 : -0.20;
+            } else if (cushDev <= -1.0) {
+              // 軟らかい
+              cushionBonus += isPowerType ? 0.16 : -0.14;
+            } else if (cushDev <= -0.5) {
+              // やや軟らかい
+              cushionBonus += isPowerType ? 0.08 : -0.07;
+            } else if (cushDev >= 0.5) {
+              // 高速気味: スピード・瞬発力特化型が優位、短直線の差しは届きにくい
               if (h.spurt >= 94) cushionBonus += 0.15;
               if (h.style === 'sashi' && !isLongStraight) cushionBonus -= 0.10;
-            } else if (cushion <= 8.5) {
-              if (h.stamina >= 92 || (h.pedigreeFit && h.pedigreeFit.includes('パワー'))) cushionBonus += 0.22;
-              else cushionBonus -= 0.16;
             }
 
             // ⑤ 雨天・含水率 ＆ 馬群コース取り（内集中 vs 外持ち出し）物理演算
