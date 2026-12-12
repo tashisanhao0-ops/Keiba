@@ -384,8 +384,95 @@
    "raceName": "チャンピオンズカップ",
    "sims": 5000,
    "trackCondition": "重"
+  },
+  {
+   "actual": [
+    {
+     "name": "ライヒスアドラー",
+     "num": 12,
+     "odds": 4.2,
+     "popularity": 2,
+     "rank": 1
+    },
+    {
+     "name": "キングズパレス",
+     "num": 10,
+     "popularity": 16,
+     "rank": 2
+    },
+    {
+     "name": "レディーヴァリュー",
+     "num": 1,
+     "popularity": 12,
+     "rank": 3
+    },
+    {
+     "name": "ミッキーゴールド",
+     "num": 2,
+     "popularity": 6,
+     "rank": 4
+    },
+    {
+     "name": "アラタマフェーヴル",
+     "num": 8,
+     "popularity": 9,
+     "rank": 5
+    }
+   ],
+   "course": "中京 芝2000m",
+   "date": "2026-12-12",
+   "grade": "G3",
+   "lesson": "能力値入りシミュの初陣で予測1位12ライヒスアドラー（勝率18.0%）が1着と軸は的中したが、2着16番人気・3着12番人気の人気薄が入り、予測上位の相手（5は6着、7は9着、6は7着、3は13着）は3着内に入らなかった。ハンデ戦では軸が当たってもヒモの人気薄で3連単が全滅しうるため、単勝・ワイド等の保険を残す買い目の分散が重要。",
+   "paddockPicks": [
+    17,
+    7,
+    12,
+    3,
+    6
+   ],
+   "predictions": [
+    {
+     "name": "ライヒスアドラー",
+     "num": 12,
+     "odds": 4.2,
+     "popularity": 2,
+     "rank": 1,
+     "winRate": 18.0
+    },
+    {
+     "name": "アスクセクシーモア",
+     "num": 5,
+     "popularity": 5,
+     "rank": 2,
+     "winRate": 16.8
+    },
+    {
+     "name": "サクラファレル",
+     "num": 7,
+     "popularity": 1,
+     "rank": 3,
+     "winRate": 10.8
+    },
+    {
+     "name": "ジーティーアダマン",
+     "num": 6,
+     "popularity": 4,
+     "rank": 4,
+     "winRate": 8.6
+    },
+    {
+     "name": "グランディア",
+     "num": 3,
+     "popularity": 7,
+     "rank": 5,
+     "winRate": 8.4
+    }
+   ],
+   "raceName": "中日新聞杯",
+   "sims": 5000,
+   "trackCondition": "良"
   }
  ],
- "updated": "2026-12-06",
+ "updated": "2026-12-12",
  "version": 1
 }
