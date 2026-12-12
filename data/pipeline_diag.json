@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-12 13:03:11 JST",
+  "generated_at": "2026-12-12 20:34:15 JST",
   "baba": {
     "cushion_venues": [
       "中京",
@@ -20,7 +20,7 @@
       "race_date": "20261213",
       "odds": {
         "nk_odds": 18,
-        "kl_odds": 0,
+        "kl_odds": 8,
         "kl_data": 0
       },
       "ability": {
@@ -29,11 +29,11 @@
         "parse_rows": 0,
         "usable": 0,
         "ability": 0,
-        "first_fail": {
-          "num": 1,
-          "horse_id": "2024107165",
-          "reason": "2024107165: fetch/parse exception: 403 Client Error: Forbidden for url: https://db.netkeiba.com/horse/result/2024107165/"
-        }
+        "carried_over": 17,
+        "fetch_aborted": false,
+        "fetch_skipped": true,
+        "fetch_decision": "取得時間帯外（金17時〜／土日月11時まで以外）のため過去走取得をスキップし前回値を保持",
+        "first_fail": null
       },
       "training": 18,
       "horses": 18,
@@ -53,8 +53,8 @@
       "race_date": "20261212",
       "odds": {
         "nk_odds": 18,
-        "kl_odds": 0,
-        "kl_data": 0
+        "kl_odds": 8,
+        "kl_data": 18
       },
       "ability": {
         "horse_ids": 18,
@@ -62,11 +62,11 @@
         "parse_rows": 0,
         "usable": 0,
         "ability": 0,
-        "first_fail": {
-          "num": 1,
-          "horse_id": "2021105228",
-          "reason": "2021105228: fetch/parse exception: 403 Client Error: Forbidden for url: https://db.netkeiba.com/horse/result/2021105228/"
-        }
+        "carried_over": 18,
+        "fetch_aborted": false,
+        "fetch_skipped": true,
+        "fetch_decision": "取得時間帯外（金17時〜／土日月11時まで以外）のため過去走取得をスキップし前回値を保持",
+        "first_fail": null
       },
       "training": 18,
       "horses": 18,
@@ -86,7 +86,7 @@
       "race_date": "20261213",
       "odds": {
         "nk_odds": 16,
-        "kl_odds": 0,
+        "kl_odds": 8,
         "kl_data": 0
       },
       "ability": {
@@ -95,11 +95,11 @@
         "parse_rows": 0,
         "usable": 0,
         "ability": 0,
-        "first_fail": {
-          "num": 1,
-          "horse_id": "2019101975",
-          "reason": "2019101975: fetch/parse exception: 403 Client Error: Forbidden for url: https://db.netkeiba.com/horse/result/2019101975/"
-        }
+        "carried_over": 16,
+        "fetch_aborted": false,
+        "fetch_skipped": true,
+        "fetch_decision": "取得時間帯外（金17時〜／土日月11時まで以外）のため過去走取得をスキップし前回値を保持",
+        "first_fail": null
       },
       "training": 16,
       "horses": 16,
