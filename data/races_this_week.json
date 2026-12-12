@@ -18,18 +18,18 @@
         "reason": "not_evaluated",
         "racesUsed": 0
       },
-      "cushionValue": 9.0,
+      "cushionValue": 9.2,
       "cushionDetail": {
-        "value": 9.0,
-        "measured": "12月11日（金曜）10時00分",
+        "value": 9.2,
+        "measured": "12月12日（土曜）7時30分",
         "source": "JRA公式馬場情報"
       },
-      "moisture": 16.1,
+      "moisture": 13.9,
       "moistureDetail": {
-        "goalFront": 15.6,
-        "corner4": 16.7,
+        "goalFront": 14.2,
+        "corner4": 13.6,
         "surface": "芝",
-        "measured": "12月11日（金曜）10時00分",
+        "measured": "12月12日（土曜）5時30分",
         "source": "JRA公式馬場情報"
       },
       "straight": 473,
@@ -735,18 +735,18 @@
         "reason": "sample_insufficient",
         "source": "netkeiba先行レース結果（同日・同場・同馬場の1〜3着集計）"
       },
-      "cushionValue": 8.9,
+      "cushionValue": 9.2,
       "cushionDetail": {
-        "value": 8.9,
-        "measured": "12月11日（金曜）9時30分",
+        "value": 9.2,
+        "measured": "12月12日（土曜）7時00分",
         "source": "JRA公式馬場情報"
       },
-      "moisture": 15.9,
+      "moisture": 14.2,
       "moistureDetail": {
-        "goalFront": 15.1,
-        "corner4": 16.6,
+        "goalFront": 13.6,
+        "corner4": 14.8,
         "surface": "芝",
-        "measured": "12月11日（金曜）9時30分",
+        "measured": "12月12日（土曜）5時30分",
         "source": "JRA公式馬場情報"
       },
       "straight": 412,
@@ -1444,12 +1444,12 @@
         "reason": "not_evaluated",
         "racesUsed": 0
       },
-      "moisture": 12.9,
+      "moisture": 11.0,
       "moistureDetail": {
-        "goalFront": 11.9,
-        "corner4": 13.9,
+        "goalFront": 10.1,
+        "corner4": 11.9,
         "surface": "ダート",
-        "measured": "12月11日（金曜）10時30分",
+        "measured": "12月12日（土曜）4時30分",
         "source": "JRA公式馬場情報"
       },
       "straight": 310,
@@ -2057,8 +2057,8 @@
     }
   },
   "status": "confirmed",
-  "last_updated": "2026-12-12 02:18:15 JST",
+  "last_updated": "2026-12-12 11:17:40 JST",
   "week_range": "12/12〜12/13",
-  "fetched_label": "12/12〜12/13の重賞（12/12 02:18取得）",
+  "fetched_label": "12/12〜12/13の重賞（12/12 11:17取得）",
   "update_cycle": "毎週自動同期 v8 (過去走実績ベース能力値＋適性内訳・テン・ローテーション + netkeibaオッズAPI + 調教実データ + JRA馬場実測 + 先行レースバイアス判定)"
 }
