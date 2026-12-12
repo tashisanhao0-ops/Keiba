@@ -72,6 +72,16 @@ v5での変更（2026-11-30 もち修正）:
   horse/result/<馬ID>/ に変更する。パーサ本体は無変更（戦績ページの
   テーブル構造は検証時の想定どおり）。サンプル採取の仕組みは今後の
   構造変化の検知用にそのまま残す
+- 能力値の前回値保持＋連続403打ち切り（2026-12-12）: db.netkeiba がActions
+  からの過去走取得に403を返し、全52頭の能力値が中立90・脚質全員差しに
+  上書きされた（算出済みだった中日新聞杯の値も消えた）。対策として、
+  取得・算出に失敗した馬は既存 races_this_week.json の前回値（同一レース・
+  同名馬で、abilityDetail がある＝実績から算出済みのものだけ）を引き継ぎ、
+  引き継いだ印を abilityDetail.carriedOver と診断カウンタ carried_over に
+  残す。前回値が無い馬だけ従来通り中立90。人気由来の値では埋めない。
+  あわせて403が5頭連続したら残りの過去走取得を打ち切って前回値保持に
+  回し（相手先への負荷と無駄なリクエストを止める）、打ち切りを診断
+  ファイル（ability.fetch_aborted / ability_fetch_aborted）に記録する
 - 取得が全滅した場合は既存ファイルに触れず終了コード1で終わる（古いデータを新しく見せない）
 - fetched_label / week_range を出力し、アプリの鮮度バッジを機能させる
 - latest_race.json（アプリ未使用）の書き出しを廃止
@@ -649,6 +659,107 @@ def extract_horse_ids(html):
     if rows and len(id_map) < len(rows):
         print(f"  extract_horse_ids: {len(rows)}行中 {len(id_map)}頭分のみ馬ID抽出（残りは能力値フォールバック）")
     return id_map
+
+
+def extract_horse_names(html):
+    """出馬表HTMLから {馬番: 馬名} を抽出する（extract_horse_ids と同じ行判定）。
+
+    能力値の前回値保持で、馬番→馬名の対応付けに使う。馬名の無い行は
+    出走馬ではないので対象外（2026-12-12の頭数+1問題と同じ理由）。"""
+    soup = BeautifulSoup(html, "html.parser")
+    name_map = {}
+    for idx, row in enumerate(soup.select("tr.HorseList")):
+        name_el = row.select_one(".HorseName a, .HorseName")
+        name = name_el.get_text(strip=True) if name_el else ""
+        if not name:
+            continue
+        umaban_el = row.select_one("td[class*='Umaban']")
+        num_text = umaban_el.get_text(strip=True) if umaban_el else ""
+        num = int(num_text) if num_text.isdigit() else (idx + 1)
+        name_map[num] = name
+    return name_map
+
+
+# 能力値取得で403がこの頭数連続したら、残りの過去走取得を打ち切る。
+# db.netkeiba のブロックはIP単位で続くため、叩き続けても取れず相手先への
+# 負荷だけが増える。打ち切った馬は前回値保持に回す。
+ABILITY_403_ABORT_THRESHOLD = 5
+
+
+def is_http_403(exc):
+    """例外がHTTP 403かどうか（requests.HTTPError の response を優先して見る）"""
+    resp = getattr(exc, "response", None)
+    if resp is not None and getattr(resp, "status_code", None) is not None:
+        return resp.status_code == 403
+    return "403" in str(exc)
+
+
+def load_previous_ability_index(path=None):
+    """既存 races_this_week.json から前回能力値の索引を作る。
+
+    返り値は {レースID（"race_<race_id>"）: {馬名: 前回の馬dict}}。
+    abilityDetail がある馬（＝過去走実績から算出できた馬）だけを対象にする。
+    中立90のままだった馬を引き継いでも意味が無く、引き継ぎ印だけが付いて
+    実績由来と誤読されるため。ファイルが無い・壊れている場合は空dict
+    （前回値保持なしで従来通り進む）。"""
+    path = path or OUTPUT_FILE
+    index = {}
+    try:
+        with open(path, encoding="utf-8") as f:
+            prev = json.load(f)
+    except Exception as e:
+        print(f"  previous ability index: 前回データを読めないため保持なしで進む ({e})")
+        return index
+    races = prev.get("races") or {}
+    if isinstance(races, dict):
+        race_list = list(races.values())
+    else:
+        race_list = races
+    for race in race_list:
+        if not isinstance(race, dict):
+            continue
+        race_id = race.get("id")
+        if not race_id:
+            continue
+        horses = {}
+        for h in race.get("horses") or []:
+            if isinstance(h, dict) and h.get("name") and h.get("abilityDetail"):
+                horses[h["name"]] = h
+        if horses:
+            index[race_id] = horses
+    return index
+
+
+def previous_ability_entry(prev_horse):
+    """前回の馬dict（出力形式）を ability_map 用の算出結果形式に戻す。
+
+    前回「算出できた」と記録された項目（abilityDetail.computed）だけを
+    引き継ぐ。算出できず中立90だった項目は入れず、今回も中立90に任せる。
+    人気由来の値は一切使わない（前回値自体が実績由来のものだけが対象）。
+    引き継ぐ項目が何も無ければ None。"""
+    detail = prev_horse.get("abilityDetail") or {}
+    computed = set(detail.get("computed") or [])
+    if not computed:
+        return None
+    entry = {"carried_over": True, "races_used": detail.get("racesUsed")}
+    for key in ("speed", "stamina", "spurt"):
+        if key in computed and prev_horse.get(key) is not None:
+            entry[key] = prev_horse[key]
+    for key in ("earlySpeed", "surfaceFit", "distFit", "heavyFit",
+                "intervalDays", "runsSinceBreak"):
+        if prev_horse.get(key) is not None:
+            entry[key] = prev_horse[key]
+    if prev_horse.get("style"):
+        entry["style"] = prev_horse["style"]
+    if prev_horse.get("formEval") and prev_horse["formEval"] != "未取得":
+        entry["formEval"] = prev_horse["formEval"]
+    m = re.match(r"^([\d.]+)s$", str(prev_horse.get("last3F_record") or ""))
+    if m:
+        entry["latest_last3f"] = float(m.group(1))
+    # speed/stamina/spurt のどれも引き継げない場合は能力値として使えない
+    if not any(k in entry for k in ("speed", "stamina", "spurt")):
+        return None
+    return entry
 
 
 def _parse_history_date(text):
@@ -1476,8 +1587,11 @@ def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", race_date="",
             "heavyFit": ab.get("heavyFit"),
             "intervalDays": ab.get("intervalDays"),
             "runsSinceBreak": ab.get("runsSinceBreak"),
+            # carriedOver は「今回取得できず前回値を引き継いだ」印（2026-12-12）。
+            # 今回算出した馬には付けないので、鮮度を後から判別できる
             "abilityDetail": ({"racesUsed": ab.get("races_used"),
-                               "computed": [k for k in ("speed", "stamina", "spurt", "earlySpeed", "surfaceFit", "distFit", "heavyFit") if ab.get(k) is not None]}
+                               "computed": [k for k in ("speed", "stamina", "spurt", "earlySpeed", "surfaceFit", "distFit", "heavyFit") if ab.get(k) is not None],
+                               **({"carriedOver": True} if ab.get("carried_over") else {})}
                               if ab else None),
             "gate": 91 if is_top_jockey else 86,
             "sire": h["sire"],
@@ -1612,6 +1726,15 @@ def update_race():
         "races": {},
     }
 
+    # 能力値の前回値保持: 上書き前の既存データから、算出済み能力値の索引を
+    # 先に読んでおく（今回取得・算出に失敗した馬はここから引き継ぐ）
+    prev_ability_index = load_previous_ability_index()
+    if prev_ability_index:
+        print(f"  previous ability index: {sum(len(v) for v in prev_ability_index.values())}頭分の前回値を保持候補として読み込み")
+    # 連続403の打ち切り状態はレースをまたいで共有する（ブロックはIP単位で
+    # 続くため、レースが変わっても叩き直さない）
+    history_fetch_state = {"consecutive_403": 0, "aborted": False}
+
     fetched_races = {}
     history_cache = {}  # 馬ID→過去走リスト（同一馬の重複取得を避ける）
     history_meta_cache = {}  # 馬ID→競走馬ページの構造メタ（パース0行の切り分け用）
@@ -1664,6 +1787,8 @@ def update_race():
             st_fetch_ok = 0      # 過去走ページのHTTP取得に成功
             st_parse_rows = 0    # 競走成績表から1走以上パースできた
             st_usable = 0        # 算出に使える過去走が2走以上あった
+            st_computed = 0      # 今回算出できた（前回値の引き継ぎを含まない）
+            st_carried = 0       # 前回値を引き継いだ
             first_fail = ""
             first_fail_info = None
             try:
@@ -1672,34 +1797,55 @@ def update_race():
                 target_surface = "芝" if target_track == "芝" else ("ダ" if target_track else None)
                 for num, hid in horse_ids.items():
                     if hid not in history_cache:
-                        try:
-                            hist_list, raw_html, page_meta = fetch_horse_history_raw(hid)
-                            history_cache[hid] = hist_list
-                            history_meta_cache[hid] = page_meta
-                            if not hist_list and not sample_state["saved"]:
-                                # 取得成功なのにパース0行＝本番で返るページの
-                                # テーブル構造が想定と違う可能性が濃厚。最初の
-                                # 1頭だけ実ページのサンプルを data/ に残し、
-                                # 次回以降の構造特定に使う。採取は診断用途の
-                                # ため、失敗しても取得成功の記録や本処理には
-                                # 一切影響させない（独立した try で隔離する）
-                                try:
-                                    if write_horse_sample(build_horse_sample(raw_html, page_meta)):
-                                        sample_state["saved"] = True
-                                        diag["horse_sample"] = {
-                                            "file": HORSE_SAMPLE_FILE.replace(os.sep, "/"),
-                                            "horse_id": hid,
-                                            "page": page_meta,
-                                        }
-                                except Exception as se:
-                                    print(f"horse sample capture warning ({hid}): {se}")
-                        except Exception as he:
-                            print(f"horse history warning ({hid}): {he}")
-                            if not first_fail:
-                                first_fail = f"{hid}: fetch/parse exception: {he}"
-                                first_fail_info = {"num": num, "horse_id": hid, "reason": first_fail}
+                        if history_fetch_state["aborted"]:
+                            # 連続403で打ち切り済み: 取得せず前回値保持に回す
                             history_cache[hid] = None
-                        time.sleep(HISTORY_SLEEP_SEC)
+                        else:
+                            try:
+                                hist_list, raw_html, page_meta = fetch_horse_history_raw(hid)
+                                history_fetch_state["consecutive_403"] = 0
+                                history_cache[hid] = hist_list
+                                history_meta_cache[hid] = page_meta
+                                if not hist_list and not sample_state["saved"]:
+                                    # 取得成功なのにパース0行＝本番で返るページの
+                                    # テーブル構造が想定と違う可能性が濃厚。最初の
+                                    # 1頭だけ実ページのサンプルを data/ に残し、
+                                    # 次回以降の構造特定に使う。採取は診断用途の
+                                    # ため、失敗しても取得成功の記録や本処理には
+                                    # 一切影響させない（独立した try で隔離する）
+                                    try:
+                                        if write_horse_sample(build_horse_sample(raw_html, page_meta)):
+                                            sample_state["saved"] = True
+                                            diag["horse_sample"] = {
+                                                "file": HORSE_SAMPLE_FILE.replace(os.sep, "/"),
+                                                "horse_id": hid,
+                                                "page": page_meta,
+                                            }
+                                    except Exception as se:
+                                        print(f"horse sample capture warning ({hid}): {se}")
+                            except Exception as he:
+                                print(f"horse history warning ({hid}): {he}")
+                                if is_http_403(he):
+                                    history_fetch_state["consecutive_403"] += 1
+                                    if (history_fetch_state["consecutive_403"] >= ABILITY_403_ABORT_THRESHOLD
+                                            and not history_fetch_state["aborted"]):
+                                        # ブロック中は叩き続けても取れない。残りの
+                                        # 取得を打ち切り、前回値保持に回す
+                                        history_fetch_state["aborted"] = True
+                                        diag["ability_fetch_aborted"] = {
+                                            "threshold": ABILITY_403_ABORT_THRESHOLD,
+                                            "race_id": rid,
+                                            "aborted_at_horse_id": hid,
+                                            "reason": f"403が{ABILITY_403_ABORT_THRESHOLD}頭連続したため過去走取得を打ち切り、前回値保持に回した",
+                                        }
+                                        print(f"  ability fetch aborted: 403が{ABILITY_403_ABORT_THRESHOLD}頭連続（{hid}）のため残りの過去走取得を打ち切り")
+                                else:
+                                    history_fetch_state["consecutive_403"] = 0
+                                if not first_fail:
+                                    first_fail = f"{hid}: fetch/parse exception: {he}"
+                                    first_fail_info = {"num": num, "horse_id": hid, "reason": first_fail}
+                                history_cache[hid] = None
+                            time.sleep(HISTORY_SLEEP_SEC)
                     hist = history_cache.get(hid)
                     if hist is not None:
                         st_fetch_ok += 1
@@ -1730,14 +1876,35 @@ def update_race():
                             first_fail_info["page"] = page_meta
                         if sample_state["saved"]:
                             first_fail_info["sample_file"] = HORSE_SAMPLE_FILE.replace(os.sep, "/")
+                st_computed = len(ability_map)
+                # 前回値保持: 今回算出できなかった馬は、同一レース・同名馬の
+                # 前回値（実績から算出済みのものだけ）を引き継ぐ。403等で
+                # 全滅しても算出済みの能力値が中立90に上書きされないように
+                # するためのもので、人気由来の値では埋めない
+                prev_race = prev_ability_index.get(f"race_{rid}") or {}
+                if prev_race:
+                    for num, name in extract_horse_names(html).items():
+                        if num in ability_map:
+                            continue
+                        prev_horse = prev_race.get(name)
+                        if not prev_horse:
+                            continue
+                        entry = previous_ability_entry(prev_horse)
+                        if entry:
+                            ability_map[num] = entry
+                            st_carried += 1
+                    if st_carried:
+                        print(f"  ability carry-over ({rid}): 前回値を{st_carried}頭分引き継ぎ")
                 # 内訳: ids（馬ID抽出）→ fetch_ok（HTTP成功）→ parse_rows（表パース）→
-                # usable（算出材料2走以上）→ ability（算出成功）。どこで落ちたか一目で分かる
-                print(f"  ability pipeline ({rid}): horse_ids={len(horse_ids)}, fetch_ok={st_fetch_ok}, parse_rows={st_parse_rows}, usable={st_usable}, ability={len(ability_map)}")
+                # usable（算出材料2走以上）→ ability（今回算出成功）＋carried_over
+                # （前回値引き継ぎ）。どこで落ちたか一目で分かる
+                print(f"  ability pipeline ({rid}): horse_ids={len(horse_ids)}, fetch_ok={st_fetch_ok}, parse_rows={st_parse_rows}, usable={st_usable}, ability={st_computed}, carried_over={st_carried}, fetch_aborted={history_fetch_state['aborted']}")
                 if first_fail:
                     print(f"  ability pipeline first_fail ({rid}): {first_fail}")
             except Exception as ae:
                 print(f"ability calc warning ({rid}): {ae}")
                 race_diag["ability_error"] = str(ae)
+                st_computed = len(ability_map) - st_carried
             # 段階別カウンタと first_fail は診断ファイルにも残す（Actionsログが
             # 読めなくても公開ファイルで空振り箇所を特定できるように）
             race_diag["ability"] = {
@@ -1745,7 +1912,9 @@ def update_race():
                 "fetch_ok": st_fetch_ok,
                 "parse_rows": st_parse_rows,
                 "usable": st_usable,
-                "ability": len(ability_map),
+                "ability": st_computed,
+                "carried_over": st_carried,
+                "fetch_aborted": history_fetch_state["aborted"],
                 "first_fail": first_fail_info,
             }
 
