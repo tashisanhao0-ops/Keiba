@@ -1,16 +1,8 @@
 {
-  "generated_at": "2026-12-12 20:34:15 JST",
+  "generated_at": "2026-12-12 23:13:07 JST",
   "baba": {
-    "cushion_venues": [
-      "中京",
-      "中山",
-      "阪神"
-    ],
-    "moisture_venues": [
-      "中京",
-      "中山",
-      "阪神"
-    ]
+    "cushion_venues": [],
+    "moisture_venues": []
   },
   "races": {
     "202609050411": {
@@ -20,7 +12,7 @@
       "race_date": "20261213",
       "odds": {
         "nk_odds": 18,
-        "kl_odds": 8,
+        "kl_odds": 0,
         "kl_data": 0
       },
       "ability": {
@@ -38,8 +30,8 @@
       "training": 18,
       "horses": 18,
       "baba": {
-        "cushionValue": true,
-        "moisture": true
+        "cushionValue": false,
+        "moisture": false
       },
       "track_bias": {
         "verdict": "flat",
@@ -53,8 +45,8 @@
       "race_date": "20261212",
       "odds": {
         "nk_odds": 18,
-        "kl_odds": 8,
-        "kl_data": 18
+        "kl_odds": 0,
+        "kl_data": 0
       },
       "ability": {
         "horse_ids": 18,
@@ -71,8 +63,8 @@
       "training": 18,
       "horses": 18,
       "baba": {
-        "cushionValue": true,
-        "moisture": true
+        "cushionValue": false,
+        "moisture": false
       },
       "track_bias": {
         "verdict": "flat",
@@ -86,7 +78,7 @@
       "race_date": "20261213",
       "odds": {
         "nk_odds": 16,
-        "kl_odds": 8,
+        "kl_odds": 0,
         "kl_data": 0
       },
       "ability": {
@@ -105,7 +97,7 @@
       "horses": 16,
       "baba": {
         "cushionValue": false,
-        "moisture": true
+        "moisture": false
       },
       "track_bias": {
         "verdict": "flat",
