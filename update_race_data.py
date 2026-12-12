@@ -82,6 +82,14 @@ v5での変更（2026-11-30 もち修正）:
   あわせて403が5頭連続したら残りの過去走取得を打ち切って前回値保持に
   回し（相手先への負荷と無駄なリクエストを止める）、打ち切りを診断
   ファイル（ability.fetch_aborted / ability_fetch_aborted）に記録する
+- 能力値取得の頻度制限（2026-12-12）: 週末毎時の実行のたびに全頭分の戦績
+  ページを取りに行っていたのが403ブロックの一因とみて、過去走取得を
+  金曜17時〜・土日月の11時まで（JST）の時間帯だけに限定する。時間帯外は
+  取得せず前回値保持で既存値を引き継ぎ、スキップ理由を診断ファイル
+  （ability.fetch_skipped / ability.fetch_decision）に記録する。ただし対象
+  レースに算出済み能力値が1頭も無い場合は、初回取得の機会を逃さないため
+  時間帯外でも取得を試みる（連続403打ち切りは有効）。取得間隔も1.2秒から
+  2秒に広げる
 - 取得が全滅した場合は既存ファイルに触れず終了コード1で終わる（古いデータを新しく見せない）
 - fetched_label / week_range を出力し、アプリの鮮度バッジを機能させる
 - latest_race.json（アプリ未使用）の書き出しを廃止
@@ -386,7 +394,7 @@ def fetch_netkeiba_odds(race_id):
 # 取得は1頭1リクエスト＋間隔確保を厳守し、失敗した馬は従来処理にフォールバックする。
 # ============================================================
 
-HISTORY_SLEEP_SEC = 1.2  # netkeibaへの過剰アクセス（403ブロック）を避けるための取得間隔
+HISTORY_SLEEP_SEC = 2.0  # netkeibaへの過剰アクセス（403ブロック）を避けるための取得間隔
 
 # 距離別基準タイム（良馬場・秒）。JRA平地の距離別の標準的な勝ち時計水準をアンカーとし、
 # アンカー間は線形補間する。相対評価のための近似基準であり、個別コースのレコードではない
@@ -684,6 +692,36 @@ def extract_horse_names(html):
 # db.netkeiba のブロックはIP単位で続くため、叩き続けても取れず相手先への
 # 負荷だけが増える。打ち切った馬は前回値保持に回す。
 ABILITY_403_ABORT_THRESHOLD = 5
+
+
+def ability_fetch_in_window(now_jst):
+    """能力値（過去走）の取得を許可する時間帯（JST）かどうか。
+
+    週末毎時の実行のたびに全頭分を取りに行くのが db.netkeiba の403
+    ブロックの一因とみて、取得は枠順確定後〜開催日朝の時間帯だけに
+    限定する: 金曜17:00〜23:59、土曜・日曜・月曜00:00〜10:59
+    （月曜朝は翌週分の初回取得用）。now_jst は注入可能（テスト用）。
+    """
+    wd = now_jst.weekday()  # 月=0 ... 金=4, 土=5, 日=6
+    if wd == 4:
+        return now_jst.hour >= 17
+    if wd in (5, 6, 0):
+        return now_jst.hour < 11
+    return False
+
+
+def decide_ability_fetch(now_jst, has_prev_computed):
+    """このレースで過去走取得を行うか決め、(可否, 理由) を返す。
+
+    時間帯内なら取得する。時間帯外でも、対象レースに算出済み能力値
+    （abilityDetailがある馬）が1頭も無い場合は初回取得の機会を逃さ
+    ないため取得を試みる。それ以外は取得せず前回値保持に回す。
+    """
+    if ability_fetch_in_window(now_jst):
+        return True, "取得時間帯内（金17時〜／土日月11時まで）"
+    if not has_prev_computed:
+        return True, "時間帯外だが算出済み能力値が無いため初回取得を試みる"
+    return False, "取得時間帯外（金17時〜／土日月11時まで以外）のため過去走取得をスキップし前回値を保持"
 
 
 def is_http_403(exc):
@@ -1682,8 +1720,10 @@ def grade_sort_key(item):
     return (g_rank, date_str, rid)
 
 
-def update_race():
-    now_jst = datetime.datetime.now(JST)
+def update_race(now_jst=None):
+    # now_jst はテスト注入用（能力値取得の時間帯判定などに使う）
+    if now_jst is None:
+        now_jst = datetime.datetime.now(JST)
     now_str = now_jst.strftime("%Y-%m-%d %H:%M:%S JST")
     print(f"[{now_str}] --- JRA重賞データ自動取得バッチ開始 (v5: スキーマ整合・捏造廃止) ---")
     os.makedirs(DATA_DIR, exist_ok=True)
@@ -1791,11 +1831,20 @@ def update_race():
             st_carried = 0       # 前回値を引き継いだ
             first_fail = ""
             first_fail_info = None
+            # 能力値取得の頻度制限: 時間帯外は過去走取得をせず前回値保持に
+            # 回す（db.netkeiba 403対策）。算出済みが1頭も無いレースは例外
+            prev_race = prev_ability_index.get(f"race_{rid}") or {}
+            fetch_allowed, fetch_decision = decide_ability_fetch(now_jst, bool(prev_race))
+            if not fetch_allowed:
+                print(f"  ability fetch skipped ({rid}): {fetch_decision}")
             try:
                 horse_ids = extract_horse_ids(html)
                 target_distance, target_track = parse_race_meta(html)
                 target_surface = "芝" if target_track == "芝" else ("ダ" if target_track else None)
                 for num, hid in horse_ids.items():
+                    if not fetch_allowed:
+                        # 時間帯外スキップ: 取得も算出もせず、下の前回値保持へ
+                        break
                     if hid not in history_cache:
                         if history_fetch_state["aborted"]:
                             # 連続403で打ち切り済み: 取得せず前回値保持に回す
@@ -1881,7 +1930,6 @@ def update_race():
                 # 前回値（実績から算出済みのものだけ）を引き継ぐ。403等で
                 # 全滅しても算出済みの能力値が中立90に上書きされないように
                 # するためのもので、人気由来の値では埋めない
-                prev_race = prev_ability_index.get(f"race_{rid}") or {}
                 if prev_race:
                     for num, name in extract_horse_names(html).items():
                         if num in ability_map:
@@ -1915,6 +1963,8 @@ def update_race():
                 "ability": st_computed,
                 "carried_over": st_carried,
                 "fetch_aborted": history_fetch_state["aborted"],
+                "fetch_skipped": not fetch_allowed,
+                "fetch_decision": fetch_decision,
                 "first_fail": first_fail_info,
             }
 
