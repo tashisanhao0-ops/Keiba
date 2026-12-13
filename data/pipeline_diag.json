@@ -1,8 +1,16 @@
 {
-  "generated_at": "2026-12-12 23:13:07 JST",
+  "generated_at": "2026-12-13 14:53:17 JST",
   "baba": {
-    "cushion_venues": [],
-    "moisture_venues": []
+    "cushion_venues": [
+      "中京",
+      "中山",
+      "阪神"
+    ],
+    "moisture_venues": [
+      "中京",
+      "中山",
+      "阪神"
+    ]
   },
   "races": {
     "202609050411": {
@@ -30,8 +38,8 @@
       "training": 18,
       "horses": 18,
       "baba": {
-        "cushionValue": false,
-        "moisture": false
+        "cushionValue": true,
+        "moisture": true
       },
       "track_bias": {
         "verdict": "flat",
@@ -63,8 +71,8 @@
       "training": 18,
       "horses": 18,
       "baba": {
-        "cushionValue": false,
-        "moisture": false
+        "cushionValue": true,
+        "moisture": true
       },
       "track_bias": {
         "verdict": "flat",
@@ -97,7 +105,7 @@
       "horses": 16,
       "baba": {
         "cushionValue": false,
-        "moisture": false
+        "moisture": true
       },
       "track_bias": {
         "verdict": "flat",
