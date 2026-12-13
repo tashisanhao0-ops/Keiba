@@ -43,7 +43,10 @@ v5での変更（2026-11-30 もち修正）:
 - 馬場実測＋トラックバイアス判定（2026-12-05）: JRA公式「馬場情報」のデータファイル
   （_data_cushion.html / _data_moist.html、公式ページ自身が表示に使う実測）から
   クッション値（芝のみ公表）と含水率（芝/ダート別・ゴール前/4角の平均）を取得し、
-  cushionValue / moisture に実測を入れる。取れない場合はフィールド自体を入れない。
+  cushionValue / moisture に実測を入れる。取れない場合は前回ファイルの実測値を
+  引き継ぐ（carriedOver 印付き。2026-12-12 23:13のJRA取得全滅で馬場フィールドが
+  消え、アプリが既定値 9.0%／9.4 で走った事故の対策）。前回値も無ければ
+  フィールド自体を入れない。
   トラックバイアスは、同日・同場・同馬場の先行レース結果（netkeiba結果ページ）の
   1〜3着馬の枠分布と通過順位を集計して inside/outside/flat を判定し、根拠を
   trackBiasDetail に残す。先行レース3鞍未満・傾向が割れた場合は flat のまま
@@ -800,6 +803,70 @@ def previous_ability_entry(prev_horse):
     return entry
 
 
+def load_previous_baba_index(path=None):
+    """既存 races_this_week.json から前回馬場実測値の索引を作る。
+
+    返り値は {レースID（"race_<race_id>"）: {"moisture": float, "moistureDetail": dict,
+    "cushionValue": float, "cushionDetail": dict}}。JRA公式馬場情報の実測
+    （moistureDetail / cushionDetail の source が「JRA公式馬場情報」）だけを
+    対象にする。2026-12-12 23:13の実行でJRA取得が全滅し、馬場フィールドが
+    丸ごと消えてアプリが既定値 9.0%／9.4 で走った事故への対策。
+    ファイルが無い・壊れている場合は空dict（保持なしで従来通り進む）。"""
+    path = path or OUTPUT_FILE
+    index = {}
+    try:
+        with open(path, encoding="utf-8") as f:
+            prev = json.load(f)
+    except Exception as e:
+        print(f"  previous baba index: 前回データを読めないため保持なしで進む ({e})")
+        return index
+    races = prev.get("races") or {}
+    race_list = list(races.values()) if isinstance(races, dict) else races
+    for race in race_list:
+        if not isinstance(race, dict):
+            continue
+        race_id = race.get("id")
+        if not race_id:
+            continue
+        entry = {}
+        md = race.get("moistureDetail") or {}
+        if isinstance(race.get("moisture"), (int, float)) and md.get("source") == "JRA公式馬場情報":
+            entry["moisture"] = race["moisture"]
+            entry["moistureDetail"] = dict(md)
+        cd = race.get("cushionDetail") or {}
+        if isinstance(race.get("cushionValue"), (int, float)) and cd.get("source") == "JRA公式馬場情報":
+            entry["cushionValue"] = race["cushionValue"]
+            entry["cushionDetail"] = dict(cd)
+        if entry:
+            index[race_id] = entry
+    return index
+
+
+def carry_over_baba_fields(parsed, prev_baba_index):
+    """JRA馬場実測の取得に失敗して欠けた項目を、前回値で補う。
+
+    今回取れた項目は上書きしない。補った項目は detail に carriedOver: True を
+    付け、measured（測定時刻）は前回のまま残す（いつの値か分かるように）。
+    補った項目があれば True、無ければ False を返す。"""
+    prev = (prev_baba_index or {}).get(parsed.get("id")) or {}
+    if not prev:
+        return False
+    carried = False
+    if parsed.get("moisture") is None and prev.get("moisture") is not None:
+        parsed["moisture"] = prev["moisture"]
+        detail = dict(prev.get("moistureDetail") or {})
+        detail["carriedOver"] = True
+        parsed["moistureDetail"] = detail
+        carried = True
+    if parsed.get("cushionValue") is None and prev.get("cushionValue") is not None:
+        parsed["cushionValue"] = prev["cushionValue"]
+        detail = dict(prev.get("cushionDetail") or {})
+        detail["carriedOver"] = True
+        parsed["cushionDetail"] = detail
+        carried = True
+    return carried
+
+
 def _parse_history_date(text):
     """'2025/11/02' / '2025.11.02' / '20251102' を date に変換する。できなければ None"""
     if not text:
@@ -1115,8 +1182,11 @@ def parse_keibalab_race_html(html, odds_map=None):
 #     - 含水率は芝/ダート別に、ゴール前と4コーナーの2地点が公表される。
 #       対象レースの馬場種別に対応する2地点の平均を moisture（%）に入れ、
 #       生値は moistureDetail に残す
-#     - 取れない・未発表の場合はフィールド自体を入れない。アプリ側の既定値
-#       フォールバック（クッション9.4等）がそのまま働く。捏造はしない。
+#     - 取れない場合は前回ファイルの実測値を引き継ぐ（carriedOver 印付き。
+#       2026-12-12 23:13の実行でJRA取得が全滅し、馬場フィールドが丸ごと
+#       消えてアプリが既定値 9.0%／9.4 で走った事故の対策。能力値の
+#       前回値保持と同じ思想）。前回値も無ければフィールド自体を入れない。
+#       アプリ側の既定値フォールバック（クッション9.4等）が働くのはその場合のみ。
 #
 # (B) トラックバイアス判定: 対象レースと同日・同競馬場・同馬場（芝/ダート）の
 #     先行レース（対象より前のレース番号）の結果を netkeiba 結果ページから取得し、
@@ -1771,6 +1841,12 @@ def update_race(now_jst=None):
     prev_ability_index = load_previous_ability_index()
     if prev_ability_index:
         print(f"  previous ability index: {sum(len(v) for v in prev_ability_index.values())}頭分の前回値を保持候補として読み込み")
+    # 馬場実測の前回値保持: JRA取得が全滅した実行でも、前回ファイルの実測値を
+    # 引き継ぐ（能力値の前回値保持と同じ思想。2026-12-12 23:13の全滅で
+    # moisture/cushion が消え、アプリが既定値 9.0%／9.4 で走った事故の対策）
+    prev_baba_index = load_previous_baba_index()
+    if prev_baba_index:
+        print(f"  previous baba index: {len(prev_baba_index)}レース分の前回馬場値を保持候補として読み込み")
     # 連続403の打ち切り状態はレースをまたいで共有する（ブロックはIP単位で
     # 続くため、レースが変わっても叩き直さない）
     history_fetch_state = {"consecutive_403": 0, "aborted": False}
@@ -1982,6 +2058,12 @@ def update_race(now_jst=None):
 
             parsed = parse_shutuba_html(html, rid, grade_hint=grade, date_hint=date_str, race_date=yyyymmdd, kl_data=kl_data, kl_odds=kl_odds, nk_odds=nk_odds, ability_map=ability_map, training_map=training_map, baba_info=baba_info)
             if parsed and len(parsed["horses"]) >= 5:
+                # 馬場実測の前回値保持: 今回のJRA取得で欠けた項目は前回ファイルの
+                # 実測値で補う（今回取れた値は上書きしない）。これが無いと取得
+                # 全滅の実行で moisture/cushion が消え、アプリが既定値で走る。
+                baba_carried = carry_over_baba_fields(parsed, prev_baba_index)
+                if baba_carried:
+                    print(f"  baba carry-over ({rid}): JRA取得失敗のため前回馬場値を保持")
                 # トラックバイアス判定は当日のレースだけが対象（先行レース結果が
                 # 存在しうるのは当日のみ）。前日以前の取得では flat のまま。
                 if yyyymmdd == today_yyyymmdd:
@@ -1997,6 +2079,7 @@ def update_race(now_jst=None):
                 race_diag["baba"] = {
                     "cushionValue": parsed.get("cushionValue") is not None,
                     "moisture": parsed.get("moisture") is not None,
+                    "carried_over": baba_carried,
                 }
                 race_diag["track_bias"] = {
                     "verdict": parsed.get("trackBias"),
@@ -2036,6 +2119,38 @@ def update_race(now_jst=None):
 
     with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
         json.dump(current_data, f, ensure_ascii=False, indent=2)
+
+    # 馬場実測の鮮度アラート（2026-12-13阪神JFの教訓）:
+    # レース当日なのに含水率・クッション値が無い、または測定日がレース当日で
+    # ない（前日以前の持ち越し）レースがあれば diag に明記して大声で警告する。
+    # 値は carriedOver で保持されるので欠落はしないが、古い値のままシミュが
+    # 走ると雨補正の発動有無が変わるため、買い目ジョブ側がこのアラートを見て
+    # 当日値の取り直しを判断できるようにする。アラートがあっても同期自体は
+    # 成功扱い（他のデータ更新を止めない）が、警告は見逃せない形で出す。
+    baba_alerts = []
+    for race in fetched_races.values():
+        race_date = race.get("raceDate") or ""
+        md = race.get("moistureDetail") or {}
+        cd = race.get("cushionDetail") or {}
+        measured = str(md.get("measured") or "")
+        m = re.search(r"(\d+)月(\d+)日", measured)
+        measured_ymd = None
+        if m and race_date:
+            measured_ymd = f"{race_date[:4]}{int(m.group(1)):02d}{int(m.group(2)):02d}"
+        problems = []
+        if race.get("moisture") is None:
+            problems.append("moisture missing")
+        elif measured_ymd is not None and measured_ymd != race_date:
+            problems.append(f"moisture stale (measured {measured}, race {race_date})")
+        if race.get("trackType") == "芝" and race.get("cushionValue") is None:
+            problems.append("cushion missing")
+        if problems:
+            baba_alerts.append({"race_id": race.get("id"), "name": race.get("name"), "problems": problems})
+    if baba_alerts:
+        diag["baba_alerts"] = baba_alerts
+        print("!!! BABA ALERT: 馬場実測が当日値ではありません（前日以前の持ち越し or 未取得）:")
+        for a in baba_alerts:
+            print(f"!!!   {a['name']}: {'; '.join(a['problems'])}")
 
     diag["result"] = "ok"
     diag["races_fetched"] = len(fetched_races)
