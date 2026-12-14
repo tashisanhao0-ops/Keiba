@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-13 20:51:50 JST",
+  "generated_at": "2026-12-14 22:27:27 JST",
   "baba": {
     "cushion_venues": [
       "中京",
@@ -20,8 +20,8 @@
       "race_date": "20261213",
       "odds": {
         "nk_odds": 18,
-        "kl_odds": 8,
-        "kl_data": 18
+        "kl_odds": 0,
+        "kl_data": 0
       },
       "ability": {
         "horse_ids": 18,
@@ -47,40 +47,6 @@
         "racesUsed": 0
       }
     },
-    "202607040311": {
-      "race_id": "202607040311",
-      "title": "11R 中日新聞杯 15:45 芝2000m 18頭",
-      "grade": "G3",
-      "race_date": "20261212",
-      "odds": {
-        "nk_odds": 18,
-        "kl_odds": 8,
-        "kl_data": 18
-      },
-      "ability": {
-        "horse_ids": 18,
-        "fetch_ok": 0,
-        "parse_rows": 0,
-        "usable": 0,
-        "ability": 0,
-        "carried_over": 18,
-        "fetch_aborted": false,
-        "fetch_skipped": true,
-        "fetch_decision": "取得時間帯外（金17時〜／土日月11時まで以外）のため過去走取得をスキップし前回値を保持",
-        "first_fail": null
-      },
-      "training": 18,
-      "horses": 18,
-      "baba": {
-        "cushionValue": true,
-        "moisture": true,
-        "carried_over": false
-      },
-      "track_bias": {
-        "verdict": "flat",
-        "racesUsed": 0
-      }
-    },
     "202606050411": {
       "race_id": "202606050411",
       "title": "11R カペラS 15:20 ダ1200m 16頭",
@@ -88,8 +54,8 @@
       "race_date": "20261213",
       "odds": {
         "nk_odds": 16,
-        "kl_odds": 8,
-        "kl_data": 16
+        "kl_odds": 0,
+        "kl_data": 0
       },
       "ability": {
         "horse_ids": 16,
@@ -114,14 +80,58 @@
         "verdict": "flat",
         "racesUsed": 0
       }
+    },
+    "202606050511": {
+      "race_id": "202606050511",
+      "title": "11R ターコイズS 15:45 芝1600m 24頭",
+      "grade": "G3",
+      "race_date": "20261219",
+      "odds": {
+        "nk_odds": 24,
+        "kl_odds": 0,
+        "kl_data": 0
+      },
+      "ability": {
+        "horse_ids": 24,
+        "fetch_ok": 0,
+        "parse_rows": 0,
+        "usable": 0,
+        "ability": 0,
+        "carried_over": 0,
+        "fetch_aborted": true,
+        "fetch_skipped": false,
+        "fetch_decision": "時間帯外だが算出済み能力値が無いため初回取得を試みる",
+        "first_fail": {
+          "num": 1,
+          "horse_id": "2020100809",
+          "reason": "2020100809: fetch/parse exception: 403 Client Error: Forbidden for url: https://db.netkeiba.com/horse/result/2020100809/"
+        }
+      },
+      "training": 0,
+      "horses": 24,
+      "baba": {
+        "cushionValue": true,
+        "moisture": true,
+        "carried_over": false
+      },
+      "track_bias": {
+        "verdict": "flat",
+        "racesUsed": 0
+      }
     }
+  },
+  "ability_fetch_aborted": {
+    "threshold": 5,
+    "race_id": "202606050511",
+    "aborted_at_horse_id": "2021105161",
+    "reason": "403が5頭連続したため過去走取得を打ち切り、前回値保持に回した"
   },
   "baba_alerts": [
     {
-      "race_id": "race_202607040311",
-      "name": "中日新聞杯 G3 (確定18頭)",
+      "race_id": "race_202606050511",
+      "name": "ターコイズS G3 (登録24頭・枠順未確定)",
       "problems": [
-        "moisture stale (measured 12月13日（日曜）5時30分, race 20261212)"
+        "moisture stale (measured 12月13日（日曜）6時00分, race 20261219)"
       ]
     }
   ],
