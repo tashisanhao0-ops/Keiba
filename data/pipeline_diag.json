@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-18 16:27:18 JST",
+  "generated_at": "2026-12-19 00:39:36 JST",
   "baba": {
     "cushion_venues": [
       "中京",
@@ -30,10 +30,14 @@
         "usable": 0,
         "ability": 0,
         "carried_over": 17,
-        "fetch_aborted": false,
-        "fetch_skipped": true,
-        "fetch_decision": "取得時間帯外（金17時〜／土日月11時まで以外）のため過去走取得をスキップし前回値を保持",
-        "first_fail": null
+        "fetch_aborted": true,
+        "fetch_skipped": false,
+        "fetch_decision": "取得時間帯内（金17時〜／土日月11時まで）",
+        "first_fail": {
+          "num": 1,
+          "horse_id": "2024103936",
+          "reason": "2024103936: fetch/parse exception: 403 Client Error: Forbidden for url: https://db.netkeiba.com/horse/result/2024103936/"
+        }
       },
       "training": 18,
       "horses": 18,
@@ -64,9 +68,9 @@
         "usable": 0,
         "ability": 0,
         "carried_over": 16,
-        "fetch_aborted": false,
-        "fetch_skipped": true,
-        "fetch_decision": "取得時間帯外（金17時〜／土日月11時まで以外）のため過去走取得をスキップし前回値を保持",
+        "fetch_aborted": true,
+        "fetch_skipped": false,
+        "fetch_decision": "取得時間帯内（金17時〜／土日月11時まで）",
         "first_fail": null
       },
       "training": 16,
@@ -81,6 +85,12 @@
         "racesUsed": 0
       }
     }
+  },
+  "ability_fetch_aborted": {
+    "threshold": 5,
+    "race_id": "202609050611",
+    "aborted_at_horse_id": "2024106633",
+    "reason": "403が5頭連続したため過去走取得を打ち切り、前回値保持に回した"
   },
   "baba_alerts": [
     {
