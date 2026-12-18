@@ -50,9 +50,9 @@
           "jockey": "幸",
           "trainer": "栗東北出",
           "style": "oikomi",
-          "odds": "54.0倍 (16人気)",
-          "oddsVal": 54.0,
-          "popularity": 16,
+          "odds": "未発表",
+          "oddsVal": null,
+          "popularity": null,
           "speed": 83,
           "stamina": 91,
           "spurt": 93,
@@ -71,7 +71,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -97,9 +98,9 @@
           "jockey": "ルメール",
           "trainer": "美浦加藤征",
           "style": "senko",
-          "odds": "6.9倍 (3人気)",
-          "oddsVal": 6.9,
-          "popularity": 3,
+          "odds": "未発表",
+          "oddsVal": null,
+          "popularity": null,
           "speed": 86,
           "stamina": 93,
           "spurt": 88,
@@ -118,7 +119,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 91,
           "sire": "未取得",
@@ -144,9 +146,9 @@
           "jockey": "西村淳",
           "trainer": "栗東坂口",
           "style": "senko",
-          "odds": "32.4倍 (14人気)",
-          "oddsVal": 32.4,
-          "popularity": 14,
+          "odds": "未発表",
+          "oddsVal": null,
+          "popularity": null,
           "speed": 83,
           "stamina": 92,
           "spurt": 91,
@@ -165,7 +167,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 91,
           "sire": "未取得",
@@ -191,9 +194,9 @@
           "jockey": "戸崎圭",
           "trainer": "美浦斎藤誠",
           "style": "senko",
-          "odds": "10.5倍 (5人気)",
-          "oddsVal": 10.5,
-          "popularity": 5,
+          "odds": "未発表",
+          "oddsVal": null,
+          "popularity": null,
           "speed": 86,
           "stamina": 93,
           "spurt": 92,
@@ -212,7 +215,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 91,
           "sire": "未取得",
@@ -238,9 +242,9 @@
           "jockey": "横山武",
           "trainer": "美浦斎藤誠",
           "style": "sashi",
-          "odds": "23.6倍 (11人気)",
-          "oddsVal": 23.6,
-          "popularity": 11,
+          "odds": "未発表",
+          "oddsVal": null,
+          "popularity": null,
           "speed": 86,
           "stamina": 93,
           "spurt": 93,
@@ -259,7 +263,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 91,
           "sire": "未取得",
@@ -285,9 +290,9 @@
           "jockey": "斎藤",
           "trainer": "栗東前川",
           "style": "senko",
-          "odds": "28.2倍 (13人気)",
-          "oddsVal": 28.2,
-          "popularity": 13,
+          "odds": "未発表",
+          "oddsVal": null,
+          "popularity": null,
           "speed": 87,
           "stamina": 91,
           "spurt": 87,
@@ -306,7 +311,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -332,9 +338,9 @@
           "jockey": "Ｍデムーロ",
           "trainer": "栗東宮地",
           "style": "senko",
-          "odds": "39.9倍 (15人気)",
-          "oddsVal": 39.9,
-          "popularity": 15,
+          "odds": "未発表",
+          "oddsVal": null,
+          "popularity": null,
           "speed": 83,
           "stamina": 91,
           "spurt": 94,
@@ -353,7 +359,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 91,
           "sire": "未取得",
@@ -379,9 +386,9 @@
           "jockey": "浜中",
           "trainer": "栗東松永幹",
           "style": "sashi",
-          "odds": "21.3倍 (9人気)",
-          "oddsVal": 21.3,
-          "popularity": 9,
+          "odds": "未発表",
+          "oddsVal": null,
+          "popularity": null,
           "speed": 84,
           "stamina": 92,
           "spurt": 90,
@@ -400,7 +407,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -426,9 +434,9 @@
           "jockey": "松若",
           "trainer": "栗東柴田",
           "style": "senko",
-          "odds": "23.7倍 (12人気)",
-          "oddsVal": 23.7,
-          "popularity": 12,
+          "odds": "未発表",
+          "oddsVal": null,
+          "popularity": null,
           "speed": 92,
           "stamina": 92,
           "spurt": 93,
@@ -447,7 +455,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -473,9 +482,9 @@
           "jockey": "武豊",
           "trainer": "美浦秋本",
           "style": "sashi",
-          "odds": "17.3倍 (7人気)",
-          "oddsVal": 17.3,
-          "popularity": 7,
+          "odds": "未発表",
+          "oddsVal": null,
+          "popularity": null,
           "speed": 85,
           "stamina": 93,
           "spurt": 96,
@@ -494,7 +503,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 91,
           "sire": "未取得",
@@ -520,9 +530,9 @@
           "jockey": "松山",
           "trainer": "栗東杉山晴",
           "style": "nige",
-          "odds": "3.8倍 (1人気)",
-          "oddsVal": 3.8,
-          "popularity": 1,
+          "odds": "未発表",
+          "oddsVal": null,
+          "popularity": null,
           "speed": 85,
           "stamina": 93,
           "spurt": 95,
@@ -541,7 +551,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 91,
           "sire": "未取得",
@@ -567,9 +578,9 @@
           "jockey": "北村友",
           "trainer": "栗東長谷川",
           "style": "sashi",
-          "odds": "13.2倍 (6人気)",
-          "oddsVal": 13.2,
-          "popularity": 6,
+          "odds": "未発表",
+          "oddsVal": null,
+          "popularity": null,
           "speed": 90,
           "stamina": 90,
           "spurt": 90,
@@ -604,9 +615,9 @@
           "jockey": "岩田望",
           "trainer": "栗東野中",
           "style": "senko",
-          "odds": "8.5倍 (4人気)",
-          "oddsVal": 8.5,
-          "popularity": 4,
+          "odds": "未発表",
+          "oddsVal": null,
+          "popularity": null,
           "speed": 91,
           "stamina": 93,
           "spurt": 93,
@@ -625,7 +636,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -651,9 +663,9 @@
           "jockey": "津村",
           "trainer": "美浦柄崎",
           "style": "sashi",
-          "odds": "21.1倍 (8人気)",
-          "oddsVal": 21.1,
-          "popularity": 8,
+          "odds": "未発表",
+          "oddsVal": null,
+          "popularity": null,
           "speed": 88,
           "stamina": 93,
           "spurt": 92,
@@ -672,7 +684,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -698,9 +711,9 @@
           "jockey": "原",
           "trainer": "栗東高野",
           "style": "sashi",
-          "odds": "112.1倍 (17人気)",
-          "oddsVal": 112.1,
-          "popularity": 17,
+          "odds": "未発表",
+          "oddsVal": null,
+          "popularity": null,
           "speed": 85,
           "stamina": 91,
           "spurt": 90,
@@ -719,7 +732,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -745,9 +759,9 @@
           "jockey": "吉村",
           "trainer": "栗東武幸",
           "style": "sashi",
-          "odds": "281.6倍 (18人気)",
-          "oddsVal": 281.6,
-          "popularity": 18,
+          "odds": "未発表",
+          "oddsVal": null,
+          "popularity": null,
           "speed": 85,
           "stamina": 91,
           "spurt": 85,
@@ -765,7 +779,8 @@
               "spurt",
               "earlySpeed",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -791,9 +806,9 @@
           "jockey": "坂井",
           "trainer": "美浦久保田",
           "style": "sashi",
-          "odds": "6.7倍 (2人気)",
-          "oddsVal": 6.7,
-          "popularity": 2,
+          "odds": "未発表",
+          "oddsVal": null,
+          "popularity": null,
           "speed": 86,
           "stamina": 93,
           "spurt": 95,
@@ -812,7 +827,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 91,
           "sire": "未取得",
@@ -838,9 +854,9 @@
           "jockey": "古川吉",
           "trainer": "栗東四位",
           "style": "sashi",
-          "odds": "21.4倍 (10人気)",
-          "oddsVal": 21.4,
-          "popularity": 10,
+          "odds": "未発表",
+          "oddsVal": null,
+          "popularity": null,
           "speed": 87,
           "stamina": 93,
           "spurt": 91,
@@ -859,7 +875,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -949,7 +966,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 91,
           "sire": "未取得",
@@ -996,7 +1014,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 91,
           "sire": "未取得",
@@ -1022,8 +1041,8 @@
           "jockey": "荻野極",
           "trainer": "栗東藤原",
           "style": "oikomi",
-          "odds": "44.5倍 (12人気)",
-          "oddsVal": 44.5,
+          "odds": "44.6倍 (12人気)",
+          "oddsVal": 44.6,
           "popularity": 12,
           "speed": 98,
           "stamina": 90,
@@ -1043,7 +1062,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -1069,8 +1089,8 @@
           "jockey": "西村淳",
           "trainer": "栗東松下",
           "style": "sashi",
-          "odds": "8.8倍 (4人気)",
-          "oddsVal": 8.8,
+          "odds": "8.9倍 (4人気)",
+          "oddsVal": 8.9,
           "popularity": 4,
           "speed": 88,
           "stamina": 91,
@@ -1090,7 +1110,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 91,
           "sire": "未取得",
@@ -1116,9 +1137,9 @@
           "jockey": "石川",
           "trainer": "栗東福永",
           "style": "sashi",
-          "odds": "93.6倍 (15人気)",
-          "oddsVal": 93.6,
-          "popularity": 15,
+          "odds": "70.7倍 (14人気)",
+          "oddsVal": 70.7,
+          "popularity": 14,
           "speed": 93,
           "stamina": 90,
           "spurt": 90,
@@ -1137,7 +1158,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -1163,8 +1185,8 @@
           "jockey": "丹内",
           "trainer": "栗東須貝",
           "style": "sashi",
-          "odds": "47.4倍 (13人気)",
-          "oddsVal": 47.4,
+          "odds": "47.6倍 (13人気)",
+          "oddsVal": 47.6,
           "popularity": 13,
           "speed": 90,
           "stamina": 91,
@@ -1184,7 +1206,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -1210,8 +1233,8 @@
           "jockey": "永野猛",
           "trainer": "地方真島元",
           "style": "oikomi",
-          "odds": "115.4倍 (16人気)",
-          "oddsVal": 115.4,
+          "odds": "115.8倍 (16人気)",
+          "oddsVal": 115.8,
           "popularity": 16,
           "speed": 81,
           "stamina": 92,
@@ -1230,7 +1253,8 @@
               "spurt",
               "earlySpeed",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -1256,8 +1280,8 @@
           "jockey": "三浦",
           "trainer": "美浦菊沢",
           "style": "oikomi",
-          "odds": "27.5倍 (9人気)",
-          "oddsVal": 27.5,
+          "odds": "27.6倍 (9人気)",
+          "oddsVal": 27.6,
           "popularity": 9,
           "speed": 94,
           "stamina": 91,
@@ -1277,7 +1301,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -1303,8 +1328,8 @@
           "jockey": "田口",
           "trainer": "栗東大橋",
           "style": "senko",
-          "odds": "22.8倍 (8人気)",
-          "oddsVal": 22.8,
+          "odds": "22.9倍 (8人気)",
+          "oddsVal": 22.9,
           "popularity": 8,
           "speed": 89,
           "stamina": 91,
@@ -1324,7 +1349,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -1350,8 +1376,8 @@
           "jockey": "戸崎圭",
           "trainer": "美浦和田勇",
           "style": "sashi",
-          "odds": "35.5倍 (11人気)",
-          "oddsVal": 35.5,
+          "odds": "35.6倍 (11人気)",
+          "oddsVal": 35.6,
           "popularity": 11,
           "speed": 97,
           "stamina": 91,
@@ -1371,7 +1397,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 91,
           "sire": "未取得",
@@ -1397,8 +1424,8 @@
           "jockey": "横山典",
           "trainer": "栗東西園翔",
           "style": "oikomi",
-          "odds": "35.2倍 (10人気)",
-          "oddsVal": 35.2,
+          "odds": "35.3倍 (10人気)",
+          "oddsVal": 35.3,
           "popularity": 10,
           "speed": 92,
           "stamina": 91,
@@ -1418,7 +1445,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 91,
           "sire": "未取得",
@@ -1444,8 +1472,8 @@
           "jockey": "ルメール",
           "trainer": "美浦大竹",
           "style": "senko",
-          "odds": "3.0倍 (1人気)",
-          "oddsVal": 3.0,
+          "odds": "3.1倍 (1人気)",
+          "oddsVal": 3.1,
           "popularity": 1,
           "speed": 94,
           "stamina": 92,
@@ -1465,7 +1493,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 91,
           "sire": "未取得",
@@ -1491,8 +1520,8 @@
           "jockey": "岩田康",
           "trainer": "栗東福永",
           "style": "sashi",
-          "odds": "15.0倍 (6人気)",
-          "oddsVal": 15.0,
+          "odds": "15.1倍 (6人気)",
+          "oddsVal": 15.1,
           "popularity": 6,
           "speed": 95,
           "stamina": 91,
@@ -1512,7 +1541,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -1559,7 +1589,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -1585,9 +1616,9 @@
           "jockey": "小林美",
           "trainer": "美浦竹内",
           "style": "senko",
-          "odds": "88.1倍 (14人気)",
-          "oddsVal": 88.1,
-          "popularity": 14,
+          "odds": "88.4倍 (15人気)",
+          "oddsVal": 88.4,
+          "popularity": 15,
           "speed": 86,
           "stamina": 91,
           "spurt": 89,
@@ -1606,7 +1637,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -1653,7 +1685,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 91,
           "sire": "未取得",
@@ -1674,8 +1707,8 @@
     }
   },
   "status": "confirmed",
-  "last_updated": "2026-12-18 15:32:34 JST",
+  "last_updated": "2026-12-18 16:27:18 JST",
   "week_range": "12/19〜12/20",
-  "fetched_label": "12/19〜12/20の重賞（12/18 15:32取得）",
+  "fetched_label": "12/19〜12/20の重賞（12/18 16:27取得）",
   "update_cycle": "毎週自動同期 v8 (過去走実績ベース能力値＋適性内訳・テン・ローテーション + netkeibaオッズAPI + 調教実データ + JRA馬場実測 + 先行レースバイアス判定)"
 }

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-18 15:32:34 JST",
+  "generated_at": "2026-12-18 16:27:18 JST",
   "baba": {
     "cushion_venues": [
       "中京",
@@ -25,19 +25,15 @@
       },
       "ability": {
         "horse_ids": 18,
-        "fetch_ok": 18,
-        "parse_rows": 18,
-        "usable": 17,
-        "ability": 17,
-        "carried_over": 0,
+        "fetch_ok": 0,
+        "parse_rows": 0,
+        "usable": 0,
+        "ability": 0,
+        "carried_over": 17,
         "fetch_aborted": false,
-        "fetch_skipped": false,
-        "fetch_decision": "時間帯外だが算出済み能力値が無いため初回取得を試みる",
-        "first_fail": {
-          "num": 12,
-          "horse_id": "2024107034",
-          "reason": "2024107034: parsed 1 rows but usable=1 (<2)"
-        }
+        "fetch_skipped": true,
+        "fetch_decision": "取得時間帯外（金17時〜／土日月11時まで以外）のため過去走取得をスキップし前回値を保持",
+        "first_fail": null
       },
       "training": 18,
       "horses": 18,
@@ -63,14 +59,14 @@
       },
       "ability": {
         "horse_ids": 16,
-        "fetch_ok": 16,
-        "parse_rows": 16,
-        "usable": 16,
-        "ability": 16,
-        "carried_over": 0,
+        "fetch_ok": 0,
+        "parse_rows": 0,
+        "usable": 0,
+        "ability": 0,
+        "carried_over": 16,
         "fetch_aborted": false,
-        "fetch_skipped": false,
-        "fetch_decision": "時間帯外だが算出済み能力値が無いため初回取得を試みる",
+        "fetch_skipped": true,
+        "fetch_decision": "取得時間帯外（金17時〜／土日月11時まで以外）のため過去走取得をスキップし前回値を保持",
         "first_fail": null
       },
       "training": 16,
