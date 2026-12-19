@@ -14,9 +14,17 @@
       "trackCondition": "未発表",
       "trackBias": "flat",
       "trackBiasDetail": {
+        "racesUsed": 0,
+        "top3Count": 0,
+        "inner": 0,
+        "middle": 0,
+        "outer": 0,
+        "front": 0,
+        "closer": 0,
+        "frameScore": null,
         "verdict": "flat",
-        "reason": "not_evaluated",
-        "racesUsed": 0
+        "reason": "sample_insufficient",
+        "source": "netkeiba先行レース結果（同日・同場・同馬場の1〜3着集計）"
       },
       "cushionValue": 9.0,
       "cushionDetail": {
@@ -50,9 +58,9 @@
           "jockey": "幸",
           "trainer": "栗東北出",
           "style": "oikomi",
-          "odds": "85.5倍 (13人気)",
-          "oddsVal": 85.5,
-          "popularity": 13,
+          "odds": "87.2倍 (14人気)",
+          "oddsVal": 87.2,
+          "popularity": 14,
           "speed": 83,
           "stamina": 91,
           "spurt": 93,
@@ -71,12 +79,11 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 86,
-          "sire": "未取得",
-          "bms": "未取得",
+          "sire": "タニノフランケル",
+          "bms": "エピファネイア",
           "pedigreeFit": "未取得",
           "formEval": "未取得",
           "jockeyRank": "A",
@@ -98,8 +105,8 @@
           "jockey": "ルメール",
           "trainer": "美浦加藤征",
           "style": "senko",
-          "odds": "6.2倍 (3人気)",
-          "oddsVal": 6.2,
+          "odds": "6.1倍 (3人気)",
+          "oddsVal": 6.1,
           "popularity": 3,
           "speed": 86,
           "stamina": 93,
@@ -119,12 +126,11 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 91,
-          "sire": "未取得",
-          "bms": "未取得",
+          "sire": "シスキン",
+          "bms": "ネオユニヴァース",
           "pedigreeFit": "未取得",
           "formEval": "好調キープ",
           "jockeyRank": "S+",
@@ -146,9 +152,9 @@
           "jockey": "西村淳",
           "trainer": "栗東坂口",
           "style": "senko",
-          "odds": "142.1倍 (16人気)",
-          "oddsVal": 142.1,
-          "popularity": 16,
+          "odds": "151.8倍 (17人気)",
+          "oddsVal": 151.8,
+          "popularity": 17,
           "speed": 83,
           "stamina": 92,
           "spurt": 91,
@@ -167,12 +173,11 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 91,
-          "sire": "未取得",
-          "bms": "未取得",
+          "sire": "サトノクラウン",
+          "bms": "ダイワメジャー",
           "pedigreeFit": "未取得",
           "formEval": "好調キープ",
           "jockeyRank": "S+",
@@ -194,8 +199,8 @@
           "jockey": "戸崎圭",
           "trainer": "美浦斎藤誠",
           "style": "senko",
-          "odds": "4.9倍 (2人気)",
-          "oddsVal": 4.9,
+          "odds": "5.3倍 (2人気)",
+          "oddsVal": 5.3,
           "popularity": 2,
           "speed": 86,
           "stamina": 93,
@@ -215,12 +220,11 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 91,
-          "sire": "未取得",
-          "bms": "未取得",
+          "sire": "シルバーステート",
+          "bms": "Pivotal",
           "pedigreeFit": "未取得",
           "formEval": "好調キープ",
           "jockeyRank": "S+",
@@ -242,9 +246,9 @@
           "jockey": "横山武",
           "trainer": "美浦斎藤誠",
           "style": "sashi",
-          "odds": "42.0倍 (10人気)",
-          "oddsVal": 42.0,
-          "popularity": 10,
+          "odds": "34.7倍 (11人気)",
+          "oddsVal": 34.7,
+          "popularity": 11,
           "speed": 86,
           "stamina": 93,
           "spurt": 93,
@@ -263,12 +267,11 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 91,
-          "sire": "未取得",
-          "bms": "未取得",
+          "sire": "コントレイル",
+          "bms": "Dubawi",
           "pedigreeFit": "未取得",
           "formEval": "好調キープ",
           "jockeyRank": "S+",
@@ -290,9 +293,9 @@
           "jockey": "川田将雅",
           "trainer": "栗東前川",
           "style": "senko",
-          "odds": "90.1倍 (14人気)",
-          "oddsVal": 90.1,
-          "popularity": 14,
+          "odds": "53.0倍 (12人気)",
+          "oddsVal": 53.0,
+          "popularity": 12,
           "speed": 87,
           "stamina": 91,
           "spurt": 87,
@@ -311,12 +314,11 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 91,
-          "sire": "未取得",
-          "bms": "未取得",
+          "sire": "グレーターロンドン",
+          "bms": "Stroll",
           "pedigreeFit": "未取得",
           "formEval": "未取得",
           "jockeyRank": "S+",
@@ -338,8 +340,8 @@
           "jockey": "Ｍデムーロ",
           "trainer": "栗東宮地",
           "style": "senko",
-          "odds": "116.5倍 (15人気)",
-          "oddsVal": 116.5,
+          "odds": "106.0倍 (15人気)",
+          "oddsVal": 106.0,
           "popularity": 15,
           "speed": 83,
           "stamina": 91,
@@ -359,12 +361,11 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 91,
-          "sire": "未取得",
-          "bms": "未取得",
+          "sire": "サリオス",
+          "bms": "ゼンノロブロイ",
           "pedigreeFit": "未取得",
           "formEval": "未取得",
           "jockeyRank": "S+",
@@ -386,8 +387,8 @@
           "jockey": "浜中",
           "trainer": "栗東松永幹",
           "style": "sashi",
-          "odds": "19.0倍 (9人気)",
-          "oddsVal": 19.0,
+          "odds": "19.7倍 (9人気)",
+          "oddsVal": 19.7,
           "popularity": 9,
           "speed": 84,
           "stamina": 92,
@@ -407,12 +408,11 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 86,
-          "sire": "未取得",
-          "bms": "未取得",
+          "sire": "エフフォーリア",
+          "bms": "Unusual Heat",
           "pedigreeFit": "未取得",
           "formEval": "好調キープ",
           "jockeyRank": "A",
@@ -434,9 +434,9 @@
           "jockey": "松若",
           "trainer": "栗東柴田",
           "style": "senko",
-          "odds": "42.5倍 (11人気)",
-          "oddsVal": 42.5,
-          "popularity": 11,
+          "odds": "30.9倍 (10人気)",
+          "oddsVal": 30.9,
+          "popularity": 10,
           "speed": 92,
           "stamina": 92,
           "spurt": 93,
@@ -455,12 +455,11 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 86,
-          "sire": "未取得",
-          "bms": "未取得",
+          "sire": "サングレーザー",
+          "bms": "ロードカナロア",
           "pedigreeFit": "未取得",
           "formEval": "好調キープ",
           "jockeyRank": "A",
@@ -482,9 +481,9 @@
           "jockey": "武豊",
           "trainer": "美浦秋本",
           "style": "sashi",
-          "odds": "12.0倍 (6人気)",
-          "oddsVal": 12.0,
-          "popularity": 6,
+          "odds": "13.0倍 (7人気)",
+          "oddsVal": 13.0,
+          "popularity": 7,
           "speed": 85,
           "stamina": 93,
           "spurt": 96,
@@ -503,12 +502,11 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 91,
-          "sire": "未取得",
-          "bms": "未取得",
+          "sire": "モズアスコット",
+          "bms": "エンパイアメーカー",
           "pedigreeFit": "未取得",
           "formEval": "好調キープ",
           "jockeyRank": "S+",
@@ -530,8 +528,8 @@
           "jockey": "松山",
           "trainer": "栗東杉山晴",
           "style": "nige",
-          "odds": "3.8倍 (1人気)",
-          "oddsVal": 3.8,
+          "odds": "4.2倍 (1人気)",
+          "oddsVal": 4.2,
           "popularity": 1,
           "speed": 85,
           "stamina": 93,
@@ -551,12 +549,11 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 91,
-          "sire": "未取得",
-          "bms": "未取得",
+          "sire": "サートゥルナーリア",
+          "bms": "ディープインパクト",
           "pedigreeFit": "未取得",
           "formEval": "好調キープ",
           "jockeyRank": "S+",
@@ -578,9 +575,9 @@
           "jockey": "北村友",
           "trainer": "栗東長谷川",
           "style": "sashi",
-          "odds": "12.6倍 (7人気)",
-          "oddsVal": 12.6,
-          "popularity": 7,
+          "odds": "11.1倍 (6人気)",
+          "oddsVal": 11.1,
+          "popularity": 6,
           "speed": 90,
           "stamina": 90,
           "spurt": 90,
@@ -592,8 +589,8 @@
           "runsSinceBreak": null,
           "abilityDetail": null,
           "gate": 86,
-          "sire": "未取得",
-          "bms": "未取得",
+          "sire": "ポエティックフレア",
+          "bms": "トワイニング",
           "pedigreeFit": "未取得",
           "formEval": "未取得",
           "jockeyRank": "A",
@@ -615,8 +612,8 @@
           "jockey": "岩田望",
           "trainer": "栗東野中",
           "style": "senko",
-          "odds": "6.8倍 (4人気)",
-          "oddsVal": 6.8,
+          "odds": "6.6倍 (4人気)",
+          "oddsVal": 6.6,
           "popularity": 4,
           "speed": 91,
           "stamina": 93,
@@ -636,12 +633,11 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 86,
-          "sire": "未取得",
-          "bms": "未取得",
+          "sire": "シルバーステート",
+          "bms": "キングヘイロー",
           "pedigreeFit": "未取得",
           "formEval": "好調キープ",
           "jockeyRank": "A",
@@ -663,8 +659,8 @@
           "jockey": "津村",
           "trainer": "美浦柄崎",
           "style": "sashi",
-          "odds": "16.5倍 (8人気)",
-          "oddsVal": 16.5,
+          "odds": "15.3倍 (8人気)",
+          "oddsVal": 15.3,
           "popularity": 8,
           "speed": 88,
           "stamina": 93,
@@ -684,12 +680,11 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 86,
-          "sire": "未取得",
-          "bms": "未取得",
+          "sire": "イスラボニータ",
+          "bms": "ディープインパクト",
           "pedigreeFit": "未取得",
           "formEval": "好調キープ",
           "jockeyRank": "A",
@@ -711,9 +706,9 @@
           "jockey": "原",
           "trainer": "栗東高野",
           "style": "sashi",
-          "odds": "142.2倍 (17人気)",
-          "oddsVal": 142.2,
-          "popularity": 17,
+          "odds": "143.1倍 (16人気)",
+          "oddsVal": 143.1,
+          "popularity": 16,
           "speed": 85,
           "stamina": 91,
           "spurt": 90,
@@ -732,12 +727,11 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 86,
-          "sire": "未取得",
-          "bms": "未取得",
+          "sire": "Baaeed",
+          "bms": "Medaglia d’Oro",
           "pedigreeFit": "未取得",
           "formEval": "未取得",
           "jockeyRank": "A",
@@ -759,8 +753,8 @@
           "jockey": "吉村",
           "trainer": "栗東武幸",
           "style": "sashi",
-          "odds": "195.9倍 (18人気)",
-          "oddsVal": 195.9,
+          "odds": "198.1倍 (18人気)",
+          "oddsVal": 198.1,
           "popularity": 18,
           "speed": 85,
           "stamina": 91,
@@ -779,12 +773,11 @@
               "spurt",
               "earlySpeed",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 86,
-          "sire": "未取得",
-          "bms": "未取得",
+          "sire": "オルフェーヴル",
+          "bms": "キャプテントゥーレ",
           "pedigreeFit": "未取得",
           "formEval": "上昇",
           "jockeyRank": "A",
@@ -806,8 +799,8 @@
           "jockey": "坂井",
           "trainer": "美浦久保田",
           "style": "sashi",
-          "odds": "10.5倍 (5人気)",
-          "oddsVal": 10.5,
+          "odds": "10.2倍 (5人気)",
+          "oddsVal": 10.2,
           "popularity": 5,
           "speed": 86,
           "stamina": 93,
@@ -827,12 +820,11 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 91,
-          "sire": "未取得",
-          "bms": "未取得",
+          "sire": "インディチャンプ",
+          "bms": "Galileo",
           "pedigreeFit": "未取得",
           "formEval": "好調キープ",
           "jockeyRank": "S+",
@@ -854,9 +846,9 @@
           "jockey": "古川吉",
           "trainer": "栗東四位",
           "style": "sashi",
-          "odds": "56.6倍 (12人気)",
-          "oddsVal": 56.6,
-          "popularity": 12,
+          "odds": "55.1倍 (13人気)",
+          "oddsVal": 55.1,
+          "popularity": 13,
           "speed": 87,
           "stamina": 93,
           "spurt": 91,
@@ -875,12 +867,11 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 86,
-          "sire": "未取得",
-          "bms": "未取得",
+          "sire": "ダノンキングリー",
+          "bms": "ノヴェリスト",
           "pedigreeFit": "未取得",
           "formEval": "好調キープ",
           "jockeyRank": "A",
@@ -909,17 +900,9 @@
       "trackCondition": "未発表",
       "trackBias": "flat",
       "trackBiasDetail": {
-        "racesUsed": 0,
-        "top3Count": 0,
-        "inner": 0,
-        "middle": 0,
-        "outer": 0,
-        "front": 0,
-        "closer": 0,
-        "frameScore": null,
         "verdict": "flat",
-        "reason": "sample_insufficient",
-        "source": "netkeiba先行レース結果（同日・同場・同馬場の1〜3着集計）"
+        "reason": "not_evaluated",
+        "racesUsed": 0
       },
       "cushionValue": 9.6,
       "cushionDetail": {
@@ -974,8 +957,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 91,
           "sire": "未取得",
@@ -1022,8 +1004,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 91,
           "sire": "未取得",
@@ -1070,8 +1051,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 86,
           "sire": "未取得",
@@ -1118,8 +1098,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 91,
           "sire": "未取得",
@@ -1166,8 +1145,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 86,
           "sire": "未取得",
@@ -1214,8 +1192,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 86,
           "sire": "未取得",
@@ -1261,8 +1238,7 @@
               "spurt",
               "earlySpeed",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 86,
           "sire": "未取得",
@@ -1309,8 +1285,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 86,
           "sire": "未取得",
@@ -1357,8 +1332,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 86,
           "sire": "未取得",
@@ -1405,8 +1379,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 91,
           "sire": "未取得",
@@ -1453,8 +1426,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 91,
           "sire": "未取得",
@@ -1501,8 +1473,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 91,
           "sire": "未取得",
@@ -1549,8 +1520,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 86,
           "sire": "未取得",
@@ -1597,8 +1567,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 86,
           "sire": "未取得",
@@ -1645,8 +1614,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 86,
           "sire": "未取得",
@@ -1693,8 +1661,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 91,
           "sire": "未取得",
@@ -1715,8 +1682,8 @@
     }
   },
   "status": "confirmed",
-  "last_updated": "2026-12-19 19:31:18 JST",
+  "last_updated": "2026-12-20 00:44:20 JST",
   "week_range": "12/19〜12/20",
-  "fetched_label": "12/19〜12/20の重賞（12/19 19:31取得）",
+  "fetched_label": "12/19〜12/20の重賞（12/20 00:44取得）",
   "update_cycle": "毎週自動同期 v8 (過去走実績ベース能力値＋適性内訳・テン・ローテーション + netkeibaオッズAPI + 調教実データ + JRA馬場実測 + 先行レースバイアス判定)"
 }
