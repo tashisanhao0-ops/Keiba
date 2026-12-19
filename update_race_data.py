@@ -1103,6 +1103,58 @@ def fetch_oikiri(race_id):
     return parse_oikiri_html(fetch_html(url))
 
 
+def parse_keibalab_bloodline_table(html):
+    """競馬ラボ 出馬表ページの血統行から {馬番: {name, sire, bms}} を抽出する。
+
+    ページは馬を列・項目を行とする横持ちテーブルで、血統行の各セルは
+        (母父)<br>馬名 母名 父名<br>△▲△△
+    という書式（見出しセルに「母父 馬名 父名」とある）。従来の正規表現
+    （「父 X 母 Y / 母父： Z」という縦持ちテキストを想定）はこの書式に
+    合わず、parse_keibalab_race_html は常に空辞書を返していた。
+    取れない馬は入れず、呼び出し側は「未取得」のままにする（捏造しない）。
+    """
+    soup = BeautifulSoup(html, "html.parser")
+    bloodline = {}
+    for table in soup.find_all("table"):
+        rows = table.find_all("tr")
+        num_row = None
+        blood_row = None
+        for row in rows:
+            cells = row.find_all(["td", "th"])
+            if not cells:
+                continue
+            label = cells[-1].get_text(" ", strip=True)
+            if "馬番" in label:
+                nums = []
+                ok = True
+                for c in cells[:-1]:
+                    t = re.sub(r"\D", "", c.get_text(" ", strip=True))
+                    if not t:
+                        ok = False
+                        break
+                    nums.append(int(t))
+                if ok and len(nums) >= 10:
+                    num_row = nums
+            elif "母父" in label and "父名" in label:
+                blood_row = cells[:-1]
+        if num_row and blood_row and len(num_row) == len(blood_row):
+            for num, cell in zip(num_row, blood_row):
+                lines = [ln.strip() for ln in cell.get_text("\n", strip=True).split("\n") if ln.strip()]
+                if len(lines) < 2:
+                    continue
+                bms = lines[0].strip()
+                if bms.startswith("(") and bms.endswith(")"):
+                    bms = bms[1:-1].strip()
+                tokens = [t for t in re.split(r"\s+", lines[1].strip()) if t and t != "B"]
+                if len(tokens) < 3 or not bms:
+                    continue
+                horse_name, _dam, sire = tokens[0], tokens[1], tokens[2]
+                bloodline[num] = {"name": horse_name, "sire": sire, "bms": bms}
+            if bloodline:
+                break
+    return bloodline
+
+
 def parse_keibalab_race_html(html, odds_map=None):
     """競馬ラボ 出馬表ページから各馬の騎手・血統・脚質別成績・過去走を抽出"""
     odds_map = odds_map or {}
@@ -1168,6 +1220,18 @@ def parse_keibalab_race_html(html, odds_map=None):
             "odds_val": odds_val,
             "pop_val": pop_val,
         }
+
+    # 血統行（横持ちテーブル）からの抽出。従来のブロック分割では
+    # 1頭も取れず kl_data が空になっていたため、ここで補う。
+    # 血統以外の項目（騎手・斤量・脚質・上がり3F・オッズ）は従来どおり
+    # 既存の抽出／フォールバックに任せ、ここでは sire/bms だけを入れる。
+    try:
+        for _num, _bl in parse_keibalab_bloodline_table(html).items():
+            _entry = horses_extra.setdefault(_num, {"name": _bl["name"]})
+            _entry["sire"] = _bl["sire"]
+            _entry["bms"] = _bl["bms"]
+    except Exception as _be:
+        print(f"keibalab bloodline warning: {_be}")
 
     return horses_extra
 
@@ -1579,6 +1643,13 @@ def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", race_date="",
             except ValueError:
                 odds_val = None
 
+        # 血統の対応付けは馬番＋馬名の両方で確認する（調教データと同じ流儀。
+        # 名前が合わなければ未取得にフォールバックし、別馬の父を付けない）
+        kl_name = kl_h.get("name") or ""
+        kl_name_ok = (not kl_name) or kl_name == name or name in kl_name
+        if kl_h and kl_h.get("sire") and not kl_name_ok:
+            print(f"  -> 競馬ラボ血統の馬名不一致（{num}番 {name} vs {kl_name}）のため未取得扱い")
+
         raw_horses.append({
             "num": num,
             "waku": waku,
@@ -1591,8 +1662,8 @@ def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", race_date="",
             "pop_api": pop_api,
             "confirmed": is_umaban_confirmed,
             "odds_missing": odds_val is None,
-            "sire": kl_h.get("sire", "未取得"),
-            "bms": kl_h.get("bms", "未取得"),
+            "sire": kl_h.get("sire", "未取得") if kl_name_ok else "未取得",
+            "bms": kl_h.get("bms", "未取得") if kl_name_ok else "未取得",
             "style": kl_h.get("style"),
             "avg_3f": kl_h.get("avg_3f"),
         })
