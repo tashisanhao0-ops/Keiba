@@ -783,6 +783,8 @@ def previous_ability_entry(prev_horse):
     if not computed:
         return None
     entry = {"carried_over": True, "races_used": detail.get("racesUsed")}
+    if detail.get("nDist") is not None:
+        entry["n_dist"] = detail["nDist"]
     for key in ("speed", "stamina", "spurt"):
         if key in computed and prev_horse.get(key) is not None:
             entry[key] = prev_horse[key]
@@ -983,8 +985,10 @@ def compute_ability_from_history(history, target_distance=None, target_surface=N
     if target_surface:
         surface_fit = _fit_score([r for r in usable if r["surface"] == target_surface])
     dist_fit = None
+    dist_rows = []
     if target_distance:
-        dist_fit = _fit_score([r for r in usable if abs(r["distance"] - target_distance) <= 400])
+        dist_rows = [r for r in usable if abs(r["distance"] - target_distance) <= 400]
+        dist_fit = _fit_score(dist_rows)
     heavy_fit = _fit_score([r for r in usable if r["condition"] in ("稍重", "重", "不良")])
 
     # --- 近走の勢い（formEval）: 市場の人気ではなく自前の着順推移だけで判定 ---
@@ -1028,6 +1032,9 @@ def compute_ability_from_history(history, target_distance=None, target_surface=N
         "earlySpeed": early_speed,
         "surfaceFit": surface_fit,
         "distFit": dist_fit,
+        # distFit の計算に使った走数（対象距離±400m窓内）。pedigreeFit との
+        # ブレンド（distFitAdj）で使う。設計書 §3.4・§4.3 の n_dist。
+        "n_dist": len(dist_rows),
         "heavyFit": heavy_fit,
         "formEval": form_eval,
         "intervalDays": interval_days,
@@ -1035,6 +1042,128 @@ def compute_ability_from_history(history, target_distance=None, target_surface=N
         "latest_last3f": latest_last3f,
         "races_used": len(usable),
     }
+
+
+# ============================================================
+# 血統適性 pedigreeFit（2026-12-20追加、設計書 ~/workspace/keiba/pedigreeFit-design.md）
+# 父産駒の距離帯別実績（db.netkeiba 種牡馬・距離別タブ）から作る。
+# 取得はブラウザ経由の月1回スナップショット（data/sire_distance_stats.json）で、
+# パイプラインは db.netkeiba を叩かない（VM・Actions からは 403 のため）。
+# スナップショットが無ければ pedigreeFit は全頭「未取得」で、他の処理は
+# 今まで通り動く（フェイルセーフ。前回値保持の考え方と同じ）。
+# 人気・オッズは材料にしない（循環論法になるため。2026-11-30 捏造廃止と同じ理由）。
+# ============================================================
+
+SIRE_STATS_FILE = os.path.join(DATA_DIR, "sire_distance_stats.json")
+_SIRE_STATS_CACHE = None
+
+
+def _load_sire_stats():
+    """種牡馬距離統計スナップショットを読み込む（初回のみ・キャッシュ付き）。
+    読めなければ空dictを返し、呼び出し側は pedigreeFit「未取得」に倒す。"""
+    global _SIRE_STATS_CACHE
+    if _SIRE_STATS_CACHE is not None:
+        return _SIRE_STATS_CACHE
+    try:
+        with open(SIRE_STATS_FILE, encoding="utf-8") as f:
+            _SIRE_STATS_CACHE = json.load(f)
+    except Exception as e:
+        print(f"  -> 種牡馬距離統計スナップショットが読めません ({SIRE_STATS_FILE}: {e})。pedigreeFit は全頭「未取得」にします")
+        _SIRE_STATS_CACHE = {}
+    return _SIRE_STATS_CACHE
+
+
+def _band_for_distance(distance):
+    """対象距離を含む距離帯を返す。帯の対応規則: 上限が対象距離以上の最小の帯。
+    （1600m→-1800、1200m→-1400、2000m→-2200、2400m→-2600、3000m以上→2600-）"""
+    if distance <= 1400:
+        return "-1400"
+    if distance <= 1800:
+        return "-1800"
+    if distance <= 2200:
+        return "-2200"
+    if distance <= 2600:
+        return "-2600"
+    return "2600-"
+
+
+def _clamp_fit(v):
+    """90中心スケール（80〜102）に丸めて切り詰める（能力値の _clamp と同じ式）。"""
+    return int(round(max(80.0, min(102.0, v))))
+
+
+def calc_pedigree_fit(sire_name, surface, distance, stats=None):
+    """父の距離適性を実績統計から 90 中心スケールで計算する。
+    設計書 §3.1: rel = 帯複勝率 / 全体複勝率（父の強さそのものは馬自身の
+    能力値に既に反映されているので、血統から足すのは距離の得意・不得意という
+    相対情報だけ。二重計上を避ける仕組み）。rel_s = 1+(rel-1)×n/(n+50) で
+    サンプル数に応じて 1.0 へ縮小し、fit = 90+40×(rel_s-1) を 80〜102 で
+    クランプする。条件: 帯の出走数 n_band ≥ 30 かつ 芝全体 n_base ≥ 30。
+    取れなければ ("未取得", None) を返す。人気・オッズは使わない。
+    戻り値: (pedigreeFit, detail) — detail は監査用の {n_band, bandShow,
+    n_base, baseShow, rel, band, fetched_at}。"""
+    if not sire_name or sire_name == "未取得":
+        return "未取得", None
+    stats = stats if stats is not None else _load_sire_stats()
+    sires = (stats or {}).get("sires") or {}
+    entry = sires.get(sire_name)
+    if not entry:
+        return "未取得", None
+    surface_key = "turf" if surface == "芝" else "dirt"
+    bands = (entry.get("bands") or {}).get(surface_key) or {}
+    band = _band_for_distance(distance)
+    band_counts = bands.get(band)
+    if not band_counts or len(band_counts) < 4:
+        return "未取得", None
+    n_band = sum(band_counts)
+    total_counts = [0, 0, 0, 0]
+    for counts in bands.values():
+        if len(counts) >= 4:
+            for i in range(4):
+                total_counts[i] += counts[i]
+    n_base = sum(total_counts)
+    if n_band < 30 or n_base < 30:
+        return "未取得", None
+    band_show = (band_counts[0] + band_counts[1] + band_counts[2]) / n_band if n_band else 0.0
+    base_show = (total_counts[0] + total_counts[1] + total_counts[2]) / n_base if n_base else 0.0
+    if base_show <= 0:
+        return "未取得", None
+    rel = band_show / base_show
+    rel_s = 1.0 + (rel - 1.0) * n_band / (n_band + 50.0)
+    fit = _clamp_fit(90.0 + 40.0 * (rel_s - 1.0))
+    detail = {
+        "band": band,
+        "n_band": n_band,
+        "bandShow": round(band_show, 4),
+        "n_base": n_base,
+        "baseShow": round(base_show, 4),
+        "rel": round(rel, 4),
+        "fetched_at": (stats or {}).get("fetched_at"),
+    }
+    return fit, detail
+
+
+def calc_dist_fit_adj(dist_fit, n_dist, pedigree_fit):
+    """distFit と pedigreeFit をブレンドした distFitAdj を返す（設計書 §3.4）。
+    同じ「距離適性」という1つの量の2つの情報源（自走の実績 / 父の実績）なので
+    独立項にはせず、疑似カウント2（既存 _shrink と同じ定数）でブレンドする。
+    - 両方ある場合: (n_dist×distFit + 2×pedigreeFit) / (n_dist+2)（小数第1位）
+    - distFit が無く pedigreeFit がある場合: pedigreeFit（血統だけが距離信号）
+    - pedigreeFit が無い場合: distFit（現状と同一）
+    - 両方無い場合: None（「未取得」のまま）
+    n_dist が分からない場合（前回値保持など）は racesUsed による近似値を
+    呼び出し側が渡すこと（設計書 §4.3 の試算と同じ近似）。"""
+    has_dist = isinstance(dist_fit, (int, float))
+    has_ped = isinstance(pedigree_fit, (int, float))
+    if has_dist and has_ped:
+        if isinstance(n_dist, (int, float)):
+            return round((n_dist * dist_fit + 2 * pedigree_fit) / (n_dist + 2), 1)
+        return dist_fit  # 自走の重みが分からなければ現状維持（ブレンドしない）
+    if has_ped:
+        return pedigree_fit
+    if has_dist:
+        return dist_fit
+    return None
 
 
 # ============================================================
@@ -1748,6 +1877,16 @@ def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", race_date="",
         tr_ok = bool(tr.get("grade")) and (not tr_name or tr_name == h["name"] or h["name"] in tr_name)
         if tr and not tr_ok:
             print(f"  -> 調教データの馬名不一致（{h['num']}番 {h['name']} vs {tr_name}）のため未取得扱い")
+        # 血統適性 pedigreeFit（2026-12-20追加、設計書 §3.1・§3.4）:
+        # 父の距離帯別実績（スナップショット）から計算し、distFit と疑似カウント2で
+        # ブレンドした distFitAdj を作る。取れない馬は「未取得」のまま（捏造しない）。
+        # n_dist が分からない場合（前回値保持など）は racesUsed で近似する
+        # （設計書 §4.3 の試算と同じ近似）。
+        _n_dist = ab.get("n_dist")
+        if _n_dist is None:
+            _n_dist = ab.get("races_used")
+        _pedigree_fit, _pedigree_detail = calc_pedigree_fit(h["sire"], track_type, distance)
+        _dist_fit_adj = calc_dist_fit_adj(ab.get("distFit"), _n_dist, _pedigree_fit)
         horses.append({
             "num": h["num"],
             "waku": h["waku"],
@@ -1779,6 +1918,7 @@ def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", race_date="",
             # carriedOver は「今回取得できず前回値を引き継いだ」印（2026-12-12）。
             # 今回算出した馬には付けないので、鮮度を後から判別できる
             "abilityDetail": ({"racesUsed": ab.get("races_used"),
+                               "nDist": ab.get("n_dist"),
                                "computed": [k for k in ("speed", "stamina", "spurt", "earlySpeed", "surfaceFit", "distFit", "heavyFit") if ab.get(k) is not None],
                                **({"carriedOver": True} if ab.get("carried_over") else {})}
                               if ab else None),
@@ -1787,9 +1927,13 @@ def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", race_date="",
             "bms": h["bms"],
             # pedigreeFit / formEval は以前は人気（市場の結果の裏返し）から作っていたが、
             # シミュレーションの入力に人気を使うのは循環論法になるため廃止した。
-            # pedigreeFit: 血統適性の実績データが無いので「未取得」（アプリ側は中立扱い）。
+            # pedigreeFit: 父の距離帯別実績（スナップショット）から計算した実績値。
+            # 取れない馬は「未取得」のまま（アプリ側は中立扱い）。人気・オッズは使わない。
+            # distFitAdj: distFit と pedigreeFit のブレンド（疑似カウント2）。
             # formEval: 過去走の着順推移から算出した実績値だけを使う（無ければ「未取得」）。
-            "pedigreeFit": "未取得",
+            "pedigreeFit": _pedigree_fit,
+            "pedigreeDetail": _pedigree_detail,
+            "distFitAdj": _dist_fit_adj,
             "formEval": ab.get("formEval") or "未取得",
             "jockeyRank": "S+" if is_top_jockey else "A",
             "jockeyTactic": f"{jockey}騎手・{style_label}戦法",

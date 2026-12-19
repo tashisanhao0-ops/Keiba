@@ -4157,8 +4157,10 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
         else if (h.jockeyRank === 'A+') meritScore += 2.8;
         else if (h.jockeyRank === 'A') meritScore += 1.8;
 
-        if (h.pedigreeFit && h.pedigreeFit.includes('SSS')) meritScore += 3.5;
-        else if (h.pedigreeFit && h.pedigreeFit.includes('A')) meritScore += 2.0;
+        // 血統適性は meritScore に加算しない。旧式の文字列グレード
+        // ("SSS"/"A") の時代から実データは全頭「未取得」で誰も加点されて
+        // おらず、2026-12-20 に本人が「加点されてなかったならいらん」と
+        // 判断したため、数値の pedigreeFit でも加算しない（旧挙動を維持）。
 
         // ② 久保木流「時計班の調教気配・終いの伸び脚」
         if (h.trainingGrade === 'S') meritScore += 3.5;
@@ -4264,7 +4266,7 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
             <div class="bg-slate-950/80 p-2.5 rounded-xl border border-slate-800/80">
               <span class="text-[10px] text-amber-400 font-bold block mb-0.5 flex items-center gap-1">🧬 血統 (父・母父)</span>
               <p class="text-white font-bold text-[11px] truncate">父: ${h.sire || '不明'} / 母父: ${h.bms || '不明'}</p>
-              <span class="text-[10px] text-slate-400 block mt-0.5">コース適性: <strong class="text-emerald-300 font-mono-num">${h.pedigreeFit || 'A (標準)'}</strong></span>
+              <span class="text-[10px] text-slate-400 block mt-0.5">血統適性: <strong class="text-emerald-300 font-mono-num">${typeof h.pedigreeFit === 'number' ? h.pedigreeFit : '未取得'}</strong>${h.pedigreeDetail ? ` <span class="text-slate-500">父${h.pedigreeDetail.band}帯 複勝${(h.pedigreeDetail.bandShow * 100).toFixed(1)}% (n=${h.pedigreeDetail.n_band})</span>` : ''}</span>
             </div>
 
             <!-- 近走実績 -->
@@ -4679,7 +4681,10 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
             // 問題であり、絶対能力そのものではないため）。
             let aptAdj = 0.0;
             if (h.surfaceFit != null) aptAdj += (h.surfaceFit - 90) * 0.04;
-            if (h.distFit != null) aptAdj += (h.distFit - 90) * 0.04;
+            // distFitAdj（distFit と pedigreeFit のブレンド）を優先し、無ければ distFit。
+            // 旧データ（distFitAdj なし）でも distFit にフォールバックする。
+            const distFitUse = (h.distFitAdj != null ? h.distFitAdj : h.distFit);
+            if (distFitUse != null) aptAdj += (distFitUse - 90) * 0.04;
             const isWetNow = (race.trackCondition === '重' || race.trackCondition === '不良' || race.trackCondition === '稍重')
               || ((state.activeMoisture || 9.0) >= 12.5);
             if (isWetNow && h.heavyFit != null) aptAdj += (h.heavyFit - 90) * 0.04;
@@ -4697,11 +4702,10 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
             if (h.runsSinceBreak === 2) rotAdj += 0.05;
             else if (h.runsSinceBreak === 3) rotAdj += 0.03;
 
-            // 血統ボーナス
-            let pedigreeBonus = 0;
-            if (h.pedigreeFit && h.pedigreeFit.includes("SSS")) pedigreeBonus = 0.22;
-            else if (h.pedigreeFit && h.pedigreeFit.includes("A")) pedigreeBonus = 0.10;
-
+            // 血統ボーナスは廃止（2026-12-20）。旧式の文字列グレード（"SSS"→+0.22秒、
+            // "A"→+0.10秒）を読むブロックは、数値の pedigreeFit が入ると
+            // h.pedigreeFit.includes(...) で壊れるため削除した。血統の効果は
+            // distFitAdj（aptAdj 経由）に一本化されている。
             // 近走勢いボーナス
             let formBonus = 0;
             if (h.formEval === "絶頂期") formBonus = 0.18;
@@ -4795,7 +4799,10 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
             let _cTyp = 9.4;
             for (const _k in CUSHION_TYPICAL) { if (_cName.includes(_k)) { _cTyp = CUSHION_TYPICAL[_k]; break; } }
             const cushDev = cushion - _cTyp;
-            const isPowerType = h.stamina >= 92 || (h.pedigreeFit && h.pedigreeFit.includes('パワー'));
+            // 「パワー血統」の判定。pedigreeFit は 2026-12-20 に数値（距離適性）へ
+            // 置き換わったため、文字列のときだけ旧判定を使う（数値では .includes が無い）。
+            // 数値の pedigreeFit には「パワー」の情報は無いので、スタミナ値だけで判定する。
+            const isPowerType = h.stamina >= 92 || (typeof h.pedigreeFit === 'string' && h.pedigreeFit.includes('パワー'));
             let cushionBonus = 0.0;
             if (cushDev <= -1.5) {
               // かなり軟らかい: パワー・スタミナ型が優位、切れ味型は末脚が鈍る
@@ -4930,7 +4937,9 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
 
             // ⑤ 距離適性・コース回り・ローテーション個別補正
             let distRotAdj = 0.0;
-            const pFit = h.pedigreeFit || '';
+            // pedigreeFit は 2026-12-20 に数値へ置き換わったため、文字列のときだけ
+            // 旧判定（グレード文字列の内容）を使う。数値では '' 扱い（調整なし）。
+            const pFit = (typeof h.pedigreeFit === 'string' ? h.pedigreeFit : '');
             const fEval = h.formEval || '';
             if (pFit.includes('SS') || pFit.includes('レコード') || pFit.includes('ダービー')) distRotAdj += 0.12;
             else if (pFit.includes('S (')) distRotAdj += 0.07;
@@ -4948,7 +4957,7 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
             else if (bwDiff >= 2 && bwDiff <= 8) bodyWeightAdj = 0.04;
 
             // 走破秒数算出
-            const totalBonus = abilityDiff + tAdj + cAdj + aptAdj + rotAdj + paceAdj + pedigreeBonus + formBonus + jockeySkillBonus + railBonus + cushionBonus + (outsideManeuverBonus || 0.0) + windAdj + readinessBonus + rainMoistureBonus + packCourseAdj + distRotAdj + bodyWeightAdj;
+            const totalBonus = abilityDiff + tAdj + cAdj + aptAdj + rotAdj + paceAdj + formBonus + jockeySkillBonus + railBonus + cushionBonus + (outsideManeuverBonus || 0.0) + windAdj + readinessBonus + rainMoistureBonus + packCourseAdj + distRotAdj + bodyWeightAdj;
             const raceTime = baseTime - totalBonus + slopePenalty + delay + traffic + greatRun + noise + wideLoss + targetPressure + temperamentPenalty;
 
             const spurtBase = (600.0 / (16.2 + (h.spurt - 90) * 0.02 + paceAdj * 0.3));
@@ -5252,9 +5261,10 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
         }
         if (upsetHorses.length > 0) {
           const up = upsetHorses[0];
-          keepHtml += `・<strong>特注穴 (▲) ${up.num}番 ${up.name}</strong>: ${up.pedigreeFit ? up.pedigreeFit.slice(0, 28) : '激走期待'}`;
+          // pedigreeFit は数値のことがあるため String() 経由で切る（数値に .slice は無い）
+          keepHtml += `・<strong>特注穴 (▲) ${up.num}番 ${up.name}</strong>: ${up.pedigreeFit ? String(up.pedigreeFit).slice(0, 28) : '激走期待'}`;
         } else if (top3) {
-          keepHtml += `・<strong>単穴 (▲) ${top3.num}番 ${top3.name}</strong>: ${top3.pedigreeFit ? top3.pedigreeFit.slice(0, 28) : '連下筆頭'}`;
+          keepHtml += `・<strong>単穴 (▲) ${top3.num}番 ${top3.name}</strong>: ${top3.pedigreeFit ? String(top3.pedigreeFit).slice(0, 28) : '連下筆頭'}`;
         }
         elKeep.innerHTML = keepHtml;
       }
