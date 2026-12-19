@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-19 13:32:44 JST",
+  "generated_at": "2026-12-19 19:31:18 JST",
   "baba": {
     "cushion_venues": [
       "中京",
@@ -55,7 +55,7 @@
       "odds": {
         "nk_odds": 16,
         "kl_odds": 8,
-        "kl_data": 0
+        "kl_data": 16
       },
       "ability": {
         "horse_ids": 16,
