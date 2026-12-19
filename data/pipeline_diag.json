@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-19 00:39:36 JST",
+  "generated_at": "2026-12-19 09:55:46 JST",
   "baba": {
     "cushion_venues": [
       "中京",
@@ -20,7 +20,7 @@
       "race_date": "20261220",
       "odds": {
         "nk_odds": 18,
-        "kl_odds": 0,
+        "kl_odds": 8,
         "kl_data": 0
       },
       "ability": {
@@ -58,7 +58,7 @@
       "race_date": "20261219",
       "odds": {
         "nk_odds": 16,
-        "kl_odds": 0,
+        "kl_odds": 8,
         "kl_data": 0
       },
       "ability": {
@@ -97,14 +97,7 @@
       "race_id": "race_202609050611",
       "name": "朝日杯FS G1 (確定18頭)",
       "problems": [
-        "moisture stale (measured 12月18日（金曜）10時00分, race 20261220)"
-      ]
-    },
-    {
-      "race_id": "race_202606050511",
-      "name": "ターコイズS G3 (確定16頭)",
-      "problems": [
-        "moisture stale (measured 12月18日（金曜）10時30分, race 20261219)"
+        "moisture stale (measured 12月19日（土曜）5時30分, race 20261220)"
       ]
     }
   ],
