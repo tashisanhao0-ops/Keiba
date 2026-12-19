@@ -1107,10 +1107,15 @@ def parse_keibalab_bloodline_table(html):
     """競馬ラボ 出馬表ページの血統行から {馬番: {name, sire, bms}} を抽出する。
 
     ページは馬を列・項目を行とする横持ちテーブルで、血統行の各セルは
-        (母父)<br>馬名 母名 父名<br>△▲△△
-    という書式（見出しセルに「母父 馬名 父名」とある）。従来の正規表現
-    （「父 X 母 Y / 母父： Z」という縦持ちテキストを想定）はこの書式に
-    合わず、parse_keibalab_race_html は常に空辞書を返していた。
+        (母父)
+        馬名
+        母名
+        父名
+        △▲△△（脚質印）
+    という複数行の書式（ブリンカー馬は馬名の次の行に B が入る）。
+    行の見出しセルは「父名 脚質」で、「母父」は見出しに無いため
+    見出しで母父を探すと永遠に見つからない。馬のセルは行の先頭
+    len(馬番行) 個で、後ろには見出し用のセルが並ぶ。
     取れない馬は入れず、呼び出し側は「未取得」のままにする（捏造しない）。
     """
     soup = BeautifulSoup(html, "html.parser")
@@ -1124,7 +1129,7 @@ def parse_keibalab_bloodline_table(html):
             if not cells:
                 continue
             label = cells[-1].get_text(" ", strip=True)
-            if "馬番" in label:
+            if "馬番" in label and num_row is None:
                 nums = []
                 ok = True
                 for c in cells[:-1]:
@@ -1133,22 +1138,27 @@ def parse_keibalab_bloodline_table(html):
                         ok = False
                         break
                     nums.append(int(t))
-                if ok and len(nums) >= 10:
+                if ok and len(nums) >= 10 and max(nums) <= 18:
                     num_row = nums
-            elif "母父" in label and "父名" in label:
-                blood_row = cells[:-1]
-        if num_row and blood_row and len(num_row) == len(blood_row):
-            for num, cell in zip(num_row, blood_row):
+            elif "父名" in label and blood_row is None:
+                # 血統行。見出しは「父名 脚質」。後続の見出し行（3セル）で
+                # 上書きされないよう、最初に見つけた行だけ使う。
+                blood_row = cells
+        if num_row and blood_row and len(blood_row) >= len(num_row):
+            for num, cell in zip(num_row, blood_row[:len(num_row)]):
                 lines = [ln.strip() for ln in cell.get_text("\n", strip=True).split("\n") if ln.strip()]
-                if len(lines) < 2:
+                if len(lines) < 4:
                     continue
                 bms = lines[0].strip()
-                if bms.startswith("(") and bms.endswith(")"):
-                    bms = bms[1:-1].strip()
-                tokens = [t for t in re.split(r"\s+", lines[1].strip()) if t and t != "B"]
-                if len(tokens) < 3 or not bms:
+                if not (bms.startswith("(") and bms.endswith(")")):
                     continue
-                horse_name, _dam, sire = tokens[0], tokens[1], tokens[2]
+                bms = bms[1:-1].strip()
+                # 脚質印（△▲○☆×等の1文字）とブリンカー印 B を除き、
+                # 馬名・母名・父名だけ残す
+                rest = [ln for ln in lines[1:] if len(ln) > 1]
+                if len(rest) < 3 or not bms:
+                    continue
+                horse_name, _dam, sire = rest[0], rest[1], rest[2]
                 bloodline[num] = {"name": horse_name, "sire": sire, "bms": bms}
             if bloodline:
                 break
