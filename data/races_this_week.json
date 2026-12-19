@@ -58,8 +58,8 @@
           "jockey": "幸",
           "trainer": "栗東北出",
           "style": "oikomi",
-          "odds": "87.2倍 (14人気)",
-          "oddsVal": 87.2,
+          "odds": "87.1倍 (14人気)",
+          "oddsVal": 87.1,
           "popularity": 14,
           "speed": 83,
           "stamina": 91,
@@ -72,6 +72,7 @@
           "runsSinceBreak": 4,
           "abilityDetail": {
             "racesUsed": 4,
+            "nDist": null,
             "computed": [
               "speed",
               "stamina",
@@ -79,12 +80,15 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
-          "sire": "タニノフランケル",
-          "bms": "エピファネイア",
+          "sire": "未取得",
+          "bms": "未取得",
           "pedigreeFit": "未取得",
+          "pedigreeDetail": null,
+          "distFitAdj": 92,
           "formEval": "未取得",
           "jockeyRank": "A",
           "jockeyTactic": "幸騎手・追込戦法",
@@ -119,6 +123,7 @@
           "runsSinceBreak": 3,
           "abilityDetail": {
             "racesUsed": 3,
+            "nDist": null,
             "computed": [
               "speed",
               "stamina",
@@ -126,12 +131,15 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 91,
-          "sire": "シスキン",
-          "bms": "ネオユニヴァース",
+          "sire": "未取得",
+          "bms": "未取得",
           "pedigreeFit": "未取得",
+          "pedigreeDetail": null,
+          "distFitAdj": 95,
           "formEval": "好調キープ",
           "jockeyRank": "S+",
           "jockeyTactic": "ルメール騎手・先行戦法",
@@ -152,8 +160,8 @@
           "jockey": "西村淳",
           "trainer": "栗東坂口",
           "style": "senko",
-          "odds": "151.8倍 (17人気)",
-          "oddsVal": 151.8,
+          "odds": "151.4倍 (17人気)",
+          "oddsVal": 151.4,
           "popularity": 17,
           "speed": 83,
           "stamina": 92,
@@ -166,6 +174,7 @@
           "runsSinceBreak": 3,
           "abilityDetail": {
             "racesUsed": 3,
+            "nDist": null,
             "computed": [
               "speed",
               "stamina",
@@ -173,12 +182,15 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 91,
-          "sire": "サトノクラウン",
-          "bms": "ダイワメジャー",
+          "sire": "未取得",
+          "bms": "未取得",
           "pedigreeFit": "未取得",
+          "pedigreeDetail": null,
+          "distFitAdj": 93,
           "formEval": "好調キープ",
           "jockeyRank": "S+",
           "jockeyTactic": "西村淳騎手・先行戦法",
@@ -199,8 +211,8 @@
           "jockey": "戸崎圭",
           "trainer": "美浦斎藤誠",
           "style": "senko",
-          "odds": "5.3倍 (2人気)",
-          "oddsVal": 5.3,
+          "odds": "5.4倍 (2人気)",
+          "oddsVal": 5.4,
           "popularity": 2,
           "speed": 86,
           "stamina": 93,
@@ -213,6 +225,7 @@
           "runsSinceBreak": 2,
           "abilityDetail": {
             "racesUsed": 2,
+            "nDist": null,
             "computed": [
               "speed",
               "stamina",
@@ -220,12 +233,15 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 91,
-          "sire": "シルバーステート",
-          "bms": "Pivotal",
+          "sire": "未取得",
+          "bms": "未取得",
           "pedigreeFit": "未取得",
+          "pedigreeDetail": null,
+          "distFitAdj": 94,
           "formEval": "好調キープ",
           "jockeyRank": "S+",
           "jockeyTactic": "戸崎圭騎手・先行戦法",
@@ -246,8 +262,8 @@
           "jockey": "横山武",
           "trainer": "美浦斎藤誠",
           "style": "sashi",
-          "odds": "34.7倍 (11人気)",
-          "oddsVal": 34.7,
+          "odds": "34.4倍 (11人気)",
+          "oddsVal": 34.4,
           "popularity": 11,
           "speed": 86,
           "stamina": 93,
@@ -260,6 +276,7 @@
           "runsSinceBreak": 2,
           "abilityDetail": {
             "racesUsed": 2,
+            "nDist": null,
             "computed": [
               "speed",
               "stamina",
@@ -267,12 +284,15 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 91,
-          "sire": "コントレイル",
-          "bms": "Dubawi",
+          "sire": "未取得",
+          "bms": "未取得",
           "pedigreeFit": "未取得",
+          "pedigreeDetail": null,
+          "distFitAdj": 94,
           "formEval": "好調キープ",
           "jockeyRank": "S+",
           "jockeyTactic": "横山武騎手・差し戦法",
@@ -293,8 +313,8 @@
           "jockey": "川田将雅",
           "trainer": "栗東前川",
           "style": "senko",
-          "odds": "53.0倍 (12人気)",
-          "oddsVal": 53.0,
+          "odds": "51.0倍 (12人気)",
+          "oddsVal": 51.0,
           "popularity": 12,
           "speed": 87,
           "stamina": 91,
@@ -307,6 +327,7 @@
           "runsSinceBreak": 2,
           "abilityDetail": {
             "racesUsed": 4,
+            "nDist": null,
             "computed": [
               "speed",
               "stamina",
@@ -314,12 +335,15 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 91,
-          "sire": "グレーターロンドン",
-          "bms": "Stroll",
+          "sire": "未取得",
+          "bms": "未取得",
           "pedigreeFit": "未取得",
+          "pedigreeDetail": null,
+          "distFitAdj": 91,
           "formEval": "未取得",
           "jockeyRank": "S+",
           "jockeyTactic": "川田将雅騎手・先行戦法",
@@ -340,8 +364,8 @@
           "jockey": "Ｍデムーロ",
           "trainer": "栗東宮地",
           "style": "senko",
-          "odds": "106.0倍 (15人気)",
-          "oddsVal": 106.0,
+          "odds": "104.4倍 (15人気)",
+          "oddsVal": 104.4,
           "popularity": 15,
           "speed": 83,
           "stamina": 91,
@@ -354,6 +378,7 @@
           "runsSinceBreak": 3,
           "abilityDetail": {
             "racesUsed": 3,
+            "nDist": null,
             "computed": [
               "speed",
               "stamina",
@@ -361,12 +386,15 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 91,
-          "sire": "サリオス",
-          "bms": "ゼンノロブロイ",
+          "sire": "未取得",
+          "bms": "未取得",
           "pedigreeFit": "未取得",
+          "pedigreeDetail": null,
+          "distFitAdj": 92,
           "formEval": "未取得",
           "jockeyRank": "S+",
           "jockeyTactic": "Ｍデムーロ騎手・先行戦法",
@@ -387,8 +415,8 @@
           "jockey": "浜中",
           "trainer": "栗東松永幹",
           "style": "sashi",
-          "odds": "19.7倍 (9人気)",
-          "oddsVal": 19.7,
+          "odds": "20.1倍 (9人気)",
+          "oddsVal": 20.1,
           "popularity": 9,
           "speed": 84,
           "stamina": 92,
@@ -401,6 +429,7 @@
           "runsSinceBreak": 6,
           "abilityDetail": {
             "racesUsed": 6,
+            "nDist": null,
             "computed": [
               "speed",
               "stamina",
@@ -408,12 +437,15 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
-          "sire": "エフフォーリア",
-          "bms": "Unusual Heat",
+          "sire": "未取得",
+          "bms": "未取得",
           "pedigreeFit": "未取得",
+          "pedigreeDetail": null,
+          "distFitAdj": 94,
           "formEval": "好調キープ",
           "jockeyRank": "A",
           "jockeyTactic": "浜中騎手・差し戦法",
@@ -434,8 +466,8 @@
           "jockey": "松若",
           "trainer": "栗東柴田",
           "style": "senko",
-          "odds": "30.9倍 (10人気)",
-          "oddsVal": 30.9,
+          "odds": "28.3倍 (10人気)",
+          "oddsVal": 28.3,
           "popularity": 10,
           "speed": 92,
           "stamina": 92,
@@ -448,6 +480,7 @@
           "runsSinceBreak": 5,
           "abilityDetail": {
             "racesUsed": 5,
+            "nDist": null,
             "computed": [
               "speed",
               "stamina",
@@ -455,12 +488,15 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
-          "sire": "サングレーザー",
-          "bms": "ロードカナロア",
+          "sire": "未取得",
+          "bms": "未取得",
           "pedigreeFit": "未取得",
+          "pedigreeDetail": null,
+          "distFitAdj": 94,
           "formEval": "好調キープ",
           "jockeyRank": "A",
           "jockeyTactic": "松若騎手・先行戦法",
@@ -495,6 +531,7 @@
           "runsSinceBreak": 2,
           "abilityDetail": {
             "racesUsed": 2,
+            "nDist": null,
             "computed": [
               "speed",
               "stamina",
@@ -502,12 +539,15 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 91,
-          "sire": "モズアスコット",
-          "bms": "エンパイアメーカー",
+          "sire": "未取得",
+          "bms": "未取得",
           "pedigreeFit": "未取得",
+          "pedigreeDetail": null,
+          "distFitAdj": 94,
           "formEval": "好調キープ",
           "jockeyRank": "S+",
           "jockeyTactic": "武豊騎手・差し戦法",
@@ -528,8 +568,8 @@
           "jockey": "松山",
           "trainer": "栗東杉山晴",
           "style": "nige",
-          "odds": "4.2倍 (1人気)",
-          "oddsVal": 4.2,
+          "odds": "4.3倍 (1人気)",
+          "oddsVal": 4.3,
           "popularity": 1,
           "speed": 85,
           "stamina": 93,
@@ -542,6 +582,7 @@
           "runsSinceBreak": 3,
           "abilityDetail": {
             "racesUsed": 3,
+            "nDist": null,
             "computed": [
               "speed",
               "stamina",
@@ -549,12 +590,15 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 91,
-          "sire": "サートゥルナーリア",
-          "bms": "ディープインパクト",
+          "sire": "未取得",
+          "bms": "未取得",
           "pedigreeFit": "未取得",
+          "pedigreeDetail": null,
+          "distFitAdj": 95,
           "formEval": "好調キープ",
           "jockeyRank": "S+",
           "jockeyTactic": "松山騎手・逃げ戦法",
@@ -575,8 +619,8 @@
           "jockey": "北村友",
           "trainer": "栗東長谷川",
           "style": "sashi",
-          "odds": "11.1倍 (6人気)",
-          "oddsVal": 11.1,
+          "odds": "11.0倍 (6人気)",
+          "oddsVal": 11.0,
           "popularity": 6,
           "speed": 90,
           "stamina": 90,
@@ -589,9 +633,11 @@
           "runsSinceBreak": null,
           "abilityDetail": null,
           "gate": 86,
-          "sire": "ポエティックフレア",
-          "bms": "トワイニング",
+          "sire": "未取得",
+          "bms": "未取得",
           "pedigreeFit": "未取得",
+          "pedigreeDetail": null,
+          "distFitAdj": null,
           "formEval": "未取得",
           "jockeyRank": "A",
           "jockeyTactic": "北村友騎手・差し戦法",
@@ -626,6 +672,7 @@
           "runsSinceBreak": 2,
           "abilityDetail": {
             "racesUsed": 2,
+            "nDist": null,
             "computed": [
               "speed",
               "stamina",
@@ -633,12 +680,15 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
-          "sire": "シルバーステート",
-          "bms": "キングヘイロー",
+          "sire": "未取得",
+          "bms": "未取得",
           "pedigreeFit": "未取得",
+          "pedigreeDetail": null,
+          "distFitAdj": 94,
           "formEval": "好調キープ",
           "jockeyRank": "A",
           "jockeyTactic": "岩田望騎手・先行戦法",
@@ -659,8 +709,8 @@
           "jockey": "津村",
           "trainer": "美浦柄崎",
           "style": "sashi",
-          "odds": "15.3倍 (8人気)",
-          "oddsVal": 15.3,
+          "odds": "14.9倍 (8人気)",
+          "oddsVal": 14.9,
           "popularity": 8,
           "speed": 88,
           "stamina": 93,
@@ -673,6 +723,7 @@
           "runsSinceBreak": 2,
           "abilityDetail": {
             "racesUsed": 2,
+            "nDist": null,
             "computed": [
               "speed",
               "stamina",
@@ -680,12 +731,15 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
-          "sire": "イスラボニータ",
-          "bms": "ディープインパクト",
+          "sire": "未取得",
+          "bms": "未取得",
           "pedigreeFit": "未取得",
+          "pedigreeDetail": null,
+          "distFitAdj": 94,
           "formEval": "好調キープ",
           "jockeyRank": "A",
           "jockeyTactic": "津村騎手・差し戦法",
@@ -706,8 +760,8 @@
           "jockey": "原",
           "trainer": "栗東高野",
           "style": "sashi",
-          "odds": "143.1倍 (16人気)",
-          "oddsVal": 143.1,
+          "odds": "141.3倍 (16人気)",
+          "oddsVal": 141.3,
           "popularity": 16,
           "speed": 85,
           "stamina": 91,
@@ -720,6 +774,7 @@
           "runsSinceBreak": 2,
           "abilityDetail": {
             "racesUsed": 2,
+            "nDist": null,
             "computed": [
               "speed",
               "stamina",
@@ -727,12 +782,15 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
-          "sire": "Baaeed",
-          "bms": "Medaglia d’Oro",
+          "sire": "未取得",
+          "bms": "未取得",
           "pedigreeFit": "未取得",
+          "pedigreeDetail": null,
+          "distFitAdj": 91,
           "formEval": "未取得",
           "jockeyRank": "A",
           "jockeyTactic": "原騎手・差し戦法",
@@ -753,8 +811,8 @@
           "jockey": "吉村",
           "trainer": "栗東武幸",
           "style": "sashi",
-          "odds": "198.1倍 (18人気)",
-          "oddsVal": 198.1,
+          "odds": "196.2倍 (18人気)",
+          "oddsVal": 196.2,
           "popularity": 18,
           "speed": 85,
           "stamina": 91,
@@ -767,18 +825,22 @@
           "runsSinceBreak": 4,
           "abilityDetail": {
             "racesUsed": 4,
+            "nDist": null,
             "computed": [
               "speed",
               "stamina",
               "spurt",
               "earlySpeed",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
-          "sire": "オルフェーヴル",
-          "bms": "キャプテントゥーレ",
+          "sire": "未取得",
+          "bms": "未取得",
           "pedigreeFit": "未取得",
+          "pedigreeDetail": null,
+          "distFitAdj": 92,
           "formEval": "上昇",
           "jockeyRank": "A",
           "jockeyTactic": "吉村騎手・差し戦法",
@@ -799,8 +861,8 @@
           "jockey": "坂井",
           "trainer": "美浦久保田",
           "style": "sashi",
-          "odds": "10.2倍 (5人気)",
-          "oddsVal": 10.2,
+          "odds": "10.1倍 (5人気)",
+          "oddsVal": 10.1,
           "popularity": 5,
           "speed": 86,
           "stamina": 93,
@@ -813,6 +875,7 @@
           "runsSinceBreak": 2,
           "abilityDetail": {
             "racesUsed": 2,
+            "nDist": null,
             "computed": [
               "speed",
               "stamina",
@@ -820,12 +883,15 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 91,
-          "sire": "インディチャンプ",
-          "bms": "Galileo",
+          "sire": "未取得",
+          "bms": "未取得",
           "pedigreeFit": "未取得",
+          "pedigreeDetail": null,
+          "distFitAdj": 94,
           "formEval": "好調キープ",
           "jockeyRank": "S+",
           "jockeyTactic": "坂井騎手・差し戦法",
@@ -846,8 +912,8 @@
           "jockey": "古川吉",
           "trainer": "栗東四位",
           "style": "sashi",
-          "odds": "55.1倍 (13人気)",
-          "oddsVal": 55.1,
+          "odds": "54.9倍 (13人気)",
+          "oddsVal": 54.9,
           "popularity": 13,
           "speed": 87,
           "stamina": 93,
@@ -860,6 +926,7 @@
           "runsSinceBreak": 2,
           "abilityDetail": {
             "racesUsed": 2,
+            "nDist": null,
             "computed": [
               "speed",
               "stamina",
@@ -867,12 +934,15 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
-          "sire": "ダノンキングリー",
-          "bms": "ノヴェリスト",
+          "sire": "未取得",
+          "bms": "未取得",
           "pedigreeFit": "未取得",
+          "pedigreeDetail": null,
+          "distFitAdj": 94,
           "formEval": "好調キープ",
           "jockeyRank": "A",
           "jockeyTactic": "古川吉騎手・差し戦法",
@@ -950,6 +1020,7 @@
           "runsSinceBreak": 3,
           "abilityDetail": {
             "racesUsed": 8,
+            "nDist": null,
             "computed": [
               "speed",
               "stamina",
@@ -957,12 +1028,15 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 91,
           "sire": "未取得",
           "bms": "未取得",
           "pedigreeFit": "未取得",
+          "pedigreeDetail": null,
+          "distFitAdj": 91,
           "formEval": "上昇",
           "jockeyRank": "S+",
           "jockeyTactic": "マーカンド騎手・差し戦法",
@@ -997,6 +1071,7 @@
           "runsSinceBreak": 4,
           "abilityDetail": {
             "racesUsed": 8,
+            "nDist": null,
             "computed": [
               "speed",
               "stamina",
@@ -1004,12 +1079,15 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 91,
           "sire": "未取得",
           "bms": "未取得",
           "pedigreeFit": "未取得",
+          "pedigreeDetail": null,
+          "distFitAdj": 93,
           "formEval": "未取得",
           "jockeyRank": "S+",
           "jockeyTactic": "武豊騎手・逃げ戦法",
@@ -1044,6 +1122,7 @@
           "runsSinceBreak": 1,
           "abilityDetail": {
             "racesUsed": 8,
+            "nDist": null,
             "computed": [
               "speed",
               "stamina",
@@ -1051,12 +1130,15 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
           "bms": "未取得",
           "pedigreeFit": "未取得",
+          "pedigreeDetail": null,
+          "distFitAdj": 90,
           "formEval": "未取得",
           "jockeyRank": "A",
           "jockeyTactic": "荻野極騎手・追込戦法",
@@ -1091,6 +1173,7 @@
           "runsSinceBreak": 2,
           "abilityDetail": {
             "racesUsed": 8,
+            "nDist": null,
             "computed": [
               "speed",
               "stamina",
@@ -1098,12 +1181,15 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 91,
           "sire": "未取得",
           "bms": "未取得",
           "pedigreeFit": "未取得",
+          "pedigreeDetail": null,
+          "distFitAdj": 92,
           "formEval": "未取得",
           "jockeyRank": "S+",
           "jockeyTactic": "西村淳騎手・差し戦法",
@@ -1138,6 +1224,7 @@
           "runsSinceBreak": 9,
           "abilityDetail": {
             "racesUsed": 8,
+            "nDist": null,
             "computed": [
               "speed",
               "stamina",
@@ -1145,12 +1232,15 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
           "bms": "未取得",
           "pedigreeFit": "未取得",
+          "pedigreeDetail": null,
+          "distFitAdj": 90,
           "formEval": "未取得",
           "jockeyRank": "A",
           "jockeyTactic": "石川騎手・差し戦法",
@@ -1185,6 +1275,7 @@
           "runsSinceBreak": 3,
           "abilityDetail": {
             "racesUsed": 8,
+            "nDist": null,
             "computed": [
               "speed",
               "stamina",
@@ -1192,12 +1283,15 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
           "bms": "未取得",
           "pedigreeFit": "未取得",
+          "pedigreeDetail": null,
+          "distFitAdj": 91,
           "formEval": "未取得",
           "jockeyRank": "A",
           "jockeyTactic": "丹内騎手・差し戦法",
@@ -1232,18 +1326,22 @@
           "runsSinceBreak": 2,
           "abilityDetail": {
             "racesUsed": 8,
+            "nDist": null,
             "computed": [
               "speed",
               "stamina",
               "spurt",
               "earlySpeed",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
           "bms": "未取得",
           "pedigreeFit": "未取得",
+          "pedigreeDetail": null,
+          "distFitAdj": 95,
           "formEval": "未取得",
           "jockeyRank": "A",
           "jockeyTactic": "永野猛騎手・追込戦法",
@@ -1278,6 +1376,7 @@
           "runsSinceBreak": 2,
           "abilityDetail": {
             "racesUsed": 8,
+            "nDist": null,
             "computed": [
               "speed",
               "stamina",
@@ -1285,12 +1384,15 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
           "bms": "未取得",
           "pedigreeFit": "未取得",
+          "pedigreeDetail": null,
+          "distFitAdj": 92,
           "formEval": "未取得",
           "jockeyRank": "A",
           "jockeyTactic": "三浦騎手・追込戦法",
@@ -1325,6 +1427,7 @@
           "runsSinceBreak": 2,
           "abilityDetail": {
             "racesUsed": 8,
+            "nDist": null,
             "computed": [
               "speed",
               "stamina",
@@ -1332,12 +1435,15 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
           "bms": "未取得",
           "pedigreeFit": "未取得",
+          "pedigreeDetail": null,
+          "distFitAdj": 92,
           "formEval": "未取得",
           "jockeyRank": "A",
           "jockeyTactic": "田口騎手・先行戦法",
@@ -1372,6 +1478,7 @@
           "runsSinceBreak": 2,
           "abilityDetail": {
             "racesUsed": 8,
+            "nDist": null,
             "computed": [
               "speed",
               "stamina",
@@ -1379,12 +1486,15 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 91,
           "sire": "未取得",
           "bms": "未取得",
           "pedigreeFit": "未取得",
+          "pedigreeDetail": null,
+          "distFitAdj": 91,
           "formEval": "未取得",
           "jockeyRank": "S+",
           "jockeyTactic": "戸崎圭騎手・差し戦法",
@@ -1419,6 +1529,7 @@
           "runsSinceBreak": 2,
           "abilityDetail": {
             "racesUsed": 8,
+            "nDist": null,
             "computed": [
               "speed",
               "stamina",
@@ -1426,12 +1537,15 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 91,
           "sire": "未取得",
           "bms": "未取得",
           "pedigreeFit": "未取得",
+          "pedigreeDetail": null,
+          "distFitAdj": 91,
           "formEval": "未取得",
           "jockeyRank": "S+",
           "jockeyTactic": "横山典騎手・追込戦法",
@@ -1466,6 +1580,7 @@
           "runsSinceBreak": 1,
           "abilityDetail": {
             "racesUsed": 8,
+            "nDist": null,
             "computed": [
               "speed",
               "stamina",
@@ -1473,12 +1588,15 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 91,
           "sire": "未取得",
           "bms": "未取得",
           "pedigreeFit": "未取得",
+          "pedigreeDetail": null,
+          "distFitAdj": 96,
           "formEval": "好調キープ",
           "jockeyRank": "S+",
           "jockeyTactic": "ルメール騎手・先行戦法",
@@ -1513,6 +1631,7 @@
           "runsSinceBreak": 14,
           "abilityDetail": {
             "racesUsed": 8,
+            "nDist": null,
             "computed": [
               "speed",
               "stamina",
@@ -1520,12 +1639,15 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
           "bms": "未取得",
           "pedigreeFit": "未取得",
+          "pedigreeDetail": null,
+          "distFitAdj": 90,
           "formEval": "未取得",
           "jockeyRank": "A",
           "jockeyTactic": "岩田康騎手・差し戦法",
@@ -1560,6 +1682,7 @@
           "runsSinceBreak": 2,
           "abilityDetail": {
             "racesUsed": 4,
+            "nDist": null,
             "computed": [
               "speed",
               "stamina",
@@ -1567,12 +1690,15 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
           "bms": "未取得",
           "pedigreeFit": "未取得",
+          "pedigreeDetail": null,
+          "distFitAdj": 94,
           "formEval": "好調キープ",
           "jockeyRank": "A",
           "jockeyTactic": "大野騎手・差し戦法",
@@ -1607,6 +1733,7 @@
           "runsSinceBreak": 3,
           "abilityDetail": {
             "racesUsed": 8,
+            "nDist": null,
             "computed": [
               "speed",
               "stamina",
@@ -1614,12 +1741,15 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
           "bms": "未取得",
           "pedigreeFit": "未取得",
+          "pedigreeDetail": null,
+          "distFitAdj": 92,
           "formEval": "上昇",
           "jockeyRank": "A",
           "jockeyTactic": "小林美騎手・先行戦法",
@@ -1654,6 +1784,7 @@
           "runsSinceBreak": 6,
           "abilityDetail": {
             "racesUsed": 8,
+            "nDist": null,
             "computed": [
               "speed",
               "stamina",
@@ -1661,12 +1792,15 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 91,
           "sire": "未取得",
           "bms": "未取得",
           "pedigreeFit": "未取得",
+          "pedigreeDetail": null,
+          "distFitAdj": 91,
           "formEval": "未取得",
           "jockeyRank": "S+",
           "jockeyTactic": "横山武騎手・先行戦法",
@@ -1682,8 +1816,8 @@
     }
   },
   "status": "confirmed",
-  "last_updated": "2026-12-20 00:44:20 JST",
+  "last_updated": "2026-12-20 04:37:35 JST",
   "week_range": "12/19〜12/20",
-  "fetched_label": "12/19〜12/20の重賞（12/20 00:44取得）",
+  "fetched_label": "12/19〜12/20の重賞（12/20 04:37取得）",
   "update_cycle": "毎週自動同期 v8 (過去走実績ベース能力値＋適性内訳・テン・ローテーション + netkeibaオッズAPI + 調教実データ + JRA馬場実測 + 先行レースバイアス判定)"
 }

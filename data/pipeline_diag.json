@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-20 00:44:20 JST",
+  "generated_at": "2026-12-20 04:37:35 JST",
   "baba": {
     "cushion_venues": [
       "中京",
@@ -20,23 +20,23 @@
       "race_date": "20261220",
       "odds": {
         "nk_odds": 18,
-        "kl_odds": 8,
-        "kl_data": 18
+        "kl_odds": 0,
+        "kl_data": 0
       },
       "ability": {
         "horse_ids": 18,
-        "fetch_ok": 18,
-        "parse_rows": 18,
-        "usable": 17,
-        "ability": 17,
-        "carried_over": 0,
-        "fetch_aborted": false,
+        "fetch_ok": 0,
+        "parse_rows": 0,
+        "usable": 0,
+        "ability": 0,
+        "carried_over": 17,
+        "fetch_aborted": true,
         "fetch_skipped": false,
         "fetch_decision": "取得時間帯内（金17時〜／土日月11時まで）",
         "first_fail": {
-          "num": 12,
-          "horse_id": "2024107034",
-          "reason": "2024107034: parsed 1 rows but usable=1 (<2)"
+          "num": 1,
+          "horse_id": "2024103936",
+          "reason": "2024103936: fetch/parse exception: 403 Client Error: Forbidden for url: https://db.netkeiba.com/horse/result/2024103936/"
         }
       },
       "training": 18,
@@ -58,17 +58,17 @@
       "race_date": "20261219",
       "odds": {
         "nk_odds": 16,
-        "kl_odds": 8,
-        "kl_data": 16
+        "kl_odds": 0,
+        "kl_data": 0
       },
       "ability": {
         "horse_ids": 16,
-        "fetch_ok": 16,
-        "parse_rows": 16,
-        "usable": 16,
-        "ability": 16,
-        "carried_over": 0,
-        "fetch_aborted": false,
+        "fetch_ok": 0,
+        "parse_rows": 0,
+        "usable": 0,
+        "ability": 0,
+        "carried_over": 16,
+        "fetch_aborted": true,
         "fetch_skipped": false,
         "fetch_decision": "取得時間帯内（金17時〜／土日月11時まで）",
         "first_fail": null
@@ -85,6 +85,12 @@
         "racesUsed": 0
       }
     }
+  },
+  "ability_fetch_aborted": {
+    "threshold": 5,
+    "race_id": "202609050611",
+    "aborted_at_horse_id": "2024106633",
+    "reason": "403が5頭連続したため過去走取得を打ち切り、前回値保持に回した"
   },
   "baba_alerts": [
     {
