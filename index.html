@@ -4272,7 +4272,7 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
             <!-- 近走実績 -->
             <div class="bg-slate-950/80 p-2.5 rounded-xl border border-slate-800/80">
               <span class="text-[10px] text-blue-400 font-bold block mb-0.5 flex items-center gap-1">🏆 近走3走実績</span>
-              <p class="text-slate-200 text-[11px] truncate font-mono-num font-semibold">${(h.recentRuns || ['近走好走']).join(' ｜ ')}</p>
+              <p class="text-slate-200 text-[11px] truncate font-mono-num font-semibold">${h.recentRuns && h.recentRuns.length ? h.recentRuns.map(r => `${(r.date || '').replace(/^\d{4}[\/.-]/, '')} ${r.race} ${r.finish}着`).join(' ｜ ') : '未取得'}</p>
               <span class="text-[10px] text-slate-400 block mt-0.5">充実度: <strong class="text-amber-300 font-bold">${h.formEval || '安定'}</strong></span>
             </div>
 
@@ -4296,6 +4296,7 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
                 'bg-blue-500/20 text-blue-400 border-blue-500/40'
               }">調教: ${h.trainingGrade}</span>
             </div>
+            <p class="text-slate-300 text-[11px] leading-relaxed">短評: ${h.trainingComment || '未取得'}</p>
           </div>
 
           <div class="bg-slate-950/60 rounded-xl p-2.5 border border-slate-800/60 text-xs flex items-start gap-2">

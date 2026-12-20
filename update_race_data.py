@@ -473,7 +473,7 @@ def parse_horse_results_html(html):
 
     header = [_norm(th.get_text(" ", strip=True)) for th in rows[0].select("th, td")]
     col = {}
-    for key in ("日付", "頭数", "着順", "距離", "馬場", "タイム", "通過", "上り"):
+    for key in ("日付", "レース名", "頭数", "着順", "距離", "馬場", "タイム", "通過", "上り"):
         for i, htxt in enumerate(header):
             if htxt == key:
                 col[key] = i
@@ -513,6 +513,7 @@ def parse_horse_results_html(html):
         cond = next((c for c in ("稍重", "不良", "良", "重") if c in (cond_raw or "")), "良")
         results.append({
             "date": tds[col["日付"]] if "日付" in col else "",
+            "race_name": (tds[col["レース名"]] if "レース名" in col else "").strip(),
             "surface": dist_m.group(1),
             "distance": int(dist_m.group(2)),
             "condition": cond,
@@ -525,6 +526,29 @@ def parse_horse_results_html(html):
 
     results.sort(key=lambda r: r["date"], reverse=True)
     return results
+
+
+def build_recent_runs(history, n=3):
+    """過去走リスト（新しい順）から直近n走の表示用レコードを作る。
+    レース名・日付・着順・頭数・馬場種別・距離だけを使う（実ページの値のみ）。
+    履歴が無ければ None を返し、呼び出し側は recentRuns を入れない（表示側で
+    「未取得」。捏造しない）。能力値の算出可否（2走以上）とは無関係に、取れた
+    走はそのまま出す（1走しかない馬でも1走分だけ表示する）。"""
+    if not history:
+        return None
+    runs = []
+    for r in history[:n]:
+        if not r.get("finish"):
+            continue
+        runs.append({
+            "date": r.get("date") or "",
+            "race": (r.get("race_name") or "").strip(),
+            "finish": r["finish"],
+            "field": r.get("field"),
+            "surface": r.get("surface") or "",
+            "distance": r.get("distance"),
+        })
+    return runs or None
 
 
 def parse_race_meta(html):
@@ -841,6 +865,45 @@ def load_previous_baba_index(path=None):
             entry["cushionDetail"] = dict(cd)
         if entry:
             index[race_id] = entry
+    return index
+
+
+def load_previous_kl_index(path=None):
+    """既存 races_this_week.json から前回血統（父・母父）の索引を作る。
+
+    返り値は {レースID（"race_<race_id>"）: {馬番: {"name":..., "sire":..., "bms":...}}}。
+    実測の父（"未取得"でないもの）がある馬だけを対象にする。2026-12-20 12:48の
+    実行で keibalab 取得が kl_data=0 となり、朝入っていた血統データが丸ごと
+    消えた事故の対策。能力値・馬場実測の前回値保持と同じ思想。
+    ファイルが無い・壊れている場合は空dict（保持なしで従来通り進む）。"""
+    path = path or OUTPUT_FILE
+    index = {}
+    try:
+        with open(path, encoding="utf-8") as f:
+            prev = json.load(f)
+    except Exception as e:
+        print(f"  previous kl index: 前回データを読めないため保持なしで進む ({e})")
+        return index
+    races = prev.get("races") or {}
+    race_list = list(races.values()) if isinstance(races, dict) else races
+    for race in race_list:
+        if not isinstance(race, dict):
+            continue
+        race_id = race.get("id")
+        if not race_id:
+            continue
+        horses = {}
+        for h in race.get("horses") or []:
+            if not isinstance(h, dict) or not h.get("name"):
+                continue
+            sire = h.get("sire")
+            bms = h.get("bms")
+            if not sire or sire == "未取得" or not bms or bms == "未取得":
+                continue
+            if isinstance(h.get("num"), int):
+                horses[h["num"]] = {"name": h["name"], "sire": sire, "bms": bms}
+        if horses:
+            index[race_id] = horses
     return index
 
 
@@ -1660,13 +1723,14 @@ def fetch_track_bias(race_id, track_type, result_cache=None):
     return judge_track_bias(results)
 
 
-def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", race_date="", kl_data=None, kl_odds=None, nk_odds=None, ability_map=None, training_map=None, baba_info=None):
+def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", race_date="", kl_data=None, kl_odds=None, nk_odds=None, ability_map=None, training_map=None, baba_info=None, recent_map=None):
     soup = BeautifulSoup(html, "html.parser")
     kl_data = kl_data or {}
     kl_odds = kl_odds or {}
     nk_odds = nk_odds or {}
     ability_map = ability_map or {}
     training_map = training_map or {}
+    recent_map = recent_map or {}
 
     title_el = soup.select_one(".RaceName")
     race_name = title_el.get_text(" ", strip=True) if title_el else f"重賞レース ({race_id})"
@@ -1946,6 +2010,10 @@ def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", race_date="",
             "trainingTime": "未取得",
             "trainingGrade": tr["grade"] if tr_ok else "B",
             "trainingComment": tr["comment"] if tr_ok else "未取得",
+            # 近走3走: update_race で過去走リストから作った直近3走（レース名・
+            # 日付・着順・頭数・馬場種別・距離）。取れない馬は None＝表示側で
+            # 「未取得」（捏造しない。前回値保持は update_race 側で行う）
+            "recentRuns": recent_map.get(h["num"]),
             "last3F_record": (f"{ab['latest_last3f']}s" if ab.get("latest_last3f") else (f"{h['avg_3f']}s" if h["avg_3f"] else "未取得")),
             "comment": f"{'確定' if is_confirmed else '登録'}{h['waku']}枠{h['num']}番({style_label})。{jockey}騎手で{race_name}へ挑む。"
         })
@@ -2072,6 +2140,12 @@ def update_race(now_jst=None):
     prev_baba_index = load_previous_baba_index()
     if prev_baba_index:
         print(f"  previous baba index: {len(prev_baba_index)}レース分の前回馬場値を保持候補として読み込み")
+    # 血統の前回値保持: keibalab取得が0頭だった実行（2026-12-20 12:48）で
+    # 朝入っていた血統データが丸ごと消えた事故の対策。能力値・馬場実測の
+    # 前回値保持と同じ思想で、前回ファイルの実測の父・母父を引き継ぐ
+    prev_kl_index = load_previous_kl_index()
+    if prev_kl_index:
+        print(f"  previous kl index: {sum(len(v) for v in prev_kl_index.values())}頭分の前回血統を保持候補として読み込み")
     # 連続403の打ち切り状態はレースをまたいで共有する（ブロックはIP単位で
     # 続くため、レースが変わっても叩き直さない）
     history_fetch_state = {"consecutive_403": 0, "aborted": False}
@@ -2116,6 +2190,25 @@ def update_race(now_jst=None):
                 "kl_odds": len(kl_odds),
                 "kl_data": len(kl_data),
             }
+            # 血統の前回値保持: 今回 keibalab から父・母父が取れなかった馬は、
+            # 前回ファイルの実測値を馬番ごとに引き継ぐ（名前の一致は
+            # parse_shutuba_html 側の kl_name_ok でもう一度確認されるため、
+            # 別馬の父が付くことはない）。取れた馬は上書きしない。
+            prev_kl_race = prev_kl_index.get(f"race_{rid}") or {}
+            kl_carried = 0
+            for _num, _prev in prev_kl_race.items():
+                _cur = kl_data.get(_num) or {}
+                if _cur.get("sire") and _cur.get("sire") != "未取得":
+                    continue
+                _merged = dict(_cur)
+                _merged["name"] = _prev["name"]
+                _merged["sire"] = _prev["sire"]
+                _merged["bms"] = _prev["bms"]
+                kl_data[_num] = _merged
+                kl_carried += 1
+            if kl_carried:
+                print(f"  kl carry-over ({rid}): 前回血統を{kl_carried}頭分引き継ぎ")
+            race_diag["odds"]["kl_carried_over"] = kl_carried
 
             html = fetch_html(f"https://race.netkeiba.com/race/shutuba.html?race_id={rid}")
 
@@ -2281,7 +2374,33 @@ def update_race(now_jst=None):
                 race_diag["training_error"] = str(oe)
             race_diag["training"] = len(training_map)
 
-            parsed = parse_shutuba_html(html, rid, grade_hint=grade, date_hint=date_str, race_date=yyyymmdd, kl_data=kl_data, kl_odds=kl_odds, nk_odds=nk_odds, ability_map=ability_map, training_map=training_map, baba_info=baba_info)
+            # 近走3走: 今回取得できた過去走リストから直近3走を取り、馬番ごとに
+            # 持たせる（parse_shutuba_html へ recent_map で渡す）。
+            # 取得できなかった馬は前回データの recentRuns を引き継ぐ（能力値の
+            # 前回値保持と同じ考え方。日付入りなので鮮度は判別できる）。
+            # どちらも無ければ recentRuns は入らない＝表示側で「未取得」
+            # （捏造しない）。失敗しても出馬表パースを壊さないよう独立した
+            # try で隔離する。
+            recent_map = {}
+            try:
+                for num, hid in (horse_ids or {}).items():
+                    hist = history_cache.get(hid)
+                    if hist:
+                        rr = build_recent_runs(hist)
+                        if rr:
+                            recent_map[num] = rr
+                if prev_race:
+                    for num, name in extract_horse_names(html).items():
+                        if num in recent_map:
+                            continue
+                        prev_horse = prev_race.get(name)
+                        if prev_horse and isinstance(prev_horse.get("recentRuns"), list) and prev_horse["recentRuns"]:
+                            recent_map[num] = prev_horse["recentRuns"]
+            except Exception as re_:
+                print(f"recent runs warning ({rid}): {re_}")
+            race_diag["recent_runs"] = len(recent_map)
+
+            parsed = parse_shutuba_html(html, rid, grade_hint=grade, date_hint=date_str, race_date=yyyymmdd, kl_data=kl_data, kl_odds=kl_odds, nk_odds=nk_odds, ability_map=ability_map, training_map=training_map, baba_info=baba_info, recent_map=recent_map)
             if parsed and len(parsed["horses"]) >= 5:
                 # 馬場実測の前回値保持: 今回のJRA取得で欠けた項目は前回ファイルの
                 # 実測値で補う（今回取れた値は上書きしない）。これが無いと取得
