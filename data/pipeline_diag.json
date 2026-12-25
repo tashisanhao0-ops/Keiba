@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-25 13:57:09 JST",
+  "generated_at": "2026-12-25 16:38:53 JST",
   "baba": {
     "cushion_venues": [
       "中京",
@@ -26,22 +26,22 @@
       },
       "ability": {
         "horse_ids": 17,
-        "fetch_ok": 0,
-        "parse_rows": 0,
-        "usable": 0,
-        "ability": 0,
+        "fetch_ok": 17,
+        "parse_rows": 17,
+        "usable": 15,
+        "ability": 15,
         "carried_over": 0,
-        "fetch_aborted": true,
+        "fetch_aborted": false,
         "fetch_skipped": false,
         "fetch_decision": "時間帯外だが算出済み能力値が無いため初回取得を試みる",
         "first_fail": {
-          "num": 1,
-          "horse_id": "2024106455",
-          "reason": "2024106455: fetch/parse exception: 403 Client Error: Forbidden for url: https://db.netkeiba.com/horse/result/2024106455/"
+          "num": 14,
+          "horse_id": "2024104321",
+          "reason": "2024104321: parsed 1 rows but usable=1 (<2)"
         }
       },
       "training": 17,
-      "recent_runs": 0,
+      "recent_runs": 17,
       "horses": 17,
       "baba": {
         "cushionValue": true,
@@ -66,18 +66,18 @@
       },
       "ability": {
         "horse_ids": 16,
-        "fetch_ok": 0,
-        "parse_rows": 0,
-        "usable": 0,
-        "ability": 0,
+        "fetch_ok": 16,
+        "parse_rows": 16,
+        "usable": 16,
+        "ability": 16,
         "carried_over": 0,
-        "fetch_aborted": true,
+        "fetch_aborted": false,
         "fetch_skipped": false,
         "fetch_decision": "時間帯外だが算出済み能力値が無いため初回取得を試みる",
         "first_fail": null
       },
       "training": 16,
-      "recent_runs": 0,
+      "recent_runs": 16,
       "horses": 16,
       "baba": {
         "cushionValue": true,
@@ -102,18 +102,18 @@
       },
       "ability": {
         "horse_ids": 14,
-        "fetch_ok": 0,
-        "parse_rows": 0,
-        "usable": 0,
-        "ability": 0,
+        "fetch_ok": 14,
+        "parse_rows": 14,
+        "usable": 14,
+        "ability": 14,
         "carried_over": 0,
-        "fetch_aborted": true,
+        "fetch_aborted": false,
         "fetch_skipped": false,
         "fetch_decision": "時間帯外だが算出済み能力値が無いため初回取得を試みる",
         "first_fail": null
       },
       "training": 14,
-      "recent_runs": 0,
+      "recent_runs": 14,
       "horses": 14,
       "baba": {
         "cushionValue": true,
@@ -125,12 +125,6 @@
         "racesUsed": 0
       }
     }
-  },
-  "ability_fetch_aborted": {
-    "threshold": 5,
-    "race_id": "202606050711",
-    "aborted_at_horse_id": "2024103593",
-    "reason": "403が5頭連続したため過去走取得を打ち切り、前回値保持に回した"
   },
   "baba_alerts": [
     {
