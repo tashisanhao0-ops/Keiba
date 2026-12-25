@@ -72,7 +72,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -140,7 +141,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 91,
           "sire": "未取得",
@@ -216,7 +218,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -284,7 +287,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -360,7 +364,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 91,
           "sire": "未取得",
@@ -436,7 +441,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 91,
           "sire": "未取得",
@@ -504,7 +510,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -580,7 +587,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 91,
           "sire": "未取得",
@@ -656,7 +664,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -732,7 +741,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -808,7 +818,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 91,
           "sire": "未取得",
@@ -876,7 +887,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 91,
           "sire": "未取得",
@@ -952,7 +964,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -1033,16 +1046,7 @@
           "trainingTime": "未取得",
           "trainingGrade": "B",
           "trainingComment": "仕上上々",
-          "recentRuns": [
-            {
-              "date": "2026/10/25",
-              "race": "2歳新馬",
-              "finish": 1,
-              "field": 8,
-              "surface": "芝",
-              "distance": 1800
-            }
-          ],
+          "recentRuns": null,
           "last3F_record": "未取得",
           "comment": "確定7枠14番(差し)。岩田望騎手でホープフルS G1へ挑む。"
         },
@@ -1082,16 +1086,7 @@
           "trainingTime": "未取得",
           "trainingGrade": "B",
           "trainingComment": "上積十分",
-          "recentRuns": [
-            {
-              "date": "2026/11/14",
-              "race": "2歳新馬",
-              "finish": 1,
-              "field": 11,
-              "surface": "芝",
-              "distance": 2000
-            }
-          ],
+          "recentRuns": null,
           "last3F_record": "未取得",
           "comment": "確定8枠15番(差し)。Ｃデムーロ騎手でホープフルS G1へ挑む。"
         },
@@ -1126,7 +1121,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -1202,7 +1198,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -1321,7 +1318,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 91,
           "sire": "未取得",
@@ -1397,7 +1395,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 91,
           "sire": "未取得",
@@ -1473,7 +1472,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -1549,7 +1549,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -1625,7 +1626,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -1701,7 +1703,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 91,
           "sire": "未取得",
@@ -1778,7 +1781,8 @@
               "surfaceFit",
               "distFit",
               "heavyFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -1854,7 +1858,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 91,
           "sire": "未取得",
@@ -1930,7 +1935,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 91,
           "sire": "未取得",
@@ -2006,7 +2012,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 91,
           "sire": "未取得",
@@ -2083,7 +2090,8 @@
               "surfaceFit",
               "distFit",
               "heavyFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -2159,7 +2167,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -2235,7 +2244,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 91,
           "sire": "未取得",
@@ -2312,7 +2322,8 @@
               "surfaceFit",
               "distFit",
               "heavyFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -2388,7 +2399,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 91,
           "sire": "未取得",
@@ -2442,8 +2454,8 @@
           "jockey": "スミヨン",
           "trainer": "海外グラファー",
           "style": "sashi",
-          "odds": "10.1倍 (6人気)",
-          "oddsVal": 10.1,
+          "odds": "10.2倍 (6人気)",
+          "oddsVal": 10.2,
           "popularity": 6,
           "speed": 83,
           "stamina": 91,
@@ -2464,7 +2476,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 91,
           "sire": "未取得",
@@ -2583,7 +2596,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 91,
           "sire": "未取得",
@@ -2659,7 +2673,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -2735,7 +2750,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -2811,7 +2827,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -2887,7 +2904,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 91,
           "sire": "未取得",
@@ -2963,7 +2981,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -3039,7 +3058,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -3115,7 +3135,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -3191,7 +3212,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 91,
           "sire": "未取得",
@@ -3267,7 +3289,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -3343,7 +3366,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -3419,7 +3443,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 91,
           "sire": "未取得",
@@ -3495,7 +3520,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -3571,7 +3597,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -3620,8 +3647,8 @@
     }
   },
   "status": "confirmed",
-  "last_updated": "2026-12-25 16:38:53 JST",
+  "last_updated": "2026-12-25 17:16:41 JST",
   "week_range": "12/26〜12/27",
-  "fetched_label": "12/26〜12/27の重賞（12/25 16:38取得）",
+  "fetched_label": "12/26〜12/27の重賞（12/25 17:16取得）",
   "update_cycle": "毎週自動同期 v8 (過去走実績ベース能力値＋適性内訳・テン・ローテーション + netkeibaオッズAPI + 調教実データ + JRA馬場実測 + 先行レースバイアス判定)"
 }
