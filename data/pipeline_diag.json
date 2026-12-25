@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-20 18:56:11 JST",
+  "generated_at": "2026-12-25 13:57:09 JST",
   "baba": {
     "cushion_venues": [
       "中京",
@@ -13,32 +13,36 @@
     ]
   },
   "races": {
-    "202609050611": {
-      "race_id": "202609050611",
-      "title": "11R 朝日杯FS 15:40 芝1600m 18頭",
+    "202606050711": {
+      "race_id": "202606050711",
+      "title": "11R ホープフルS 15:45 芝2000m 17頭",
       "grade": "G1",
-      "race_date": "20261220",
+      "race_date": "20261226",
       "odds": {
-        "nk_odds": 18,
-        "kl_odds": 8,
-        "kl_data": 18,
-        "kl_carried_over": 18
+        "nk_odds": 17,
+        "kl_odds": 0,
+        "kl_data": 0,
+        "kl_carried_over": 0
       },
       "ability": {
-        "horse_ids": 18,
+        "horse_ids": 17,
         "fetch_ok": 0,
         "parse_rows": 0,
         "usable": 0,
         "ability": 0,
-        "carried_over": 17,
-        "fetch_aborted": false,
-        "fetch_skipped": true,
-        "fetch_decision": "取得時間帯外（金17時〜／土日月11時まで以外）のため過去走取得をスキップし前回値を保持",
-        "first_fail": null
+        "carried_over": 0,
+        "fetch_aborted": true,
+        "fetch_skipped": false,
+        "fetch_decision": "時間帯外だが算出済み能力値が無いため初回取得を試みる",
+        "first_fail": {
+          "num": 1,
+          "horse_id": "2024106455",
+          "reason": "2024106455: fetch/parse exception: 403 Client Error: Forbidden for url: https://db.netkeiba.com/horse/result/2024106455/"
+        }
       },
-      "training": 18,
+      "training": 17,
       "recent_runs": 0,
-      "horses": 18,
+      "horses": 17,
       "baba": {
         "cushionValue": true,
         "moisture": true,
@@ -49,15 +53,15 @@
         "racesUsed": 0
       }
     },
-    "202606050511": {
-      "race_id": "202606050511",
-      "title": "11R ターコイズS 15:45 芝1600m 16頭",
-      "grade": "G3",
-      "race_date": "20261219",
+    "202606050811": {
+      "race_id": "202606050811",
+      "title": "11R 有馬記念 15:40 芝2500m 16頭",
+      "grade": "G1",
+      "race_date": "20261227",
       "odds": {
         "nk_odds": 16,
-        "kl_odds": 8,
-        "kl_data": 16,
+        "kl_odds": 0,
+        "kl_data": 0,
         "kl_carried_over": 0
       },
       "ability": {
@@ -66,10 +70,10 @@
         "parse_rows": 0,
         "usable": 0,
         "ability": 0,
-        "carried_over": 16,
-        "fetch_aborted": false,
-        "fetch_skipped": true,
-        "fetch_decision": "取得時間帯外（金17時〜／土日月11時まで以外）のため過去走取得をスキップし前回値を保持",
+        "carried_over": 0,
+        "fetch_aborted": true,
+        "fetch_skipped": false,
+        "fetch_decision": "時間帯外だが算出済み能力値が無いため初回取得を試みる",
         "first_fail": null
       },
       "training": 16,
@@ -84,17 +88,73 @@
         "verdict": "flat",
         "racesUsed": 0
       }
+    },
+    "202609050711": {
+      "race_id": "202609050711",
+      "title": "11R 阪神C 15:20 芝1400m 14頭",
+      "grade": "G2",
+      "race_date": "20261226",
+      "odds": {
+        "nk_odds": 14,
+        "kl_odds": 0,
+        "kl_data": 0,
+        "kl_carried_over": 0
+      },
+      "ability": {
+        "horse_ids": 14,
+        "fetch_ok": 0,
+        "parse_rows": 0,
+        "usable": 0,
+        "ability": 0,
+        "carried_over": 0,
+        "fetch_aborted": true,
+        "fetch_skipped": false,
+        "fetch_decision": "時間帯外だが算出済み能力値が無いため初回取得を試みる",
+        "first_fail": null
+      },
+      "training": 14,
+      "recent_runs": 0,
+      "horses": 14,
+      "baba": {
+        "cushionValue": true,
+        "moisture": true,
+        "carried_over": false
+      },
+      "track_bias": {
+        "verdict": "flat",
+        "racesUsed": 0
+      }
     }
+  },
+  "ability_fetch_aborted": {
+    "threshold": 5,
+    "race_id": "202606050711",
+    "aborted_at_horse_id": "2024103593",
+    "reason": "403が5頭連続したため過去走取得を打ち切り、前回値保持に回した"
   },
   "baba_alerts": [
     {
-      "race_id": "race_202606050511",
-      "name": "ターコイズS G3 (確定16頭)",
+      "race_id": "race_202606050711",
+      "name": "ホープフルS G1 (確定17頭)",
       "problems": [
-        "moisture stale (measured 12月20日（日曜）6時00分, race 20261219)"
+        "moisture stale (measured 12月25日（金曜）10時30分, race 20261226)"
+      ]
+    },
+    {
+      "race_id": "race_202606050811",
+      "name": "有馬記念 G1 (確定16頭)",
+      "problems": [
+        "moisture stale (measured 12月25日（金曜）10時30分, race 20261227)"
+      ]
+    },
+    {
+      "race_id": "race_202609050711",
+      "name": "阪神C G2 (確定14頭)",
+      "problems": [
+        "moisture stale (measured 12月25日（金曜）10時00分, race 20261226)"
       ]
     }
   ],
   "result": "ok",
-  "races_fetched": 2
+  "races_fetched": 3
 }
