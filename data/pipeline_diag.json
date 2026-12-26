@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-26 21:41:03 JST",
+  "generated_at": "2026-12-27 02:57:15 JST",
   "baba": {
     "cushion_venues": [
       "中京",
@@ -20,24 +20,28 @@
       "race_date": "20261226",
       "odds": {
         "nk_odds": 17,
-        "kl_odds": 8,
-        "kl_data": 17,
+        "kl_odds": 0,
+        "kl_data": 0,
         "kl_carried_over": 0
       },
       "ability": {
         "horse_ids": 17,
-        "fetch_ok": 0,
-        "parse_rows": 0,
-        "usable": 0,
-        "ability": 0,
-        "carried_over": 15,
+        "fetch_ok": 17,
+        "parse_rows": 17,
+        "usable": 15,
+        "ability": 15,
+        "carried_over": 0,
         "fetch_aborted": false,
-        "fetch_skipped": true,
-        "fetch_decision": "取得時間帯外（金17時〜／土日月11時まで以外）のため過去走取得をスキップし前回値を保持",
-        "first_fail": null
+        "fetch_skipped": false,
+        "fetch_decision": "取得時間帯内（金17時〜／土日月11時まで）",
+        "first_fail": {
+          "num": 14,
+          "horse_id": "2024104321",
+          "reason": "2024104321: parsed 1 rows but usable=1 (<2)"
+        }
       },
       "training": 17,
-      "recent_runs": 15,
+      "recent_runs": 17,
       "horses": 17,
       "baba": {
         "cushionValue": true,
@@ -56,20 +60,20 @@
       "race_date": "20261227",
       "odds": {
         "nk_odds": 16,
-        "kl_odds": 8,
+        "kl_odds": 0,
         "kl_data": 0,
         "kl_carried_over": 0
       },
       "ability": {
         "horse_ids": 16,
-        "fetch_ok": 0,
-        "parse_rows": 0,
-        "usable": 0,
-        "ability": 0,
-        "carried_over": 16,
+        "fetch_ok": 16,
+        "parse_rows": 16,
+        "usable": 16,
+        "ability": 16,
+        "carried_over": 0,
         "fetch_aborted": false,
-        "fetch_skipped": true,
-        "fetch_decision": "取得時間帯外（金17時〜／土日月11時まで以外）のため過去走取得をスキップし前回値を保持",
+        "fetch_skipped": false,
+        "fetch_decision": "取得時間帯内（金17時〜／土日月11時まで）",
         "first_fail": null
       },
       "training": 16,
@@ -92,20 +96,20 @@
       "race_date": "20261226",
       "odds": {
         "nk_odds": 14,
-        "kl_odds": 8,
-        "kl_data": 14,
+        "kl_odds": 0,
+        "kl_data": 0,
         "kl_carried_over": 0
       },
       "ability": {
         "horse_ids": 14,
-        "fetch_ok": 0,
-        "parse_rows": 0,
-        "usable": 0,
-        "ability": 0,
-        "carried_over": 14,
+        "fetch_ok": 14,
+        "parse_rows": 14,
+        "usable": 14,
+        "ability": 14,
+        "carried_over": 0,
         "fetch_aborted": false,
-        "fetch_skipped": true,
-        "fetch_decision": "取得時間帯外（金17時〜／土日月11時まで以外）のため過去走取得をスキップし前回値を保持",
+        "fetch_skipped": false,
+        "fetch_decision": "取得時間帯内（金17時〜／土日月11時まで）",
         "first_fail": null
       },
       "training": 14,
