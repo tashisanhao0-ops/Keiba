@@ -827,6 +827,181 @@
    "raceName": "朝日杯フューチュリティステークス",
    "sims": 5000,
    "trackCondition": "稍重"
+  },
+  {
+   "actual": [
+    {
+     "name": "スタースポット",
+     "num": 11,
+     "odds": 11.6,
+     "popularity": 5,
+     "rank": 1
+    },
+    {
+     "name": "アゴルディーノ",
+     "num": 13,
+     "odds": 33.4,
+     "popularity": 7,
+     "rank": 2
+    },
+    {
+     "name": "オンユアマークス",
+     "num": 2,
+     "odds": 3.1,
+     "popularity": 2,
+     "rank": 3
+    },
+    {
+     "name": "ショウナンガレオン",
+     "num": 4,
+     "odds": 2.7,
+     "popularity": 1,
+     "rank": 4
+    },
+    {
+     "name": "ソブリオ",
+     "num": 15,
+     "odds": 6.3,
+     "popularity": 3,
+     "rank": 5
+    }
+   ],
+   "course": "中山 芝2000m",
+   "date": "2026-12-26",
+   "grade": "G1",
+   "lesson": "軸◎2オンユアマークスは3着に来たが、1・2着はシム6位11スタースポット（勝率7.6%）と7位13アゴルディーノ（7.5%）で、3連単115,730円の大波乱となり買い目29点・2,900円は全ハズレ。シム2位12は7着、3位6は15着とシム上位が沈み、稍重のタフな馬場で前が止まらなかった流れも読み切れなかった。2歳G1ではシム6〜7位・複勝率25%前後の馬も3連複のヒモ候補に残す余地がある。武豊のJRA平地G1完全制覇は3着でお預けとなった。",
+   "paddockPicks": [
+    4,
+    12,
+    11,
+    1,
+    7
+   ],
+   "predictions": [
+    {
+     "name": "オンユアマークス",
+     "num": 2,
+     "odds": 3.1,
+     "popularity": 2,
+     "rank": 1,
+     "winRate": 21.6
+    },
+    {
+     "name": "ショウナンバトレニ",
+     "num": 12,
+     "odds": 54.5,
+     "popularity": 10,
+     "rank": 2,
+     "winRate": 11.8
+    },
+    {
+     "name": "サトノセブンス",
+     "num": 6,
+     "odds": 57.0,
+     "popularity": 11,
+     "rank": 3,
+     "winRate": 11.3
+    },
+    {
+     "name": "ショウナンガレオン",
+     "num": 4,
+     "odds": 2.7,
+     "popularity": 1,
+     "rank": 4,
+     "winRate": 10.7
+    },
+    {
+     "name": "ノヴァヴェローチェ",
+     "num": 1,
+     "odds": 8.3,
+     "popularity": 4,
+     "rank": 5,
+     "winRate": 9.6
+    }
+   ],
+   "raceName": "ホープフルステークス",
+   "sims": 5000,
+   "trackCondition": "稍重"
+  },
+  {
+   "actual": [
+    {
+     "name": "ダイヤモンドノット",
+     "num": 5,
+     "odds": 2.2,
+     "popularity": 1,
+     "rank": 1
+    },
+    {
+     "name": "エコロヴァルツ",
+     "num": 6,
+     "popularity": 5,
+     "rank": 2
+    },
+    {
+     "name": "カヴァレリッツォ",
+     "num": 1,
+     "popularity": 2,
+     "rank": 3
+    },
+    {
+     "name": "マイネルチケット",
+     "num": 9,
+     "popularity": 8,
+     "rank": 4
+    },
+    {
+     "name": "トライアンフパス",
+     "num": 11,
+     "popularity": 12,
+     "rank": 5
+    }
+   ],
+   "course": "阪神 芝1400m",
+   "date": "2026-12-26",
+   "grade": "G2",
+   "lesson": "シム1位5ダイヤモンドノットが1着、3位1カヴァレリッツォが3着と上位は来たが、2着にシム圏外の6エコロヴァルツ（5人気）が入り、3連単5→6→1（19,060円）は外れた。実際の購入は三連単6点・600円のみで全ハズレだったが、ファイルの17点買い目ならワイド5-1が250円的中していた。シム上位2頭の1・2着固定に寄せすぎると圏外の伏兵1頭で全滅するため、2着候補には人気上位の圏外馬を1頭は入れておく。",
+   "predictions": [
+    {
+     "name": "ダイヤモンドノット",
+     "num": 5,
+     "odds": 2.2,
+     "popularity": 1,
+     "rank": 1,
+     "winRate": 33.4
+    },
+    {
+     "name": "マイネルチケット",
+     "num": 9,
+     "popularity": 8,
+     "rank": 2,
+     "winRate": 32.7
+    },
+    {
+     "name": "カヴァレリッツォ",
+     "num": 1,
+     "popularity": 2,
+     "rank": 3,
+     "winRate": 13.0
+    },
+    {
+     "name": "トライアンフパス",
+     "num": 11,
+     "popularity": 12,
+     "rank": 4,
+     "winRate": 5.8
+    },
+    {
+     "name": "ヤブサメ",
+     "num": 14,
+     "popularity": 7,
+     "rank": 5,
+     "winRate": 4.6
+    }
+   ],
+   "raceName": "阪神カップ",
+   "sims": 5000,
+   "trackCondition": "稍重"
   }
  ],
  "updated": "2026-12-20",
