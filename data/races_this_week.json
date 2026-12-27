@@ -18,18 +18,18 @@
         "reason": "not_evaluated",
         "racesUsed": 0
       },
-      "cushionValue": 8.0,
+      "cushionValue": 8.9,
       "cushionDetail": {
-        "value": 8.0,
-        "measured": "12月26日（土曜）7時00分",
+        "value": 8.9,
+        "measured": "12月27日（日曜）9時00分",
         "source": "JRA公式馬場情報"
       },
-      "moisture": 14.2,
+      "moisture": 13.9,
       "moistureDetail": {
-        "goalFront": 13.7,
-        "corner4": 14.7,
+        "goalFront": 13.5,
+        "corner4": 14.3,
         "surface": "芝",
-        "measured": "12月26日（土曜）5時30分",
+        "measured": "12月27日（日曜）5時30分",
         "source": "JRA公式馬場情報"
       },
       "straight": 310,
@@ -72,8 +72,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 86,
           "sire": "未取得",
@@ -141,8 +140,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 91,
           "sire": "未取得",
@@ -218,8 +216,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 86,
           "sire": "未取得",
@@ -287,8 +284,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 86,
           "sire": "未取得",
@@ -364,8 +360,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 91,
           "sire": "未取得",
@@ -441,8 +436,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 91,
           "sire": "未取得",
@@ -510,8 +504,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 86,
           "sire": "未取得",
@@ -587,8 +580,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 91,
           "sire": "未取得",
@@ -664,8 +656,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 86,
           "sire": "未取得",
@@ -741,8 +732,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 86,
           "sire": "未取得",
@@ -818,8 +808,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 91,
           "sire": "未取得",
@@ -887,8 +876,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 91,
           "sire": "未取得",
@@ -964,8 +952,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 86,
           "sire": "未取得",
@@ -1046,7 +1033,16 @@
           "trainingTime": "未取得",
           "trainingGrade": "B",
           "trainingComment": "仕上上々",
-          "recentRuns": null,
+          "recentRuns": [
+            {
+              "date": "2026/10/25",
+              "race": "2歳新馬",
+              "finish": 1,
+              "field": 8,
+              "surface": "芝",
+              "distance": 1800
+            }
+          ],
           "last3F_record": "未取得",
           "comment": "確定7枠14番(差し)。岩田望騎手でホープフルS G1へ挑む。"
         },
@@ -1086,7 +1082,16 @@
           "trainingTime": "未取得",
           "trainingGrade": "B",
           "trainingComment": "上積十分",
-          "recentRuns": null,
+          "recentRuns": [
+            {
+              "date": "2026/11/14",
+              "race": "2歳新馬",
+              "finish": 1,
+              "field": 11,
+              "surface": "芝",
+              "distance": 2000
+            }
+          ],
           "last3F_record": "未取得",
           "comment": "確定8枠15番(差し)。Ｃデムーロ騎手でホープフルS G1へ挑む。"
         },
@@ -1121,8 +1126,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 86,
           "sire": "未取得",
@@ -1198,8 +1202,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 86,
           "sire": "未取得",
@@ -1272,18 +1275,18 @@
         "reason": "sample_insufficient",
         "source": "netkeiba先行レース結果（同日・同場・同馬場の1〜3着集計）"
       },
-      "cushionValue": 8.0,
+      "cushionValue": 8.9,
       "cushionDetail": {
-        "value": 8.0,
-        "measured": "12月26日（土曜）7時00分",
+        "value": 8.9,
+        "measured": "12月27日（日曜）9時00分",
         "source": "JRA公式馬場情報"
       },
-      "moisture": 14.2,
+      "moisture": 13.9,
       "moistureDetail": {
-        "goalFront": 13.7,
-        "corner4": 14.7,
+        "goalFront": 13.5,
+        "corner4": 14.3,
         "surface": "芝",
-        "measured": "12月26日（土曜）5時30分",
+        "measured": "12月27日（日曜）5時30分",
         "source": "JRA公式馬場情報"
       },
       "straight": 310,
@@ -1304,8 +1307,8 @@
           "jockey": "Ｃデムーロ",
           "trainer": "栗東斉藤崇",
           "style": "senko",
-          "odds": "4.4倍 (1人気)",
-          "oddsVal": 4.4,
+          "odds": "4.3倍 (1人気)",
+          "oddsVal": 4.3,
           "popularity": 1,
           "speed": 99,
           "stamina": 94,
@@ -1326,8 +1329,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 91,
           "sire": "未取得",
@@ -1403,8 +1405,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 91,
           "sire": "未取得",
@@ -1458,8 +1459,8 @@
           "jockey": "田口",
           "trainer": "栗東大久保",
           "style": "senko",
-          "odds": "74.6倍 (13人気)",
-          "oddsVal": 74.6,
+          "odds": "76.0倍 (13人気)",
+          "oddsVal": 76.0,
           "popularity": 13,
           "speed": 87,
           "stamina": 93,
@@ -1480,8 +1481,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 86,
           "sire": "未取得",
@@ -1535,8 +1535,8 @@
           "jockey": "岩田康",
           "trainer": "栗東友道",
           "style": "sashi",
-          "odds": "68.4倍 (12人気)",
-          "oddsVal": 68.4,
+          "odds": "69.2倍 (12人気)",
+          "oddsVal": 69.2,
           "popularity": 12,
           "speed": 92,
           "stamina": 94,
@@ -1557,8 +1557,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 86,
           "sire": "未取得",
@@ -1612,8 +1611,8 @@
           "jockey": "菅原明",
           "trainer": "栗東石坂",
           "style": "senko",
-          "odds": "30.5倍 (10人気)",
-          "oddsVal": 30.5,
+          "odds": "31.4倍 (10人気)",
+          "oddsVal": 31.4,
           "popularity": 10,
           "speed": 89,
           "stamina": 92,
@@ -1634,8 +1633,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 86,
           "sire": "未取得",
@@ -1689,8 +1687,8 @@
           "jockey": "横山典",
           "trainer": "栗東宮本",
           "style": "oikomi",
-          "odds": "82.8倍 (16人気)",
-          "oddsVal": 82.8,
+          "odds": "84.7倍 (16人気)",
+          "oddsVal": 84.7,
           "popularity": 16,
           "speed": 92,
           "stamina": 92,
@@ -1711,8 +1709,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 91,
           "sire": "未取得",
@@ -1766,8 +1763,8 @@
           "jockey": "丹内",
           "trainer": "美浦加藤士",
           "style": "senko",
-          "odds": "47.4倍 (11人気)",
-          "oddsVal": 47.4,
+          "odds": "48.5倍 (11人気)",
+          "oddsVal": 48.5,
           "popularity": 11,
           "speed": 89,
           "stamina": 91,
@@ -1789,8 +1786,7 @@
               "surfaceFit",
               "distFit",
               "heavyFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 86,
           "sire": "未取得",
@@ -1844,8 +1840,8 @@
           "jockey": "武豊",
           "trainer": "栗東石橋",
           "style": "nige",
-          "odds": "8.4倍 (5人気)",
-          "oddsVal": 8.4,
+          "odds": "8.5倍 (5人気)",
+          "oddsVal": 8.5,
           "popularity": 5,
           "speed": 91,
           "stamina": 89,
@@ -1866,8 +1862,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 91,
           "sire": "未取得",
@@ -1921,8 +1916,8 @@
           "jockey": "マーカンド",
           "trainer": "栗東友道",
           "style": "sashi",
-          "odds": "77.2倍 (14人気)",
-          "oddsVal": 77.2,
+          "odds": "78.1倍 (14人気)",
+          "oddsVal": 78.1,
           "popularity": 14,
           "speed": 86,
           "stamina": 95,
@@ -1943,8 +1938,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 91,
           "sire": "未取得",
@@ -1998,8 +1992,8 @@
           "jockey": "ルメール",
           "trainer": "美浦手塚久",
           "style": "sashi",
-          "odds": "7.1倍 (4人気)",
-          "oddsVal": 7.1,
+          "odds": "7.0倍 (4人気)",
+          "oddsVal": 7.0,
           "popularity": 4,
           "speed": 94,
           "stamina": 94,
@@ -2020,8 +2014,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 91,
           "sire": "未取得",
@@ -2098,8 +2091,7 @@
               "surfaceFit",
               "distFit",
               "heavyFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 86,
           "sire": "未取得",
@@ -2153,8 +2145,8 @@
           "jockey": "プーシャン",
           "trainer": "美浦木村",
           "style": "sashi",
-          "odds": "80.4倍 (15人気)",
-          "oddsVal": 80.4,
+          "odds": "78.9倍 (15人気)",
+          "oddsVal": 78.9,
           "popularity": 15,
           "speed": 94,
           "stamina": 94,
@@ -2175,8 +2167,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 86,
           "sire": "未取得",
@@ -2252,8 +2243,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 91,
           "sire": "未取得",
@@ -2307,8 +2297,8 @@
           "jockey": "今村",
           "trainer": "栗東寺島",
           "style": "oikomi",
-          "odds": "16.2倍 (8人気)",
-          "oddsVal": 16.2,
+          "odds": "16.7倍 (8人気)",
+          "oddsVal": 16.7,
           "popularity": 8,
           "speed": 83,
           "stamina": 93,
@@ -2330,8 +2320,7 @@
               "surfaceFit",
               "distFit",
               "heavyFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 86,
           "sire": "未取得",
@@ -2407,8 +2396,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 91,
           "sire": "未取得",
@@ -2484,8 +2472,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 91,
           "sire": "未取得",
@@ -2553,15 +2540,15 @@
       "cushionValue": 8.8,
       "cushionDetail": {
         "value": 8.8,
-        "measured": "12月26日（土曜）7時30分",
+        "measured": "12月27日（日曜）7時30分",
         "source": "JRA公式馬場情報"
       },
-      "moisture": 14.1,
+      "moisture": 12.1,
       "moistureDetail": {
-        "goalFront": 15.3,
-        "corner4": 12.9,
+        "goalFront": 12.6,
+        "corner4": 11.6,
         "surface": "芝",
-        "measured": "12月26日（土曜）5時30分",
+        "measured": "12月27日（日曜）5時30分",
         "source": "JRA公式馬場情報"
       },
       "straight": 473,
@@ -2604,8 +2591,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 91,
           "sire": "未取得",
@@ -2681,8 +2667,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 86,
           "sire": "未取得",
@@ -2758,8 +2743,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 86,
           "sire": "未取得",
@@ -2835,8 +2819,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 86,
           "sire": "未取得",
@@ -2912,8 +2895,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 91,
           "sire": "未取得",
@@ -2989,8 +2971,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 86,
           "sire": "未取得",
@@ -3066,8 +3047,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 86,
           "sire": "未取得",
@@ -3143,8 +3123,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 86,
           "sire": "未取得",
@@ -3220,8 +3199,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 91,
           "sire": "未取得",
@@ -3297,8 +3275,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 86,
           "sire": "未取得",
@@ -3374,8 +3351,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 86,
           "sire": "未取得",
@@ -3451,8 +3427,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 91,
           "sire": "未取得",
@@ -3528,8 +3503,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 86,
           "sire": "未取得",
@@ -3605,8 +3579,7 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ],
-            "carriedOver": true
+            ]
           },
           "gate": 86,
           "sire": "未取得",
@@ -3655,8 +3628,8 @@
     }
   },
   "status": "confirmed",
-  "last_updated": "2026-12-27 06:39:02 JST",
+  "last_updated": "2026-12-27 10:17:07 JST",
   "week_range": "12/26〜12/27",
-  "fetched_label": "12/26〜12/27の重賞（12/27 06:39取得）",
+  "fetched_label": "12/26〜12/27の重賞（12/27 10:17取得）",
   "update_cycle": "毎週自動同期 v8 (過去走実績ベース能力値＋適性内訳・テン・ローテーション + netkeibaオッズAPI + 調教実データ + JRA馬場実測 + 先行レースバイアス判定)"
 }
