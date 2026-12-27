@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-27 13:30:49 JST",
+  "generated_at": "2026-12-27 20:36:38 JST",
   "baba": {
     "cushion_venues": [
       "中京",
@@ -20,8 +20,8 @@
       "race_date": "20261226",
       "odds": {
         "nk_odds": 17,
-        "kl_odds": 8,
-        "kl_data": 17,
+        "kl_odds": 0,
+        "kl_data": 0,
         "kl_carried_over": 0
       },
       "ability": {
@@ -56,9 +56,9 @@
       "race_date": "20261227",
       "odds": {
         "nk_odds": 16,
-        "kl_odds": 8,
+        "kl_odds": 0,
         "kl_data": 0,
-        "kl_carried_over": 0
+        "kl_carried_over": 16
       },
       "ability": {
         "horse_ids": 16,
@@ -92,8 +92,8 @@
       "race_date": "20261226",
       "odds": {
         "nk_odds": 14,
-        "kl_odds": 8,
-        "kl_data": 14,
+        "kl_odds": 0,
+        "kl_data": 0,
         "kl_carried_over": 0
       },
       "ability": {
