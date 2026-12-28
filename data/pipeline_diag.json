@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-27 20:36:38 JST",
+  "generated_at": "2026-12-28 14:41:34 JST",
   "baba": {
     "cushion_venues": [
       "中京",
@@ -13,42 +13,6 @@
     ]
   },
   "races": {
-    "202606050711": {
-      "race_id": "202606050711",
-      "title": "11R ホープフルS 15:45 芝2000m 17頭",
-      "grade": "G1",
-      "race_date": "20261226",
-      "odds": {
-        "nk_odds": 17,
-        "kl_odds": 0,
-        "kl_data": 0,
-        "kl_carried_over": 0
-      },
-      "ability": {
-        "horse_ids": 17,
-        "fetch_ok": 0,
-        "parse_rows": 0,
-        "usable": 0,
-        "ability": 0,
-        "carried_over": 15,
-        "fetch_aborted": false,
-        "fetch_skipped": true,
-        "fetch_decision": "取得時間帯外（金17時〜／土日月11時まで以外）のため過去走取得をスキップし前回値を保持",
-        "first_fail": null
-      },
-      "training": 17,
-      "recent_runs": 15,
-      "horses": 17,
-      "baba": {
-        "cushionValue": true,
-        "moisture": true,
-        "carried_over": false
-      },
-      "track_bias": {
-        "verdict": "flat",
-        "racesUsed": 0
-      }
-    },
     "202606050811": {
       "race_id": "202606050811",
       "title": "11R 有馬記念 15:40 芝2500m 16頭",
@@ -84,60 +48,8 @@
         "verdict": "flat",
         "racesUsed": 0
       }
-    },
-    "202609050711": {
-      "race_id": "202609050711",
-      "title": "11R 阪神C 15:20 芝1400m 14頭",
-      "grade": "G2",
-      "race_date": "20261226",
-      "odds": {
-        "nk_odds": 14,
-        "kl_odds": 0,
-        "kl_data": 0,
-        "kl_carried_over": 0
-      },
-      "ability": {
-        "horse_ids": 14,
-        "fetch_ok": 0,
-        "parse_rows": 0,
-        "usable": 0,
-        "ability": 0,
-        "carried_over": 14,
-        "fetch_aborted": false,
-        "fetch_skipped": true,
-        "fetch_decision": "取得時間帯外（金17時〜／土日月11時まで以外）のため過去走取得をスキップし前回値を保持",
-        "first_fail": null
-      },
-      "training": 14,
-      "recent_runs": 14,
-      "horses": 14,
-      "baba": {
-        "cushionValue": true,
-        "moisture": true,
-        "carried_over": false
-      },
-      "track_bias": {
-        "verdict": "flat",
-        "racesUsed": 0
-      }
     }
   },
-  "baba_alerts": [
-    {
-      "race_id": "race_202606050711",
-      "name": "ホープフルS G1 (確定17頭)",
-      "problems": [
-        "moisture stale (measured 12月27日（日曜）5時30分, race 20261226)"
-      ]
-    },
-    {
-      "race_id": "race_202609050711",
-      "name": "阪神C G2 (確定14頭)",
-      "problems": [
-        "moisture stale (measured 12月27日（日曜）5時30分, race 20261226)"
-      ]
-    }
-  ],
   "result": "ok",
-  "races_fetched": 3
+  "races_fetched": 1
 }
