@@ -217,6 +217,7 @@
           <button data-trials="500" class="trial-btn px-2.5 py-1 rounded-lg text-slate-400 hover:text-white transition font-mono-num font-bold">500回</button>
           <button data-trials="1000" class="trial-btn px-3 py-1 rounded-lg bg-emerald-600 text-white font-extrabold transition font-mono-num shadow-md shadow-emerald-950/60">1,000回</button>
           <button data-trials="5000" class="trial-btn px-2.5 py-1 rounded-lg text-slate-400 hover:text-white transition font-mono-num font-bold">5,000回</button>
+          <button data-trials="20000" class="trial-btn px-2.5 py-1 rounded-lg text-slate-400 hover:text-white transition font-mono-num font-bold">20,000回</button>
         </div>
 
         <button id="mainSimRunBtn" class="bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black px-5 py-2 rounded-xl text-xs sm:text-sm transition shadow-lg shadow-amber-500/20 flex items-center gap-1.5 active:scale-95">
@@ -4503,6 +4504,21 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
       });
     }
 
+    // ★ ノイズ較正 σ（2027-01-01・試験導入）★
+    // 各馬・各試行のタイムに加える独立ノイズの標準偏差。旧0.55秒は補正（適性±0.25秒、
+    // 騎手+0.20秒など）に対して大きすぎ、能力差を希釈して勝率分布をフラットにしていた。
+    // 学習データ13レース：予測1位の平均勝率24.2%に対し実際は8/13勝（61.5%）。
+    // Gemini監修で 0.55→0.40 の試験導入を承認。ロールバック基準は
+    // docs/sigma-trials-2027-01-01.md に明記（次20重賞 or 重賞10レースで、
+    // 予測1位のブライア・スコアが σ0.55時代のベースライン0.3687より0.02以上悪化、
+    // または予測1位勝率が実際を15pt以上上回ったら 0.55 に戻す。逆に15pt以上
+    // 下回り続けるなら 0.35 への引き下げを検討）。
+    // 共通ショックの分離（展開クラスターごとの共通ノイズ）は将来の拡張課題。
+    // ノイズ構造は将来 CommonShock + IndividualNoise に分解しやすいよう、
+    // 時間ノイズの幅はこの1か所（SIM_NOISE_SIGMA）だけが決める。
+    // ※ 上がり3Fのノイズ（0.35秒）は別量なので触らない。
+    const SIM_NOISE_SIGMA = 0.40;
+
     // --- 正規分布乱数 (Box-Muller法) ---
     function randNormal(mean = 0, stdDev = 1) {
       let u = 0, v = 0;
@@ -4585,6 +4601,106 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
       out.second = toRateList(c2);
       out.third = toRateList(c3);
       return out;
+    }
+
+    // ★ 条件付き確率の分解乗算でコンボ確率を計算する（2027-01-01・試行回数問題の対策）★
+    // 5,000試行で18頭立て4,896通りを直接数えると1コンボ平均1回で、上位コンボの
+    // 順位はほぼサンプリングノイズ（Gemini監修：統計的に無意味に近い）。50,000回への
+    // 引き上げは Node 計測で約5秒・スマホ実機ではさらに遅くなるため既定にはせず、
+    // P(A∩B∩C)=P(A)×P(B|A)×P(C|A∩B) に分解して乗算する手法を採用した。
+    // P(A)は勝率（数千試行で安定）、P(B|A)は1-2着ペア（平均16回）、P(C|A,B)は
+    // 1-2着ペア分母で推定でき、5,000試行でも安定する。3連複は順序なし集計、
+    // 馬連は1-2着ペアの分解で同じ考え方。ワイドは出現回数が十分多いため生カウントのまま。
+    // 平滑化は経験的ベイズ緩和（COMBO_SMOOTH_ALPHA=5）：分母が小さい条件付き確率を
+    // 周辺率（連対率・複勝率）に引き寄せ、極端な0%や高確率を抑制する。
+    // 平滑化した条件付き確率は各条件ごとに合計が1になるよう正規化する。
+    // （正規化しないと ΣP(B|A)=1+10/(wins+5) のように1を超え、全体の確率質量が
+    //  4%ほど膨らむ。正規化すれば全順序の分解確率の合計はちょうど1.0になる。）
+    // 返り値の各要素は {key, r1, r2, r3, count（生の出現回数・表示用）, probFrac（分解確率・小数）}。
+    const COMBO_SMOOTH_ALPHA = 5;
+    function computeDecomposedCombos(stats, pair12Counts, trifectaCounts, sanrenpukuCounts, trials) {
+      const nums = Object.keys(stats).map(n => parseInt(n, 10));
+      const winP = {}, top2P = {}, top3P = {};
+      nums.forEach(num => {
+        winP[num] = stats[num].wins / trials;
+        top2P[num] = stats[num].top2 / trials;
+        top3P[num] = stats[num].top3 / trials;
+      });
+      const pair12 = (a, b) => pair12Counts[`${a}-${b}`] || 0;
+      const triple = (a, b, c) => trifectaCounts[`${a}-${b}-${c}`] || 0;
+      // P(B|A)：Aが1着の試行のうちBが2着の割合。分母が小さいとき周辺連対率に寄せ、
+      // B について合計が1になるよう正規化する。
+      const condSecondTable = {};
+      nums.forEach(a => {
+        if (stats[a].wins === 0) return;
+        const raw = {};
+        let s = 0;
+        nums.forEach(b => {
+          if (b === a) return;
+          raw[b] = (pair12(a, b) + COMBO_SMOOTH_ALPHA * top2P[b]) / (stats[a].wins + COMBO_SMOOTH_ALPHA);
+          s += raw[b];
+        });
+        nums.forEach(b => {
+          if (b === a) return;
+          condSecondTable[`${a}-${b}`] = s > 0 ? raw[b] / s : 0;
+        });
+      });
+      // P(C|A,B)：A→Bの試行のうちCが3着の割合。分母が小さいとき周辺複勝率に寄せ、
+      // C について合計が1になるよう正規化する。
+      const condThirdTable = {};
+      nums.forEach(a => {
+        nums.forEach(b => {
+          if (b === a) return;
+          const p12 = pair12(a, b);
+          const raw = {};
+          let s = 0;
+          nums.forEach(c => {
+            if (c === a || c === b) return;
+            raw[c] = (triple(a, b, c) + COMBO_SMOOTH_ALPHA * top3P[c]) / (p12 + COMBO_SMOOTH_ALPHA);
+            s += raw[c];
+          });
+          nums.forEach(c => {
+            if (c === a || c === b) return;
+            condThirdTable[`${a}-${b}-${c}`] = s > 0 ? raw[c] / s : 0;
+          });
+        });
+      });
+      const condSecond = (a, b) => condSecondTable[`${a}-${b}`] || 0;
+      const condThird = (a, b, c) => condThirdTable[`${a}-${b}-${c}`] || 0;
+      const trifecta = [];
+      const sanrenpukuMap = {};
+      nums.forEach(a => {
+        if (winP[a] <= 0) return;
+        nums.forEach(b => {
+          if (b === a) return;
+          const pB = condSecond(a, b);
+          if (pB <= 0) return;
+          nums.forEach(c => {
+            if (c === a || c === b) return;
+            const p = winP[a] * pB * condThird(a, b, c);
+            if (p <= 0) return;
+            const key = `${a}-${b}-${c}`;
+            trifecta.push({ key, r1: a, r2: b, r3: c, count: triple(a, b, c), probFrac: p });
+            const sKey = [a, b, c].sort((x, y) => x - y).join('-');
+            sanrenpukuMap[sKey] = (sanrenpukuMap[sKey] || 0) + p;
+          });
+        });
+      });
+      trifecta.sort((x, y) => y.probFrac - x.probFrac);
+      const sanrenpuku = Object.entries(sanrenpukuMap).map(([key, p]) => {
+        const [r1, r2, r3] = key.split('-').map(n => parseInt(n, 10));
+        return { key, r1, r2, r3, count: (sanrenpukuCounts || {})[key] || 0, probFrac: p };
+      }).sort((x, y) => y.probFrac - x.probFrac);
+      // 馬連：1-2着ペア（順序なし）＝ P(A)P(B|A) + P(B)P(A|B)。ペア分母は平均16回と十分。
+      const umaren = [];
+      for (let i = 0; i < nums.length; i++) for (let j = i + 1; j < nums.length; j++) {
+        const a = nums[i], b = nums[j];
+        const p = winP[a] * condSecond(a, b) + winP[b] * condSecond(b, a);
+        if (p <= 0) continue;
+        umaren.push({ key: `${a}-${b}`, r1: a, r2: b, r3: null, count: pair12(a, b) + pair12(b, a), probFrac: p });
+      }
+      umaren.sort((x, y) => y.probFrac - x.probFrac);
+      return { trifecta, sanrenpuku, umaren };
     }
 
     // シムと人気が大きく乖離した馬（シム上位なのに人気薄）を警告する。
@@ -5042,7 +5158,7 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
         const hasSteepSlope = race.slope.includes("急坂");
         const baseTime = (race.distance / 17.24);
 
-        // ★ 5,000回中の展開発生・事象カウンター ★
+        // ★ 試行中の展開発生・事象カウンター ★
         let countHigh = 0;
         let countSlow = 0;
         let countMiddle = 0;
@@ -5050,6 +5166,8 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
         const sanrenpukuCounts = {};
         const umarenCounts = {};
         const wideCounts = {};
+        // 1-2着の順序付きペア出現回数（分解乗算の P(B|A)・P(C|A,B) の分母用）。
+        const pair12Counts = {};
         const trialTop3History = [];
         let countRegaleiraDelay = 0;
         let countLemaireGod = 0;
@@ -5230,7 +5348,7 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
             // 横山典弘ポツン一気の大激走ボーナス
             const isNoriPotsun = h.jockeyTactic && h.jockeyTactic.includes("典ポツン");
             const greatRun = isNoriPotsun ? (Math.random() < 0.08 ? -0.65 : 0.0) : (Math.random() < 0.04 ? -0.45 : 0.0);
-            const noise = randNormal(0, 0.55);
+            const noise = randNormal(0, SIM_NOISE_SIGMA);
 
             // ★ クッション値 ＆ トラックバイアス (内外有利不利) 演算エンジン ★
             const waku = getWaku(h.num, race.horses.length);
@@ -5425,6 +5543,9 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
             const tKey = `${n1}-${n2}-${n3}`;
             trifectaCounts[tKey] = (trifectaCounts[tKey] || 0) + 1;
 
+            const p12Key = `${n1}-${n2}`;
+            pair12Counts[p12Key] = (pair12Counts[p12Key] || 0) + 1;
+
             const sKey = [n1, n2, n3].sort((a, b) => a - b).join('-');
             sanrenpukuCounts[sKey] = (sanrenpukuCounts[sKey] || 0) + 1;
 
@@ -5463,30 +5584,24 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
         results.sort((a, b) => b.winRate - a.winRate);
         state.monteResults = results;
 
-        // ★ 5,000回試行 3連単出現着順 TOP20 (的中確率ランキング) 抽出 ★
-        const top20Trifectas = Object.entries(trifectaCounts)
-          .map(([key, count]) => {
-            const [r1, r2, r3] = key.split('-').map(n => parseInt(n, 10));
-            const h1 = race.horses.find(h => h.num === r1) || { num: r1, name: `${r1}番`, jockey: "" };
-            const h2 = race.horses.find(h => h.num === r2) || { num: r2, name: `${r2}番`, jockey: "" };
-            const h3 = race.horses.find(h => h.num === r3) || { num: r3, name: `${r3}番`, jockey: "" };
-            const odds = getNetkeibaOdds("3連単", r1, r2, r3);
-            const prob = parseFloat(((count / trials) * 100).toFixed(2));
-            const payout = Math.round(odds * 100);
-            const ev = (odds * (count / trials));
-            return {
-              key,
-              r1, r2, r3,
-              h1, h2, h3,
-              count,
-              prob,
-              odds,
-              payout,
-              ev
-            };
-          })
-          .sort((a, b) => b.count - a.count)
-          .slice(0, 20);
+        // ★ 3連単 TOP20（条件付き分解確率で抽出）★
+        // 生の出現回数で並べると5,000試行では順位がほぼノイズになるため、
+        // computeDecomposedCombos の分解確率で順位付けする。count は生の出現回数
+        // （表示用）、prob は分解確率、ev はオッズ×分解確率。
+        const decomp = computeDecomposedCombos(stats, pair12Counts, trifectaCounts, sanrenpukuCounts, trials);
+        const decompToRanked = (item, bTypeLabel) => {
+          const h1 = race.horses.find(h => h.num === item.r1) || { num: item.r1, name: `${item.r1}番`, jockey: "" };
+          const h2 = race.horses.find(h => h.num === item.r2) || { num: item.r2, name: `${item.r2}番`, jockey: "" };
+          const h3 = item.r3 ? (race.horses.find(h => h.num === item.r3) || { num: item.r3, name: `${item.r3}番`, jockey: "" }) : null;
+          const odds = getNetkeibaOdds(bTypeLabel, item.r1, item.r2, item.r3);
+          const prob = parseFloat((item.probFrac * 100).toFixed(2));
+          return {
+            key: item.key, r1: item.r1, r2: item.r2, r3: item.r3,
+            h1, h2, h3, count: item.count, prob, odds,
+            payout: Math.round(odds * 100), ev: (odds * item.probFrac)
+          };
+        };
+        const top20Trifectas = decomp.trifecta.slice(0, 20).map(item => decompToRanked(item, "3連単"));
 
         state.topTrifectaCombos = top20Trifectas;
         state.trialTop3History = trialTop3History;
@@ -5504,10 +5619,12 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
             .sort((a, b) => b.count - a.count);
         };
 
+        // 3連単・3連複・馬連は分解確率で並べ替えたリスト（生カウント順だとノイズ）。
+        // ワイドは出現回数が十分多いため生カウントのまま。
         state.comboProbabilities = {
-          trifecta: buildRankedList(trifectaCounts, "3連単", true),
-          sanrenpuku: buildRankedList(sanrenpukuCounts, "3連複", true),
-          umaren: buildRankedList(umarenCounts, "馬連", false),
+          trifecta: decomp.trifecta.map(item => decompToRanked(item, "3連単")),
+          sanrenpuku: decomp.sanrenpuku.map(item => decompToRanked(item, "3連複")),
+          umaren: decomp.umaren.map(item => decompToRanked(item, "馬連")),
           wide: buildRankedList(wideCounts, "ワイド", false)
         };
 
@@ -5581,8 +5698,10 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
       const maxPayout = Math.max(...combos.map(c => c.payout));
       const positiveEvCount = combos.filter(c => c.ev >= 1.0).length;
 
+      // prob は条件付き分解確率（生の出現回数÷試行回数ではない）。
+      // totalCount は生の出現回数の合計（表示用）。
       const elProb = document.getElementById('top20TotalProb');
-      if (elProb) elProb.textContent = `${totalProb.toFixed(1)}% (${trials.toLocaleString()}回中 ${totalCount.toLocaleString()}回)`;
+      if (elProb) elProb.textContent = `${totalProb.toFixed(1)}%（分解確率・${trials.toLocaleString()}回中 ${totalCount.toLocaleString()}回出現）`;
       const elOdds = document.getElementById('top20AvgOdds');
       if (elOdds) elOdds.textContent = `${avgOdds.toFixed(1)}倍`;
       const elPayout = document.getElementById('top20MaxPayout');
