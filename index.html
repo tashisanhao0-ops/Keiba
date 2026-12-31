@@ -3499,12 +3499,25 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
           return `${idx + 1}. **${comb}**（的中確率 **${c.prob.toFixed(2)}%** / 期待値 **${c.ev.toFixed(2)}** / ${c.units * 100}円）`;
         }).join('\n');
         const ax = uPlan.axisHorse || top1;
+        // ★ 教訓ルールの警告を結論にも載せる（乖離・対抗依存度・ヒモ保証） ★
+        const warnLines = [];
+        (uPlan.divergenceWarnings || []).forEach(w => warnLines.push(`⚠️ ${w.num}番 ${w.name}：${w.message}`));
+        if (uPlan.lessonApplied && uPlan.lessonApplied.taiko && uPlan.lessonApplied.taiko.over) {
+          const tk = uPlan.lessonApplied.taiko;
+          warnLines.push(tk.autoFixed
+            ? `⚠️ 対抗（${tk.num}番）への依存度が${tk.sharePct}%と高いから、対抗抜きのラインも入れてあるよ（上限${tk.thresholdPct}%まで下げ切れず）`
+            : `⚠️ 対抗（${tk.num}番）への依存度が${tk.sharePct}%と高いよ（上限${tk.thresholdPct}%）。対抗抜きラインは差し替え枠の都合で入れられなかったから注意してね`);
+        }
+        if (uPlan.lessonApplied && uPlan.lessonApplied.conditionalHimo && (uPlan.lessonApplied.conditionalHimo.second.length > 0 || uPlan.lessonApplied.conditionalHimo.third.length > 0)) {
+          warnLines.push(`🎯 軸${uPlan.lessonApplied.conditionalHimo.axisNum}番が勝ったときに来やすいヒモ（2着${uPlan.lessonApplied.conditionalHimo.second.join('・') || '-'}番／3着${uPlan.lessonApplied.conditionalHimo.third.join('・') || '-'}番）を買い目に入れてあるよ`);
+        }
         return `【${race.name}】の${getSimCountLabel()}シミュレーション確率に基づく結論（購入カート・AI予想印タブと共通）だよ！🎯\n\n` +
           `◎ **中心軸**: **${ax.num}番 ${ax.name}**（${ax.jockey} / 勝率${ax.winRate}%・複勝率${ax.top3Rate}%）\n` +
           `◯ **対抗**: **${top2.num}番 ${top2.name}**（${top2.jockey} / 勝率${top2.winRate}%・複勝率${top2.top3Rate}%）\n` +
           `▲ **単穴**: **${top3.num}番 ${top3.name}**（${top3.jockey} / 勝率${top3.winRate}%・複勝率${top3.top3Rate}%）\n\n` +
           `🎫 **おすすめ上位買い目（全${uPlan.totalPoints}点 / 計${uPlan.totalAmount.toLocaleString()}円 / カバー率${uPlan.coverRate}%）**:\n` +
-          `${topLines}`;
+          `${topLines}` +
+          (warnLines.length > 0 ? `\n\n${warnLines.join('\n')}` : '');
       }
 
       // 12.5 学習・レベル・反省を聞かれたら学習記録を返す
@@ -4186,7 +4199,9 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
     }
 
     // --- パドック推奨マーク（現地・映像で良く見えた馬を手動でON/OFF） ---
-    // 買い目生成（buildUnifiedRecommendedBets）で、推奨馬を含む買い目が自動で優遇される。
+    // 買い目生成（buildUnifiedRecommendedBets）で、推奨馬を2着パターンに必ず組み込む
+    // （有馬記念の教訓：ワイド保険だけでは2着を拾えなかった）。並び替えの優遇（+30%）に加え、
+    // 保証の差し替えで3連単はr2、3連複は3着以内、馬連/ワイドは軸との組み合わせを確保する。
     function getPaddockPickNums() {
       if (!state.paddockPicks) state.paddockPicks = {};
       if (!state.paddockPicksLoaded) {
@@ -4326,6 +4341,116 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
       minTop3Rate: 15.0,  // 3着候補：複勝率15%未満は除外
       minComboProb: 0.10  // 単体買い目：的中確率0.1%未満は通常プラン除外
     };
+
+    // ★ 買い目生成の教訓ルール（2026年12月の実レースから） ★
+    // 軸は当たるのにヒモが外れて当たらない負けが続いた（中日新聞杯：軸12が勝ちながら
+    // 2着16番人気・3着12番人気を拾えず／朝日杯FS：軸13が勝ちながら2着18番を切って全ハズレ／
+    // 有馬記念：軸1が勝ちながらヒモ総崩れ）。純確率順の上位N件だけではヒモが拾えないため、
+    // 以下の保証を「勝つ方を取る」形で入れる。保証のために確率上位の買い目を差し替えるので、
+    // 純確率順カートの挙動は意図的に壊れる（＝仕様変更）。
+    const BET_LESSON_RULES = {
+      longshotHimoMinTop3: 18.0, // 複勝率18%以上＝「20%近い」穴馬をヒモに残す（朝日杯FS）
+      longshotMinPopularity: 6,  // 6人気以下を穴馬とする
+      divergenceMinSimRank: 3,   // シム上位3頭以内なのに
+      divergenceMinPopularity: 8,// 8人気以下なら乖離警告（ホープフルS）
+      // 対抗依存度の上限は対抗のオッズで可変（Gemini監修：60%一律は厳しすぎる）。
+      // 対抗2.0〜3.5倍→60%上限、5.0倍以上→40%上限、3.5〜5.0倍は線形補間。
+      taikoShareLowOdds: 0.60,  // 対抗オッズ3.5倍以下の上限
+      taikoShareHighOdds: 0.40, // 対抗オッズ5.0倍以上の上限
+      taikoOddsLow: 3.5,        // 補間の下限オッズ
+      taikoOddsHigh: 5.0,       // 補間の上限オッズ
+      taikoTwoStrongCap: 0.70,  // 軸・対抗とも3.0倍未満の2強対決は70%上限（1-2番人気のシェア70%超も正解になりうる）
+      taikoTwoStrongOdds: 3.0,
+      swapCapRatio: 0.25,       // 差し替え枠の上限：全点数の25%まで（20点なら最大5点）。純確率上位が常に過半数を占めるガードレール
+      condHimoTopK: 3,           // 条件付きヒモ：軸1着時の2着・3着上位3頭までカバー
+      condHimoMinRate: 0.05      // 条件付き確率5%以上をカバー対象
+    };
+
+    // 対抗依存度の上限を対抗のオッズから決める（Gemini監修）。
+    // 対抗が人気薄（5.0倍以上）なのに買い目の大半が対抗絡みなのは危ないので上限40%。
+    // 対抗が2.0〜3.5倍の堅い対抗なら60%まで許容。2強対決（軸・対抗とも3.0倍未満）は70%。
+    // オッズ不明時は従来の60%にフォールバックする。
+    function getTaikoMaxShare(taikoOdds, axisOdds) {
+      const t = parseFloat(taikoOdds);
+      const a = parseFloat(axisOdds);
+      if (t > 0 && t < BET_LESSON_RULES.taikoTwoStrongOdds && a > 0 && a < BET_LESSON_RULES.taikoTwoStrongOdds) {
+        return BET_LESSON_RULES.taikoTwoStrongCap;
+      }
+      if (!(t > 0)) return BET_LESSON_RULES.taikoShareLowOdds;
+      if (t <= BET_LESSON_RULES.taikoOddsLow) return BET_LESSON_RULES.taikoShareLowOdds;
+      if (t >= BET_LESSON_RULES.taikoOddsHigh) return BET_LESSON_RULES.taikoShareHighOdds;
+      const f = (t - BET_LESSON_RULES.taikoOddsLow) / (BET_LESSON_RULES.taikoOddsHigh - BET_LESSON_RULES.taikoOddsLow);
+      return BET_LESSON_RULES.taikoShareLowOdds + f * (BET_LESSON_RULES.taikoShareHighOdds - BET_LESSON_RULES.taikoShareLowOdds);
+    }
+
+    // 軸が1着のときの2着・3着の条件付き確率を試行履歴から測る。
+    // trialTop3History は各試行の [1着,2着,3着]。P(2着=h|1着=軸) がヒモ選びの物差し。
+    // 同時確率（組み合わせの出現率）順だけだと同じ上位馬ばかりヒモに並び、
+    // 軸が来たときの2・3着を取りこぼす。条件付き確率の上位馬をヒモに残すのが肝。
+    function computeConditionalHimo(axisNum, hist) {
+      const out = { axisNum, axisWins: 0, second: [], third: [] };
+      if (!hist || hist.length === 0 || axisNum == null) return out;
+      const c2 = {}, c3 = {};
+      for (let i = 0; i < hist.length; i++) {
+        const t = hist[i];
+        if (!t || t[0] !== axisNum) continue;
+        out.axisWins++;
+        c2[t[1]] = (c2[t[1]] || 0) + 1;
+        c3[t[2]] = (c3[t[2]] || 0) + 1;
+      }
+      if (out.axisWins === 0) return out;
+      const toRateList = (counts) => Object.entries(counts)
+        .map(([num, c]) => ({ num: parseInt(num, 10), count: c, rate: c / out.axisWins }))
+        .sort((a, b) => b.rate - a.rate);
+      out.second = toRateList(c2);
+      out.third = toRateList(c3);
+      return out;
+    }
+
+    // シムと人気が大きく乖離した馬（シム上位なのに人気薄）を警告する。
+    // ホープフルS：シム2位12番（10人気54.5倍）・3位6番（11人気57.0倍）が7着・15着に沈んだ。
+    // 厚く拾う前に根拠をもう1回疑うための表示用。
+    function getDivergenceWarnings(results) {
+      const warns = [];
+      (results || []).forEach((r, idx) => {
+        const pop = getHorsePopularity({ popularity: r.popularity, odds: r.odds });
+        if (idx + 1 <= BET_LESSON_RULES.divergenceMinSimRank && pop != null && pop >= BET_LESSON_RULES.divergenceMinPopularity) {
+          const marketWinRate = r.odds ? (100.0 / (parseFloat(r.odds) || 0)) : 0;
+          warns.push({
+            num: r.num, name: r.name, simRank: idx + 1, popularity: pop,
+            odds: r.odds || "", simWinRate: r.winRate, marketWinRate,
+            message: `シム${idx + 1}位なのに${pop}人気（${r.odds || "オッズ不明"}）— 厚く拾う前に根拠をもう1回確認`
+          });
+        }
+      });
+      return warns;
+    }
+
+    // 保証用の差し替え：selected の中に述語を満たす買い目が無ければ、
+    // filtered（足切り通過済み・確率順）から最上位の該当買い目を探し、
+    // 保護されていない（教訓保証で入れたもの以外）確率最下位の買い目と交換する。
+    // 見つからなければ交換せず、無理に確率の低い買い目は入れない。
+    // budget（差し替え枠：{used, max}）が渡され、上限に達していたら交換しない。
+    // (a)の穴馬挿入と(d)の対抗排除が同時に動くと人気馬が消えて穴馬だらけに振れるため、
+    // 差し替えは全点数の25%まで（20点なら最大5点）に抑え、純確率上位が常に過半数を占める。
+    function ensureCoverageSwap(selected, filtered, betType, predicate, protectFn, budget) {
+      if (selected.some(predicate)) return { swapped: false, combo: null };
+      if (budget && budget.used >= budget.max) return { swapped: false, combo: null, budgetExhausted: true };
+      const selectedKeys = new Set(selected.map(c => c.key));
+      const candidate = filtered.find(cb => !selectedKeys.has(cb.key) && predicate(cb));
+      if (!candidate) return { swapped: false, combo: null };
+      let victimIdx = -1;
+      let victimProb = Infinity;
+      selected.forEach((c, i) => {
+        if (protectFn && protectFn(c)) return;
+        if ((c.prob || 0) < victimProb) { victimProb = c.prob || 0; victimIdx = i; }
+      });
+      if (victimIdx < 0) return { swapped: false, combo: null };
+      const inserted = { ...candidate, units: 1, _lesson: true };
+      selected[victimIdx] = inserted;
+      if (budget) budget.used++;
+      return { swapped: true, combo: inserted };
+    }
 
     function getUnifiedHorseMarks(results) {
       const marks = {};
@@ -4497,6 +4622,87 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
       const numCombos = Math.min(filtered.length, totalUnits, maxPtsCap);
       const selected = filtered.slice(0, numCombos).map(cb => ({ ...cb, units: 1 }));
 
+      // ★ 教訓ルール：ヒモ選びの改善（最優先）＋4つの教訓 ★
+      // (0) 条件付きヒモ：軸1着時の2着・3着上位をカバーする（12月の軸◎・ヒモ外れ3連発の肝）
+      // (a) 複勝率18%以上の穴馬をヒモに残す（朝日杯FS）
+      // (b) パドック推奨馬を2着パターンに組み込む（有馬記念）
+      // (d) 対抗依存度は tilt 後に判定・修正する（阪神JF）
+      const lessonApplied = {
+        conditionalHimo: { axisNum: null, axisWins: 0, second: [], third: [], uncoveredSecond: [], uncoveredThird: [] },
+        longshotHimoKept: [],
+        paddockGuaranteed: [],
+        taiko: null,
+        swapCount: 0,
+        swapCap: 0
+      };
+      // 差し替え枠（Gemini監修）：教訓保証＋対抗排除の差し替えは合計で全点数の25%まで。
+      // 端数は切り上げ（20点→5点、10点→3点）。上限に達したらそれ以上差し替えない。
+      const swapBudget = { used: 0, max: Math.max(1, Math.ceil(selected.length * BET_LESSON_RULES.swapCapRatio)) };
+      lessonApplied.swapCap = swapBudget.max;
+      const isLessonProtected = (c) => !!c._lesson;
+      // 軸（選択買い目内の最頻1着馬）を先に決める
+      const axisCountsPre = {};
+      selected.forEach(c => { axisCountsPre[c.r1] = (axisCountsPre[c.r1] || 0) + 1; });
+      const preAxisNum = Object.keys(axisCountsPre).length > 0
+        ? parseInt(Object.entries(axisCountsPre).sort((a, b) => b[1] - a[1])[0][0], 10)
+        : (results[0] ? results[0].num : null);
+      // (b) パドック推奨：2着パターンに必ず入れる（3連単はr2、3連複は3着以内、馬連/ワイドは軸との組み合わせ）
+      if (paddockNums.length > 0) {
+        paddockNums.forEach(pNum => {
+          let pred;
+          if (betType === 'trifecta') pred = (cb) => cb.r2 === pNum;
+          else if (betType === 'sanrenpuku') pred = (cb) => cb.r1 === pNum || cb.r2 === pNum || cb.r3 === pNum;
+          else pred = (cb) => (cb.r1 === pNum || cb.r2 === pNum) && (cb.r1 === preAxisNum || cb.r2 === preAxisNum);
+          const r = ensureCoverageSwap(selected, filtered, betType, pred, isLessonProtected, swapBudget);
+          if (r.swapped) lessonApplied.paddockGuaranteed.push(pNum);
+        });
+      }
+      // (a) 複勝率18%以上の穴馬（6人気以下）をヒモに残す
+      const longshots = results.filter(r => {
+        const pop = getHorsePopularity({ popularity: r.popularity, odds: r.odds });
+        return (r.top3Rate || 0) >= BET_LESSON_RULES.longshotHimoMinTop3 && pop != null && pop >= BET_LESSON_RULES.longshotMinPopularity;
+      });
+      longshots.forEach(h => {
+        let pred;
+        if (betType === 'trifecta') pred = (cb) => cb.r3 === h.num;
+        else pred = (cb) => cb.r1 === h.num || cb.r2 === h.num || (cb.r3 != null && cb.r3 === h.num);
+        const r = ensureCoverageSwap(selected, filtered, betType, pred, isLessonProtected, swapBudget);
+        if (r.swapped) lessonApplied.longshotHimoKept.push(h.num);
+      });
+      // (0) 条件付きヒモ：軸1着時の2着・3着の条件付き確率上位をカバー
+      if (preAxisNum != null && (betType === 'trifecta' || betType === 'sanrenpuku')) {
+        const cond = computeConditionalHimo(preAxisNum, state.trialTop3History || []);
+        lessonApplied.conditionalHimo.axisNum = cond.axisNum;
+        lessonApplied.conditionalHimo.axisWins = cond.axisWins;
+        const topSecond = cond.second.filter(x => x.rate >= BET_LESSON_RULES.condHimoMinRate).slice(0, BET_LESSON_RULES.condHimoTopK);
+        const topThird = cond.third.filter(x => x.rate >= BET_LESSON_RULES.condHimoMinRate).slice(0, BET_LESSON_RULES.condHimoTopK);
+        topSecond.forEach(x => {
+          // まず軸→当該馬の形で探し、無ければ2着に来る形なら何でも可とする
+          const strictPred = betType === 'trifecta'
+            ? (cb) => cb.r1 === preAxisNum && cb.r2 === x.num
+            : (cb) => (cb.r1 === x.num || cb.r2 === x.num || cb.r3 === x.num);
+          const loosePred = betType === 'trifecta'
+            ? (cb) => cb.r2 === x.num
+            : strictPred;
+          let r = ensureCoverageSwap(selected, filtered, betType, strictPred, isLessonProtected, swapBudget);
+          if (!r.swapped && !selected.some(strictPred)) r = ensureCoverageSwap(selected, filtered, betType, loosePred, isLessonProtected, swapBudget);
+          if (r.swapped) lessonApplied.conditionalHimo.second.push(x.num);
+          else if (!selected.some(strictPred) && !selected.some(loosePred)) lessonApplied.conditionalHimo.uncoveredSecond.push(x.num);
+        });
+        topThird.forEach(x => {
+          const strictPred = betType === 'trifecta'
+            ? (cb) => cb.r1 === preAxisNum && cb.r3 === x.num
+            : (cb) => (cb.r1 === x.num || cb.r2 === x.num || cb.r3 === x.num);
+          const loosePred = betType === 'trifecta'
+            ? (cb) => cb.r3 === x.num
+            : strictPred;
+          let r = ensureCoverageSwap(selected, filtered, betType, strictPred, isLessonProtected, swapBudget);
+          if (!r.swapped && !selected.some(strictPred)) r = ensureCoverageSwap(selected, filtered, betType, loosePred, isLessonProtected, swapBudget);
+          if (r.swapped) lessonApplied.conditionalHimo.third.push(x.num);
+          else if (!selected.some(strictPred) && !selected.some(loosePred)) lessonApplied.conditionalHimo.uncoveredThird.push(x.num);
+        });
+      }
+
       // 100円単位で予算ちょうどになるよう確率上位（本線）へ傾斜配分
       let remainingUnits = totalUnits - selected.length;
       let idx = 0;
@@ -4505,6 +4711,52 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
         remainingUnits--;
         idx++;
       }
+
+      // (d) 対抗依存度（阪神JFの教訓）：対抗（勝率2位）を含む買い目の金額シェアが
+      // 上限（対抗のオッズで可変：2.0〜3.5倍→60%、5.0倍以上→40%、2強対決→70%）を
+      // 超えたら、対抗を含まない買い目と交換して対抗抜きラインを作る。
+      // 教訓保証で入れた買い目は保護し、差し替え枠（全点数の25%）を使い切ったら
+      // そこで止めて警告だけ残す（無理に上限まで下げない）。
+      const taikoHorse = results[1] || null;
+      if (taikoHorse) {
+        const taikoMaxShare = getTaikoMaxShare(taikoHorse.odds, results[0] ? results[0].odds : null);
+        const hasTaiko = (c) => c.r1 === taikoHorse.num || c.r2 === taikoHorse.num || c.r3 === taikoHorse.num;
+        const shareOf = () => {
+          const tot = selected.reduce((s, c) => s + (c.units || 1), 0);
+          const tk = selected.reduce((s, c) => s + (hasTaiko(c) ? (c.units || 1) : 0), 0);
+          return tot > 0 ? tk / tot : 0;
+        };
+        let share = shareOf();
+        let autoFixed = false;
+        // 上限以下になるまで対抗を含まない買い目と交換する（差し替え枠の範囲内で）
+        while (share > taikoMaxShare) {
+          if (swapBudget.used >= swapBudget.max) break;
+          const selectedKeys = new Set(selected.map(c => c.key));
+          const candidate = filtered.find(cb => !selectedKeys.has(cb.key) && !hasTaiko(cb));
+          if (!candidate) break;
+          let victimIdx = -1;
+          let victimProb = Infinity;
+          selected.forEach((c, i) => {
+            if (isLessonProtected(c) || !hasTaiko(c)) return;
+            if ((c.prob || 0) < victimProb) { victimProb = c.prob || 0; victimIdx = i; }
+          });
+          if (victimIdx < 0) break;
+          const victimUnits = selected[victimIdx].units || 1;
+          selected[victimIdx] = { ...candidate, units: victimUnits, _lesson: true };
+          swapBudget.used++;
+          autoFixed = true;
+          share = shareOf();
+        }
+        lessonApplied.taiko = { num: taikoHorse.num, name: taikoHorse.name, sharePct: parseFloat((share * 100).toFixed(1)), thresholdPct: parseFloat((taikoMaxShare * 100).toFixed(1)), over: share > taikoMaxShare, autoFixed };
+      }
+      lessonApplied.swapCount = swapBudget.used;
+
+      // (c) シムと人気の乖離警告（ホープフルSの教訓）— 表示のみ。自動減額はしない（Gemini監修）。
+      // 乖離馬を買い目から外したり金額を減らしたりはせず、厚く拾う前に根拠を確認する警告に留める。
+      const divergenceWarnings = getDivergenceWarnings(results).map(w => ({
+        ...w,
+        inPlan: selected.some(c => c.r1 === w.num || c.r2 === w.num || c.r3 === w.num)
+      }));
 
       // Card1 (本線: 複数枚 or 上位) / Card2 (対抗・カバー) に分割
       const splitIdx = selected.length <= 3 ? selected.length : Math.max(1, Math.ceil(selected.length * 0.4));
@@ -4530,7 +4782,9 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
         axisHorse,
         selected,
         mainCombos,
-        subCombos
+        subCombos,
+        lessonApplied,
+        divergenceWarnings
       };
     }
 
@@ -5586,6 +5840,28 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
           const comboTxt = c.r3 ? `${c.r1}${arrow}${c.r2}${arrow}${c.r3}` : `${c.r1}${arrow}${c.r2}`;
           return `<span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 font-mono text-[11px]"><strong class="text-amber-300">${comboTxt}</strong> <span class="text-slate-400">${c.prob.toFixed(2)}% / EV ${(c.ev).toFixed(2)}</span></span>`;
         }).join(' ');
+        // ★ 教訓ルールの適用状況と警告（ヒモ選び・乖離・対抗依存度） ★
+        const lessonLines = [];
+        const la = uPlan.lessonApplied || {};
+        if (uPlan.divergenceWarnings && uPlan.divergenceWarnings.length > 0) {
+          lessonLines.push(`<div class="text-[11px] text-amber-300 pt-1">⚠️ <strong>シムと人気の乖離</strong>：${uPlan.divergenceWarnings.map(w => `${w.num}番${w.name}（シム${w.simRank}位・${w.popularity}人気${w.inPlan ? '＝買い目に採用中' : ''}）`).join('、')} — 厚く拾う前に根拠をもう1回確認</div>`);
+        }
+        if (la.taiko && la.taiko.over) {
+          lessonLines.push(la.taiko.autoFixed
+            ? `<div class="text-[11px] text-rose-300 pt-1">⚠️ <strong>対抗依存度${la.taiko.sharePct}%</strong>（${la.taiko.thresholdPct}%超）：対抗${la.taiko.num}番への依存が高いため、対抗抜きのラインを入れています</div>`
+            : `<div class="text-[11px] text-rose-300 pt-1">⚠️ <strong>対抗依存度${la.taiko.sharePct}%</strong>（${la.taiko.thresholdPct}%超）：対抗${la.taiko.num}番への依存が高いままです。差し替え枠の上限に達したため、対抗抜きラインを入れ切れていません</div>`);
+        } else if (la.taiko && la.taiko.autoFixed) {
+          lessonLines.push(`<div class="text-[11px] text-emerald-300 pt-1">🔄 対抗依存度を${la.taiko.sharePct}%まで下げました（対抗抜きライン追加済み）</div>`);
+        }
+        const lessonNotes = [];
+        if (la.swapCount > 0) lessonNotes.push(`🔄 教訓ルールで${la.swapCount}点差し替え（上限${la.swapCap}点）`);
+        if (la.paddockGuaranteed && la.paddockGuaranteed.length > 0) lessonNotes.push(`🐴 パドック推奨${la.paddockGuaranteed.join('・')}番を2着パターンに組込済み`);
+        if (la.longshotHimoKept && la.longshotHimoKept.length > 0) lessonNotes.push(`☆ 複勝率18%以上の穴馬${la.longshotHimoKept.join('・')}番をヒモに残しました`);
+        if (la.conditionalHimo && (la.conditionalHimo.second.length > 0 || la.conditionalHimo.third.length > 0)) {
+          lessonNotes.push(`🎯 軸${la.conditionalHimo.axisNum}番1着時の条件付きヒモ：2着${la.conditionalHimo.second.join('・') || '-'}番／3着${la.conditionalHimo.third.join('・') || '-'}番をカバー`);
+        }
+        if (lessonNotes.length > 0) lessonLines.push(`<div class="text-[11px] text-teal-300 pt-1">${lessonNotes.join(' ｜ ')}</div>`);
+        const lessonHtml = lessonLines.join('');
         repBox.innerHTML = `
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
             <span class="font-black text-amber-400">🎯 確率ベース統一推奨買い目 (${tLabel}・${uPlan.totalPoints}点 / ${uPlan.totalAmount.toLocaleString()}円)</span>
@@ -5596,6 +5872,7 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
             <span>💎 <strong>妙味あり</strong>: ${discValues.map(r => `${r.num}番${r.name}(勝率${r.winRate}% vs 市場${getOddsDiscrepancyInfo(r.odds, r.winRate).marketWinRate.toFixed(1)}%)`).join('、') || 'なし'}</span>
             <span>⚠️ <strong>過剰人気かも</strong>: ${discOver.map(r => `${r.num}番${r.name}(勝率${r.winRate}% vs 市場${getOddsDiscrepancyInfo(r.odds, r.winRate).marketWinRate.toFixed(1)}%)`).join('、') || 'なし'}</span>
           </div>
+          ${lessonHtml}
         `;
       }
 
