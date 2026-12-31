@@ -295,6 +295,47 @@ def jockey_rank_from_win_rate(win_rate):
     return "B"
 
 
+def _normalize_jockey_name_for_compare(name):
+    """乗り替わり判定用の騎手名正規化。全角英数字→半角（NFKC）にし、
+    空白・ピリオド（全角・半角）を除去する。出馬表の「Ｃデムーロ」と
+    過去走表の「Ｃ．デムーロ」を同一人物として扱えるようにする。
+    M.デムーロとC.デムーロは区別される（イニシャルが残る）。"""
+    import unicodedata
+    s = unicodedata.normalize("NFKC", name or "")
+    return re.sub(r"[\s　．.]+", "", s)
+
+
+def jockey_change_signal(prev_jockey, current_jockey, new_win_rate):
+    """前走騎手→今回騎手の乗り替わりシグナルを返す。
+    2026-12-06 チャンピオンズCの教訓：「ルメールへの乗り替わりってことで
+    注目するべきやった」。乗り替わり自体が陣営の意図の表れで、トップ騎手
+    への乗り替わりは勝負気配のシグナルとして一般に知られている。
+    戻り値：dict {changed, prevJockey, signal, bonusSec} または None
+    （前走騎手が分からない場合はシグナルなし＝捏造しない）。
+    signal: "upgrade"（トップ騎手への乗り替わり）/ "downgrade" /
+    "neutral" / "changed"（乗り替わりだが新騎手の実績不明）/ None（乗り替わりなし）。
+    bonusSec は控えめな値（upgrade +0.05秒、downgrade -0.03秒）。
+    騎手だけでレースが決まるわけではないため、騎手スキルボーナス
+    （最大+0.25秒）に対して小さく留める。"""
+    if not prev_jockey or not str(prev_jockey).strip():
+        return None
+    prev = _normalize_jockey_name_for_compare(prev_jockey)
+    cur = _normalize_jockey_name_for_compare(current_jockey)
+    if not prev or not cur:
+        return None
+    if prev == cur:
+        return {"changed": False, "prevJockey": str(prev_jockey).strip(), "signal": None, "bonusSec": 0.0}
+    if new_win_rate is None:
+        signal, bonus = "changed", 0.0
+    elif float(new_win_rate) >= 0.15:
+        signal, bonus = "upgrade", 0.05
+    elif float(new_win_rate) <= 0.06:
+        signal, bonus = "downgrade", -0.03
+    else:
+        signal, bonus = "neutral", 0.0
+    return {"changed": True, "prevJockey": str(prev_jockey).strip(), "signal": signal, "bonusSec": bonus}
+
+
 def gate_delay_rate_from_win_rate(win_rate):
     """出遅れ率の連続化：勝率が高いほど出遅れにくい。0.02〜0.08にクランプ。"""
     if win_rate is None:
@@ -602,7 +643,7 @@ def parse_horse_results_html(html):
 
     header = [_norm(th.get_text(" ", strip=True)) for th in rows[0].select("th, td")]
     col = {}
-    for key in ("日付", "レース名", "頭数", "着順", "距離", "馬場", "タイム", "通過", "上り"):
+    for key in ("日付", "レース名", "頭数", "着順", "距離", "馬場", "タイム", "通過", "上り", "騎手"):
         for i, htxt in enumerate(header):
             if htxt == key:
                 col[key] = i
@@ -651,6 +692,8 @@ def parse_horse_results_html(html):
             "time_sec": time_sec,
             "last3f": last3f,
             "passing": passing,
+            # 騎手（2027-01-01・項目B）: 乗り替わり判定に使う。列が無ければ None。
+            "jockey": (tds[col["騎手"]].strip() if "騎手" in col and (tds[col["騎手"]] or "").strip() else None),
         })
 
     results.sort(key=lambda r: r["date"], reverse=True)
@@ -676,6 +719,8 @@ def build_recent_runs(history, n=3):
             "field": r.get("field"),
             "surface": r.get("surface") or "",
             "distance": r.get("distance"),
+            # 騎手（2027-01-01・項目B）: 直近走の騎手。乗り替わり判定に使う。
+            "jockey": r.get("jockey") or None,
         })
     return runs or None
 
@@ -2087,6 +2132,11 @@ def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", race_date="",
         # 短期免許の外国人騎手は S+相当の例外値（source="proxy"）。
         jk_rate, jk_source = lookup_jockey_win_rate(jockey, is_graded=is_graded_race)
         jk_rank = jockey_rank_from_win_rate(jk_rate)
+        # 乗り替わりシグナル（2027-01-01・項目B）: 直近走の騎手と今回の騎手を比べる。
+        # 前走騎手が分からなければシグナルなし（null＝捏造しない）。
+        _recent_runs = recent_map.get(h["num"]) or []
+        _prev_jockey = _recent_runs[0].get("jockey") if _recent_runs else None
+        _jc = jockey_change_signal(_prev_jockey, jockey, jk_rate)
         ab = ability_map.get(h["num"]) or {}
         # 脚質は過去走の通過順位から算出したものを最優先し、取れない場合は従来通り
         # 競馬ラボ実績→一律「差し」既定にする（馬番順の機械的割当は廃止）
@@ -2170,6 +2220,10 @@ def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", race_date="",
             "jockeyWinRate": jk_rate,
             "jockeyWinRateSource": jk_source,
             "jockeyTactic": f"{jockey}騎手・{style_label}戦法",
+            # 乗り替わりシグナル（2027-01-01・項目B）。アプリ側は
+            # jockeyChangeBonus をシミュレーションの補正（秒）に加える。
+            "jockeyChange": _jc,
+            "jockeyChangeBonus": (_jc or {}).get("bonusSec", 0.0),
             "gateHabit": "普通",
             "gateDelayRate": gate_delay_rate_from_win_rate(jk_rate),
             # 調教データ: netkeiba調教ページから取れた評価・短評だけを使い、取れない馬は
