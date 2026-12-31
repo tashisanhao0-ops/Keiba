@@ -204,6 +204,8 @@
         <div class="text-xs min-w-0 flex-1">
           <span id="activeRaceLabel" class="font-extrabold text-white text-sm tracking-tight block sm:inline break-words">第43回 マイルチャンピオンシップ G1 (確定18頭)</span>
           <span id="activeConditionLabel" class="text-slate-400 block sm:inline sm:ml-2 text-[11px] font-mono break-words">京都 芝1600m / 良 / 直線404m (3角淀の坂下り)</span>
+          <!-- 馬場実測の測定日（2027-01-01）: moistureDetail.measured を読むだけの表示。実測が無ければ空欄のまま -->
+          <span id="babaMeasuredLabel" class="text-amber-300/90 block sm:inline sm:ml-2 text-[11px] font-mono break-words"></span>
         </div>
       </div>
 
@@ -3995,6 +3997,14 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
       document.getElementById('raceSelect').value = raceKey;
       document.getElementById('activeRaceLabel').textContent = race.name;
       document.getElementById('activeConditionLabel').textContent = `${race.courseName} ${race.trackType}${race.distance}m / ${race.trackCondition} / 直線${race.straight}m` + (race.slope ? ` (${race.slope})` : '');
+      // 馬場実測の測定日を表示（2027-01-01）: moistureDetail.measured を読むだけ。
+      // 実測が無い（未取得・既定値で計算中）場合は空欄のままにして捏造しない。
+      const elBabaMeasured = document.getElementById('babaMeasuredLabel');
+      if (elBabaMeasured) {
+        const mMeas = (race.moistureDetail && race.moistureDetail.measured) || '';
+        const mDate = mMeas.match(/(\d+月\d+日)/);
+        elBabaMeasured.textContent = mDate ? `馬場実測は${mDate[1]}測定のものです` : '';
+      }
       document.getElementById('horseCountBadge').textContent = race.horses.length;
       const animCountEl = document.getElementById('animHorseCountLabel');
       if (animCountEl) animCountEl.textContent = `${race.horses.length}頭隊列`;

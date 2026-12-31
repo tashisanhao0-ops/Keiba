@@ -93,6 +93,19 @@ v5での変更（2026-11-30 もち修正）:
   レースに算出済み能力値が1頭も無い場合は、初回取得の機会を逃さないため
   時間帯外でも取得を試みる（連続403打ち切りは有効）。取得間隔も1.2秒から
   2秒に広げる
+- 能力値ゼロの degraded 判定（2027-01-01）: 確定レースで算出済み能力値が
+  0頭（ability==0 かつ carried_over==0）の場合、診断の result を "ok"
+  ではなく "degraded" にし、degraded_races に該当レースを記録する。データ
+  自体は書き込む（公開を止めない）。下流への契約: 買い目ジョブ・学習記録
+  ジョブは result=="degraded" を見たら手動精査に切り替えること。学習記録は
+  degraded のレースでは取らないこと（中立値での学習はモデルの感度を下げ、
+  ノイズを学習させる）。通知の送信先は未定のため、通知フック
+  （notify_degraded）はログ出力のみで TODO として残す
+- クッション値の鮮度チェック（2027-01-01）: 含水率と同様にクッション値の
+  測定日と raceDate を比べ、前日値のままなら baba_alerts に
+  "cushion stale (measured ..., race ...)" として記録する。アプリ画面の
+  レースヘッダーには「馬場実測は○月○日測定のものです」の一行表示を出す
+  （moistureDetail.measured を読むだけの表示変更）
 - 取得が全滅した場合は既存ファイルに触れず終了コード1で終わる（古いデータを新しく見せない）
 - fetched_label / week_range を出力し、アプリの鮮度バッジを機能させる
 - latest_race.json（アプリ未使用）の書き出しを廃止
@@ -2241,6 +2254,75 @@ def grade_sort_key(item):
     return (g_rank, date_str, rid)
 
 
+def _measured_ymd(measured, race_date):
+    """測定時刻文字列（例: "12月27日 6:30"）から YYYYMMDD を返す。
+
+    測定日が読めない・レース日が無ければ None。含水率・クッション値の
+    鮮度チェックで共通に使う。
+    """
+    m = re.search(r"(\d+)月(\d+)日", str(measured or ""))
+    if m and race_date:
+        return f"{race_date[:4]}{int(m.group(1)):02d}{int(m.group(2)):02d}"
+    return None
+
+
+def check_baba_freshness(race):
+    """馬場実測の鮮度チェック（2026-12-13阪神JFの教訓）。
+
+    レース当日なのに含水率・クッション値が無い、または測定日がレース当日で
+    ない（前日以前の持ち越し）問題を文字列リストで返す。クッション値の鮮度
+    チェックは 2027-01-01 に追加（従来は含水率だけだったため、クッション値
+    だけ前日値のまま残るケースを検知できなかった）。問題が無ければ []。
+    """
+    race_date = race.get("raceDate") or ""
+    md = race.get("moistureDetail") or {}
+    cd = race.get("cushionDetail") or {}
+    problems = []
+    if race.get("moisture") is None:
+        problems.append("moisture missing")
+    else:
+        moist_ymd = _measured_ymd(md.get("measured"), race_date)
+        if moist_ymd is not None and moist_ymd != race_date:
+            problems.append(f"moisture stale (measured {md.get('measured')}, race {race_date})")
+    if race.get("trackType") == "芝":
+        if race.get("cushionValue") is None:
+            problems.append("cushion missing")
+        else:
+            cush_ymd = _measured_ymd(cd.get("measured"), race_date)
+            if cush_ymd is not None and cush_ymd != race_date:
+                problems.append(f"cushion stale (measured {cd.get('measured')}, race {race_date})")
+    return problems
+
+
+def find_degraded_races(fetched_races, diag_races):
+    """確定レースで算出済み能力値が0頭のものを返す（2027-01-01）。
+
+    対象は isConfirmed なレースのうち、診断の ability カウンタが
+    ability==0 かつ carried_over==0 のもの。ability 項目自体が無い
+    （能力値計算が例外で落ちた）場合も 0頭として扱う。未確定レース
+    （枠順待ち等）は対象外。
+    """
+    degraded = []
+    for rid, rd in (diag_races or {}).items():
+        race = (fetched_races or {}).get(f"race_{rid}") or {}
+        if not race.get("isConfirmed"):
+            continue
+        ab = (rd or {}).get("ability") or {}
+        if (ab.get("ability") or 0) == 0 and (ab.get("carried_over") or 0) == 0:
+            degraded.append({"race_id": race.get("id"), "name": race.get("name")})
+    return degraded
+
+
+def notify_degraded(degraded_races, diag):
+    """degraded 発生時の通知フック（2027-01-01）。
+
+    TODO: 通知の送信先（Slack / LINE 等）は未定。決まったらここに送信処理を
+    追加する。現状は Actions ログへの大声警告のみで、外部への送信は行わない。
+    """
+    names = ", ".join(d.get("name") or d.get("race_id") or "?" for d in degraded_races)
+    print(f"!!! DEGRADED NOTIFY (TODO: 送信先未定): {names}")
+
+
 def update_race(now_jst=None):
     # now_jst はテスト注入用（能力値取得の時間帯判定などに使う）
     if now_jst is None:
@@ -2640,21 +2722,7 @@ def update_race(now_jst=None):
     # 成功扱い（他のデータ更新を止めない）が、警告は見逃せない形で出す。
     baba_alerts = []
     for race in fetched_races.values():
-        race_date = race.get("raceDate") or ""
-        md = race.get("moistureDetail") or {}
-        cd = race.get("cushionDetail") or {}
-        measured = str(md.get("measured") or "")
-        m = re.search(r"(\d+)月(\d+)日", measured)
-        measured_ymd = None
-        if m and race_date:
-            measured_ymd = f"{race_date[:4]}{int(m.group(1)):02d}{int(m.group(2)):02d}"
-        problems = []
-        if race.get("moisture") is None:
-            problems.append("moisture missing")
-        elif measured_ymd is not None and measured_ymd != race_date:
-            problems.append(f"moisture stale (measured {measured}, race {race_date})")
-        if race.get("trackType") == "芝" and race.get("cushionValue") is None:
-            problems.append("cushion missing")
+        problems = check_baba_freshness(race)
         if problems:
             baba_alerts.append({"race_id": race.get("id"), "name": race.get("name"), "problems": problems})
     if baba_alerts:
@@ -2663,7 +2731,24 @@ def update_race(now_jst=None):
         for a in baba_alerts:
             print(f"!!!   {a['name']}: {'; '.join(a['problems'])}")
 
-    diag["result"] = "ok"
+    # 能力値ゼロの degraded 判定（2027-01-01）:
+    # 確定レースで算出済み能力値が0頭（ability==0 かつ carried_over==0）の
+    # 場合、diag の result を "ok" ではなく "degraded" にする。データ自体は
+    # 書き込む（公開を止めない）が、中立90のシムで買い目を作る・学習に使う
+    # のが一番の負け筋のため、黙って ok を出さない（2026-12-12に全52頭が
+    # 中立90になり、13:30の学習記録まで中立値で取られた事故の再発防止）。
+    # 下流への契約: 買い目ジョブ・学習記録ジョブは result=="degraded" を
+    # 見たら手動精査に切り替えること。学習記録は degraded のレースでは
+    # 取らないこと（中立値での学習はモデルの感度を下げ、ノイズを学習させる）。
+    degraded_races = find_degraded_races(fetched_races, diag.get("races"))
+    if degraded_races:
+        diag["degraded_races"] = degraded_races
+        print("!!! DEGRADED: 確定レースで算出済み能力値が0頭（全頭中立90）のため、シムは信頼できません:")
+        for d in degraded_races:
+            print(f"!!!   {d['name']}: ability=0, carried_over=0")
+        notify_degraded(degraded_races, diag)
+
+    diag["result"] = "degraded" if degraded_races else "ok"
     diag["races_fetched"] = len(fetched_races)
     write_pipeline_diag(diag)
 
