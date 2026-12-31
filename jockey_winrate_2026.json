@@ -1,0 +1,954 @@
+{
+  "foreign_proxy": {
+    "note": "短期免許の外国人騎手は2026年JRAの年間集計表に載らない（または騎乗数が少なく勝率が統計にならない）ため、実測値ではなくS+相当の例外値0.20を当てる。来日実績がS+級であることの裏付け例：D.レーンは2026年重賞17戦3勝・勝率17.6%、C.デムーロは有馬記念制覇。母国での勝率が取れた騎手は個別の実測値に置き換えること（TODO）。この値は測定値ではないため jockeyWinRateSource='proxy' として区別する。",
+    "riders": [
+      "モレイラ",
+      "ムーア",
+      "バルザローナ",
+      "ビュイック",
+      "マーカンド",
+      "C.デムーロ",
+      "スミヨン",
+      "レーン",
+      "ハマーハンセン"
+    ],
+    "win_rate": 0.2
+  },
+  "meta": {
+    "fields": {
+      "graded_rides": "2026年JRA重賞騎乗数",
+      "graded_source": "重賞勝率の出典タグ（年間勝率と異なる場合のみ記載）",
+      "graded_win_rate": "2026年JRA重賞勝率（uuma重賞表の値。無ければnull）",
+      "rides": "2026年JRA騎乗数",
+      "s": "年間勝率の出典タグ（uuma / paddock）。graded_source がある場合は重賞勝率だけ別出典。",
+      "win_rate": "2026年JRA年間勝率（1着数／騎乗数）"
+    },
+    "notes": [
+      "キー（騎手名）は出馬表の騎手欄との部分一致で照合する（例：'C.ルメール'に'ルメール'が一致）。'M.デムーロ'と'C.デムーロ'は接頭辞付きで区別し、長いキーから先に照合する。",
+      "重賞時の勝率の使い分け：年間勝率トップ3（ルメール・川田・岩田望来）は重賞勝率を使う（重賞騎乗20戦以上ある場合）。それ以外は年間勝率×0.8（重賞は相手が強く、年間勝率をそのまま使うと過大評価になるため。Gemini監修の指摘を反映）。",
+      "短期免許の外国人騎手は foreign_proxy の例外値（S+相当0.20）を使う。実測値ではないため source='proxy' として区別する。",
+      "未収載の騎手は null（中立扱い）。勝率を捏造しない。"
+    ],
+    "period": "2026-01-04〜2026-12-27（中央競馬・JRA全レース）",
+    "season": 2026,
+    "sources": {
+      "paddock": {
+        "as_of": "2026-12-20",
+        "name": "PADDOCKデータ（合同会社Hilltop Forest）",
+        "note": "netkeiba公開レース結果（2026/01/04〜12/20・3,414レース・46,897出走）の独自集計。騎手全128名。uumaに載っていない騎手（26位以下）の年間勝率に使用。",
+        "url": "https://paddockkeiba.com/data"
+      },
+      "uuma": {
+        "as_of": "2026-12-27",
+        "name": "uuma.net『2026年JRAリーディング確定｜騎手・種牡馬勝利数・重賞・賞金順位』",
+        "note": "全体の着別度数はSPAIA競馬掲載値（JRA年間リーディング発表と照合）。重賞表は管理人独自集計＋最終週4競走のJRA公式結果。年間上位25名と重賞上位20名に使用。",
+        "url": "https://uuma.net/jra-leading-2026"
+      }
+    },
+    "update_rule": "年次更新（毎年1月に前年の確定版へ差し替え）。年間勝率はシーズン中に大きく動かないため月次更新はしない。金杯など年明けの重賞では前年確定版を使う。",
+    "updated": "2027-01-01"
+  },
+  "riders": {
+    "ルメール": {
+      "graded_rides": 67,
+      "graded_win_rate": 0.224,
+      "rides": 617,
+      "s": "uuma",
+      "win_rate": 0.285
+    },
+    "三浦皇成": {
+      "graded_rides": null,
+      "graded_win_rate": null,
+      "rides": 584,
+      "s": "uuma",
+      "win_rate": 0.103
+    },
+    "丹内祐次": {
+      "graded_rides": null,
+      "graded_win_rate": null,
+      "rides": 955,
+      "s": "uuma",
+      "win_rate": 0.081
+    },
+    "佐々木大輔": {
+      "graded_rides": null,
+      "graded_win_rate": null,
+      "rides": 810,
+      "s": "uuma",
+      "win_rate": 0.073
+    },
+    "北村友一": {
+      "graded_rides": 49,
+      "graded_win_rate": 0.102,
+      "rides": 632,
+      "s": "uuma",
+      "win_rate": 0.095
+    },
+    "原優介": {
+      "graded_rides": 30,
+      "graded_source": "uuma",
+      "graded_win_rate": 0.1,
+      "rides": 723,
+      "s": "paddock",
+      "win_rate": 0.04
+    },
+    "古川吉洋": {
+      "graded_rides": 18,
+      "graded_source": "uuma",
+      "graded_win_rate": 0.167,
+      "rides": 403,
+      "s": "paddock",
+      "win_rate": 0.042
+    },
+    "吉村誠之助": {
+      "graded_rides": 42,
+      "graded_win_rate": 0.048,
+      "rides": 875,
+      "s": "uuma",
+      "win_rate": 0.057
+    },
+    "坂井瑠星": {
+      "graded_rides": 55,
+      "graded_win_rate": 0.073,
+      "rides": 650,
+      "s": "uuma",
+      "win_rate": 0.152
+    },
+    "小林美駒": {
+      "graded_rides": null,
+      "graded_win_rate": null,
+      "rides": 509,
+      "s": "uuma",
+      "win_rate": 0.098
+    },
+    "岩田望来": {
+      "graded_rides": 59,
+      "graded_win_rate": 0.153,
+      "rides": 798,
+      "s": "uuma",
+      "win_rate": 0.178
+    },
+    "川田将雅": {
+      "graded_rides": 58,
+      "graded_win_rate": 0.121,
+      "rides": 514,
+      "s": "uuma",
+      "win_rate": 0.214
+    },
+    "幸英明": {
+      "graded_rides": 39,
+      "graded_win_rate": 0.051,
+      "rides": 780,
+      "s": "uuma",
+      "win_rate": 0.062
+    },
+    "戸崎圭太": {
+      "graded_rides": 56,
+      "graded_win_rate": 0.125,
+      "rides": 665,
+      "s": "uuma",
+      "win_rate": 0.128
+    },
+    "斎藤新": {
+      "graded_rides": null,
+      "graded_win_rate": null,
+      "rides": 700,
+      "s": "uuma",
+      "win_rate": 0.09
+    },
+    "松山弘平": {
+      "graded_rides": 69,
+      "graded_win_rate": 0.159,
+      "rides": 855,
+      "s": "uuma",
+      "win_rate": 0.161
+    },
+    "松若風馬": {
+      "graded_rides": null,
+      "graded_win_rate": null,
+      "rides": 758,
+      "s": "uuma",
+      "win_rate": 0.069
+    },
+    "横山典弘": {
+      "graded_rides": 47,
+      "graded_source": "uuma",
+      "graded_win_rate": 0.043,
+      "rides": 307,
+      "s": "paddock",
+      "win_rate": 0.117
+    },
+    "横山和生": {
+      "graded_rides": 42,
+      "graded_win_rate": 0.167,
+      "rides": 605,
+      "s": "uuma",
+      "win_rate": 0.14
+    },
+    "横山武史": {
+      "graded_rides": null,
+      "graded_win_rate": null,
+      "rides": 783,
+      "s": "uuma",
+      "win_rate": 0.149
+    },
+    "武豊": {
+      "graded_rides": 61,
+      "graded_win_rate": 0.148,
+      "rides": 571,
+      "s": "uuma",
+      "win_rate": 0.133
+    },
+    "津村明秀": {
+      "graded_rides": 51,
+      "graded_win_rate": 0.098,
+      "rides": 670,
+      "s": "uuma",
+      "win_rate": 0.099
+    },
+    "田口貫太": {
+      "graded_rides": null,
+      "graded_win_rate": null,
+      "rides": 722,
+      "s": "uuma",
+      "win_rate": 0.066
+    },
+    "田山旺佑": {
+      "graded_rides": null,
+      "graded_win_rate": null,
+      "rides": 823,
+      "s": "uuma",
+      "win_rate": 0.066
+    },
+    "田辺裕信": {
+      "graded_rides": 38,
+      "graded_source": "uuma",
+      "graded_win_rate": 0.132,
+      "rides": 406,
+      "s": "paddock",
+      "win_rate": 0.101
+    },
+    "荻野極": {
+      "graded_rides": null,
+      "graded_win_rate": null,
+      "rides": 594,
+      "s": "uuma",
+      "win_rate": 0.126
+    },
+    "菊沢一樹": {
+      "graded_rides": null,
+      "graded_win_rate": null,
+      "rides": 877,
+      "s": "uuma",
+      "win_rate": 0.058
+    },
+    "西村淳也": {
+      "graded_rides": 61,
+      "graded_win_rate": 0.049,
+      "rides": 799,
+      "s": "uuma",
+      "win_rate": 0.131
+    },
+    "高田潤": {
+      "graded_rides": 10,
+      "graded_source": "uuma",
+      "graded_win_rate": 0.3,
+      "rides": 60,
+      "s": "paddock",
+      "win_rate": 0.167
+    },
+    "鮫島克駿": {
+      "graded_rides": null,
+      "graded_win_rate": null,
+      "rides": 695,
+      "s": "uuma",
+      "win_rate": 0.086
+    },
+    "秋山稔樹": {
+      "win_rate": 0.042,
+      "rides": 313,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "石川裕紀人": {
+      "win_rate": 0.048,
+      "rides": 372,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "石田拓郎": {
+      "win_rate": 0.024,
+      "rides": 453,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "石橋脩": {
+      "win_rate": 0.034,
+      "rides": 414,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "石神深道": {
+      "win_rate": 0.032,
+      "rides": 466,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "井上敏樹": {
+      "win_rate": 0.117,
+      "rides": 60,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "伊藤工真": {
+      "win_rate": 0.0,
+      "rides": 54,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "岩田康誠": {
+      "win_rate": 0.045,
+      "rides": 530,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "岩部純二": {
+      "win_rate": 0.0,
+      "rides": 38,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "内田博幸": {
+      "win_rate": 0.0,
+      "rides": 153,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "上野翔": {
+      "win_rate": 0.131,
+      "rides": 107,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "上里直汰": {
+      "win_rate": 0.027,
+      "rides": 338,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "江田照男": {
+      "win_rate": 0.024,
+      "rides": 336,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "江田勇亮": {
+      "win_rate": 0.024,
+      "rides": 41,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "大江原圭": {
+      "win_rate": 0.082,
+      "rides": 98,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "大久保友雅": {
+      "win_rate": 0.007,
+      "rides": 145,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "大野拓弥": {
+      "win_rate": 0.054,
+      "rides": 540,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "荻野琢真": {
+      "win_rate": 0.049,
+      "rides": 164,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "小沢大仁": {
+      "win_rate": 0.056,
+      "rides": 550,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "小崎綾也": {
+      "win_rate": 0.045,
+      "rides": 462,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "小林凌大": {
+      "win_rate": 0.0,
+      "rides": 80,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "小林脩斗": {
+      "win_rate": 0.005,
+      "rides": 188,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "小坂忠士": {
+      "win_rate": 0.108,
+      "rides": 37,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "小牧加矢太": {
+      "win_rate": 0.118,
+      "rides": 93,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "亀田温心": {
+      "win_rate": 0.03,
+      "rides": 271,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "川須栄彦": {
+      "win_rate": 0.015,
+      "rides": 130,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "川又賢治": {
+      "win_rate": 0.04,
+      "rides": 175,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "川端海翼": {
+      "win_rate": 0.018,
+      "rides": 169,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "木幡育也": {
+      "win_rate": 0.007,
+      "rides": 136,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "木幡巧也": {
+      "win_rate": 0.028,
+      "rides": 643,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "木幡初也": {
+      "win_rate": 0.024,
+      "rides": 207,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "金子光希": {
+      "win_rate": 0.034,
+      "rides": 29,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "黒岩悠": {
+      "win_rate": 0.019,
+      "rides": 52,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "国分恭介": {
+      "win_rate": 0.024,
+      "rides": 335,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "国分優作": {
+      "win_rate": 0.021,
+      "rides": 329,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "小野寺祐太": {
+      "win_rate": 0.031,
+      "rides": 65,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "坂口智康": {
+      "win_rate": 0.085,
+      "rides": 82,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "佐藤翔馬": {
+      "win_rate": 0.026,
+      "rides": 384,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "柴田大知": {
+      "win_rate": 0.018,
+      "rides": 386,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "柴田善臣": {
+      "win_rate": 0.044,
+      "rides": 68,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "柴田裕一郎": {
+      "win_rate": 0.032,
+      "rides": 349,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "杉原誠人": {
+      "win_rate": 0.05,
+      "rides": 423,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "菅原隆一": {
+      "win_rate": 0.043,
+      "rides": 70,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "菅原明良": {
+      "win_rate": 0.042,
+      "rides": 310,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "高倉稜": {
+      "win_rate": 0.024,
+      "rides": 212,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "高杉吏麒": {
+      "win_rate": 0.082,
+      "rides": 523,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "田村太雅": {
+      "win_rate": 0.0,
+      "rides": 18,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "団野大成": {
+      "win_rate": 0.069,
+      "rides": 504,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "黛弘人": {
+      "win_rate": 0.013,
+      "rides": 224,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "土田真翔": {
+      "win_rate": 0.026,
+      "rides": 39,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "角田大和": {
+      "win_rate": 0.049,
+      "rides": 426,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "中井裕二": {
+      "win_rate": 0.027,
+      "rides": 224,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "中村将之": {
+      "win_rate": 0.065,
+      "rides": 77,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "長岡禎仁": {
+      "win_rate": 0.009,
+      "rides": 219,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "長浜鴻緒": {
+      "win_rate": 0.032,
+      "rides": 617,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "永島まなみ": {
+      "win_rate": 0.045,
+      "rides": 336,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "西塚洸二": {
+      "win_rate": 0.066,
+      "rides": 440,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "野中悠太郎": {
+      "win_rate": 0.014,
+      "rides": 285,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "浜中俊": {
+      "win_rate": 0.104,
+      "rides": 412,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "原田和真": {
+      "win_rate": 0.03,
+      "rides": 234,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "伴啓太": {
+      "win_rate": 0.093,
+      "rides": 86,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "丸田恭介": {
+      "win_rate": 0.023,
+      "rides": 299,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "丸山元気": {
+      "win_rate": 0.056,
+      "rides": 432,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "水沼元輝": {
+      "win_rate": 0.014,
+      "rides": 213,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "森一馬": {
+      "win_rate": 0.075,
+      "rides": 53,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "森田誠也": {
+      "win_rate": 0.023,
+      "rides": 389,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "谷原柚希": {
+      "win_rate": 0.0,
+      "rides": 60,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "遠藤汰月": {
+      "win_rate": 0.003,
+      "rides": 383,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "藤懸貴志": {
+      "win_rate": 0.031,
+      "rides": 418,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "富田暁": {
+      "win_rate": 0.05,
+      "rides": 503,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "難波剛健": {
+      "win_rate": 0.098,
+      "rides": 82,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "舟山瑠泉": {
+      "win_rate": 0.1,
+      "rides": 419,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "古川奈穂": {
+      "win_rate": 0.024,
+      "rides": 249,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "松岡正海": {
+      "win_rate": 0.019,
+      "rides": 370,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "松本大輝": {
+      "win_rate": 0.06,
+      "rides": 331,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "的場勇人": {
+      "win_rate": 0.02,
+      "rides": 49,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "武藤雅": {
+      "win_rate": 0.047,
+      "rides": 387,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "吉田豊": {
+      "win_rate": 0.037,
+      "rides": 321,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "吉田隼人": {
+      "win_rate": 0.068,
+      "rides": 369,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "和田陽希": {
+      "win_rate": 0.032,
+      "rides": 373,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "五十嵐雄祐": {
+      "win_rate": 0.112,
+      "rides": 89,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "池添謙一": {
+      "win_rate": 0.069,
+      "rides": 405,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "泉谷楓真": {
+      "win_rate": 0.036,
+      "rides": 56,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "河原田菜々": {
+      "win_rate": 0.064,
+      "rides": 470,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "草野太郎": {
+      "win_rate": 0.106,
+      "rides": 94,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "菱田裕二": {
+      "win_rate": 0.054,
+      "rides": 533,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "北村宏司": {
+      "win_rate": 0.023,
+      "rides": 86,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "加藤祥太": {
+      "win_rate": 0.017,
+      "rides": 117,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "今村聖奈": {
+      "win_rate": 0.052,
+      "rides": 383,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "酒井学": {
+      "win_rate": 0.044,
+      "rides": 501,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "嶋田純次": {
+      "win_rate": 0.056,
+      "rides": 249,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "太宰啓介": {
+      "win_rate": 0.046,
+      "rides": 283,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "M.デムーロ": {
+      "win_rate": 0.071,
+      "rides": 308,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "横山琉人": {
+      "win_rate": 0.049,
+      "rides": 566,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "鮫島良太": {
+      "win_rate": 0.06,
+      "rides": 100,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "鷲頭虎太": {
+      "win_rate": 0.026,
+      "rides": 115,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "城戸義政": {
+      "win_rate": 0.009,
+      "rides": 109,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    },
+    "岡田祥嗣": {
+      "win_rate": 0.0,
+      "rides": 20,
+      "graded_win_rate": null,
+      "graded_rides": null,
+      "s": "paddock"
+    }
+  }
+}

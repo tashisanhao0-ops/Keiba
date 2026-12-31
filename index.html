@@ -4153,6 +4153,57 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
 
     // 出走表コピペ取り込み機能削除済み
     // --- 出走表描画 ---
+
+    // --- 騎手ボーナスの連続値写像（2027-01-01・項目1） ---
+    // h.jockeyWinRate（2026年確定版スナップショット由来の実効勝率）から
+    // ロジット変換でボーナス（秒）を計算する。基準点は勝率9%。
+    // ルメール28.5%→+0.23秒、川田21.4%→+0.17秒、岩田望来17.8%→+0.13秒、
+    // 平均7%→-0.05秒。キャップ+0.25秒／下限-0.08秒。
+    // jockeyWinRate が null（未収載の騎手）の場合は null を返し、
+    // 呼び出し側は従来の jockeyRank による2値ロジックにフォールバックする。
+    function jockeyBonusFromWinRate(w) {
+      if (w == null) return null;
+      const p = Math.min(Math.max(w, 0.001), 0.999);
+      const logit = Math.log(p / (1 - p));
+      const base = Math.log(0.09 / 0.91);
+      return Math.min(0.25, Math.max(-0.08, 0.165 * (logit - base)));
+    }
+
+    // --- 馬体重補正のローテーション別判定（2027-01-01・項目2） ---
+    // 旧テーブルは「増減＝体調不良」という古い定説に寄りすぎていたため、
+    // ローテーション（intervalDays）とセットで判定する（Gemini監修の指摘）。
+    // bwDiff: 前走比kg。null/undefined＝未発表・計不→中立0（デフォルト値の
+    // 捏造はしない。手入力欄が空の馬も同じく0）。
+    // 休み明け（中10週以上・70日以上）：+10kgまでは成長・仕上がりでプラス。
+    // 連闘・中1週（9日以内）：-10kg以上は疲労のシグナルで大幅マイナス。
+    // 通常ローテ（10〜69日・間隔不明時もこちら）：旧テーブル相当。
+    function bodyWeightAdjFromDiff(bwDiff, intervalDays) {
+      if (bwDiff == null) return 0.0;
+      const d = bwDiff;
+      const isRest = (intervalDays != null && intervalDays >= 70);
+      const isTight = (intervalDays != null && intervalDays <= 9);
+      if (isRest) {
+        if (d <= -14) return -0.22;
+        if (d <= -10) return -0.14;
+        if (d >= 16) return -0.20;
+        if (d >= 11) return -0.06;
+        if (d >= 0) return 0.05;
+        return 0.0;
+      }
+      if (isTight) {
+        if (d <= -10) return -0.30;
+        if (d <= -5) return -0.10;
+        if (d >= 16) return -0.20;
+        if (d >= 12) return -0.12;
+        return 0.0;
+      }
+      if (d <= -14) return -0.22;
+      if (d <= -10) return -0.14;
+      if (d >= 16) return -0.20;
+      if (d >= 12) return -0.12;
+      if (d >= 2 && d <= 8) return 0.04;
+      return 0.0;
+    }
     
     // --- 【久保木×弥永ハイブリッド】本質的評価による穴馬判定（無理に探さず0〜最大2頭） ---
     function getSelectedUpsetHorses(race) {
@@ -4166,7 +4217,11 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
         let meritScore = 0; // 純粋な馬の本質的能力・適性・調教スコア
 
         // ① 弥永流「馬体・骨格・舞台適性 ＆ 鞍上の腕」
-        if (h.jockeyRank === 'S+' || h.jockeyRank === 'S') meritScore += 4.0;
+        // 2027-01-01・項目1：勝率があればボーナスに比例（0〜+5.0）し、
+        // 無ければ（未収載・旧データ）従来のランク加点をそのまま使う。
+        const _jkBonusM = jockeyBonusFromWinRate(h.jockeyWinRate);
+        if (_jkBonusM != null) meritScore += Math.max(0, _jkBonusM) / 0.25 * 5.0;
+        else if (h.jockeyRank === 'S+' || h.jockeyRank === 'S') meritScore += 4.0;
         else if (h.jockeyRank === 'A+') meritScore += 2.8;
         else if (h.jockeyRank === 'A') meritScore += 1.8;
 
@@ -4968,10 +5023,19 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
             else if (h.formEval === "好調キープ" || h.formEval === "重賞制覇の勢い") formBonus = 0.08;
 
             // 騎手スキル・立ち回りボーナス ＆ 騎手好走手腕判定
+            // 2027-01-01・項目1：jockeyWinRate（実績勝率）があればロジット写像の
+            // 連続値を使い、無ければ（未収載の騎手・旧データ）従来のランク2値に
+            // フォールバックする。回避率・好騎乗率もボーナスに連動して連続化する。
             let jockeySkillBonus = 0;
             let trafficAvoidRate = 0.05;
             let isGoodRide = false;
-            if (h.jockeyRank === "S+") {
+            const _jkBonus = jockeyBonusFromWinRate(h.jockeyWinRate);
+            if (_jkBonus != null) {
+              jockeySkillBonus = _jkBonus;
+              trafficAvoidRate = Math.min(0.05, Math.max(0.005, 0.05 - (_jkBonus + 0.08) * 0.136));
+              const goodRideProb = 0.55 + ((_jkBonus + 0.08) / 0.33) * 0.37;
+              isGoodRide = (Math.random() < goodRideProb);
+            } else if (h.jockeyRank === "S+") {
               jockeySkillBonus = 0.20;
               trafficAvoidRate = 0.005;
               isGoodRide = (Math.random() < 0.92);
@@ -5203,13 +5267,12 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
             else if (fEval.includes('初来日') || fEval.includes('軽め')) distRotAdj -= 0.05;
 
             // ⑥ 当日馬体重増減（±10kg以上の大幅増減・成長分）補正
-            let bodyWeightAdj = 0.0;
-            const bwDiff = (state.bodyWeightDiffs && state.bodyWeightDiffs[h.num]) || 0;
-            if (bwDiff <= -14) bodyWeightAdj = -0.22;
-            else if (bwDiff <= -10) bodyWeightAdj = -0.14;
-            else if (bwDiff >= 16) bodyWeightAdj = -0.20;
-            else if (bwDiff >= 12) bodyWeightAdj = -0.12;
-            else if (bwDiff >= 2 && bwDiff <= 8) bodyWeightAdj = 0.04;
+            // 馬体重補正（2027-01-01・項目2）：ローテーションとセットで判定する
+            // bodyWeightAdjFromDiff に一本化。未発表・計不（null）は中立0。
+            // 「|| 0」は「データ無し」と「前走比0kg」を区別できないため使わない。
+            const _bwRaw = (state.bodyWeightDiffs && state.bodyWeightDiffs[h.num] != null)
+              ? state.bodyWeightDiffs[h.num] : null;
+            let bodyWeightAdj = bodyWeightAdjFromDiff(_bwRaw, h.intervalDays);
 
             // 走破秒数算出
             const totalBonus = abilityDiff + tAdj + cAdj + aptAdj + rotAdj + paceAdj + formBonus + jockeySkillBonus + railBonus + cushionBonus + (outsideManeuverBonus || 0.0) + windAdj + readinessBonus + rainMoistureBonus + packCourseAdj + distRotAdj + bodyWeightAdj;

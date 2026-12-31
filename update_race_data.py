@@ -102,6 +102,7 @@ import os
 import re
 import sys
 import json
+import math
 import time
 import datetime
 import requests
@@ -174,11 +175,126 @@ JYO_TO_NAME = {
     "06": "中山", "07": "中京", "08": "京都", "09": "阪神", "10": "小倉",
 }
 
-TOP_JOCKEYS = [
-    "ルメール", "川田", "武豊", "戸崎", "横山武", "横山典", "松山", "坂井",
-    "モレイラ", "レーン", "ムーア", "バルザローナ", "ビュイック", "マーカンド",
-    "C.デムーロ", "Ｃデムーロ", "デムーロ", "スミヨン", "団野", "西村淳"
-]
+# 騎手の実績値化（2027-01-01・項目1）: 旧 TOP_JOCKEYS による2値判定（S+/A）は
+# 廃止し、2026年確定版の騎手別勝率スナップショット
+# data/jockey_winrate_2026.json（128名・出典と取得日をファイル内に明記）
+# から勝率を引いて連続値に写像する。未収載の騎手は null＝中立扱い（捏造しない）。
+# 短期免許の外国人騎手はスナップショットに載らないため、foreign_proxy の
+# S+相当の例外値（0.20・実測値ではない）を使う。
+JOCKEY_WINRATE_FILE = os.path.join(DATA_DIR, "jockey_winrate_2026.json")
+_jockey_table_cache = None
+
+
+def load_jockey_winrate_table():
+    """騎手勝率スナップショットを読み込む（失敗時は空テーブルを返し、
+    呼び出し側は従来の中立扱いにフォールバックする。読み込み失敗で
+    パイプライン全体を止めない）。"""
+    global _jockey_table_cache
+    if _jockey_table_cache is not None:
+        return _jockey_table_cache
+    table = {"riders": {}, "foreign_proxy": {"win_rate": 0.20, "riders": []}}
+    try:
+        with open(JOCKEY_WINRATE_FILE, encoding="utf-8") as f:
+            table = json.load(f)
+    except Exception as e:
+        print(f"jockey winrate table load warning: {e}")
+    _jockey_table_cache = table
+    return table
+
+
+def _normalize_jockey_name(name):
+    return (name or "").replace(" ", "").replace("　", "").replace("．", ".").replace(".", ".")
+
+
+def _top3_jockey_keys(table):
+    """年間勝率トップ3の照合キー（騎乗200戦以上に限る。少ない騎乗数の
+    ノイズでトップ3が入れ替わるのを防ぐ）。重賞時に重賞勝率を使う対象。"""
+    riders = table.get("riders") or {}
+    ranked = sorted(
+        ((v.get("win_rate") or 0.0, k) for k, v in riders.items() if (v.get("rides") or 0) >= 200),
+        reverse=True,
+    )
+    return {k for _, k in ranked[:3]}
+
+
+def lookup_jockey_win_rate(jockey, is_graded=False):
+    """騎手名から実効勝率を返す。(win_rate, source) のタプル。
+    source は "annual" / "graded" / "annual_x0.8" / "proxy"。
+    未収載なら (None, None)＝中立扱い（捏造しない）。
+    重賞時：年間勝率トップ3は重賞勝率を使う（重賞騎乗20戦以上ある場合）。
+    それ以外は年間勝率×0.8（重賞は相手が強く、年間勝率をそのまま使うと
+    過大評価になるため。Gemini監修の指摘を反映）。"""
+    table = load_jockey_winrate_table()
+    riders = table.get("riders") or {}
+    norm = _normalize_jockey_name(jockey)
+    entry = None
+    entry_key = None
+    # 長いキーから先に照合（"M.デムーロ"と"C.デムーロ"を区別するため）
+    for key in sorted(riders.keys(), key=len, reverse=True):
+        if _normalize_jockey_name(key) in norm:
+            entry = riders[key]
+            entry_key = key
+            break
+    if entry is not None:
+        wr = entry.get("win_rate")
+        if wr is None:
+            return (None, None)
+        if is_graded:
+            gwr = entry.get("graded_win_rate")
+            if entry_key in _top3_jockey_keys(table) and gwr is not None and (entry.get("graded_rides") or 0) >= 20:
+                return (round(gwr, 4), "graded")
+            return (round(wr * 0.8, 4), "annual_x0.8")
+        return (round(wr, 4), "annual")
+    proxy = table.get("foreign_proxy") or {}
+    for key in proxy.get("riders") or []:
+        if _normalize_jockey_name(key) in norm:
+            return (round(proxy.get("win_rate") or 0.20, 4), "proxy")
+    return (None, None)
+
+
+def jockey_bonus_from_win_rate(win_rate):
+    """勝率→騎手スキルボーナス（秒）の非線形写像。勝率の対数オッズ
+    （ロジット）変換に近い形で、上位層の差を強調する（Gemini監修の指摘）。
+    基準点は勝率9%（平均的騎手の少し上）。キャップ +0.25秒／下限 -0.08秒は
+    旧2値（S+ +0.20秒／A +0.08秒）の magnitude を維持したもの。
+    例：ルメール28.5%→+0.23秒、川田21.4%→+0.17秒、岩田望来17.8%→+0.13秒、
+    平均7%→-0.05秒、若手3%→-0.08秒（下限）。"""
+    if win_rate is None:
+        return None
+    p = min(max(float(win_rate), 0.001), 0.999)
+    logit = math.log(p / (1.0 - p))
+    base = math.log(0.09 / 0.91)
+    return round(min(0.25, max(-0.08, 0.165 * (logit - base))), 4)
+
+
+def jockey_rank_from_win_rate(win_rate):
+    """表示用ランク（連続値の目安）。旧2値の S+ / A と互換の文字列を返す。"""
+    if win_rate is None:
+        return "A"
+    if win_rate >= 0.20:
+        return "S+"
+    if win_rate >= 0.14:
+        return "S"
+    if win_rate >= 0.10:
+        return "A+"
+    if win_rate >= 0.06:
+        return "A"
+    return "B"
+
+
+def gate_delay_rate_from_win_rate(win_rate):
+    """出遅れ率の連続化：勝率が高いほど出遅れにくい。0.02〜0.08にクランプ。"""
+    if win_rate is None:
+        return 0.06
+    return round(min(0.08, max(0.02, 0.06 - (win_rate - 0.09) * 0.1)), 4)
+
+
+def gate_from_win_rate(win_rate):
+    """ゲート（出遅れにくさ）の連続化：ボーナス -0.08秒→86、+0.25秒→91。"""
+    bonus = jockey_bonus_from_win_rate(win_rate)
+    if bonus is None:
+        return 86
+    return int(round(86 + 5 * (bonus + 0.08) / 0.33))
 
 
 def fetch_html(url):
@@ -1758,6 +1874,9 @@ def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", race_date="",
             break
     c_meta = COURSE_META[course_key]
 
+    # 重賞かどうか（騎手勝率の使い分け用。grade_hint は "G1"/"G2"/"G3"）
+    is_graded_race = bool(grade_hint) and grade_hint.startswith("G")
+
     raw_horses = []
     rows = soup.select("tr.HorseList")
     has_live_odds = False
@@ -1824,6 +1943,27 @@ def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", race_date="",
                 weight_val = float(t)
                 break
 
+        # 当日馬体重（項目2）: 出馬表の「馬体重(増減)」欄（例：460(+6)）を
+        # パースし、絶対値と前走比を取る。発表前は欄が「---」などで、
+        # 「計不」の馬もいる。その場合は None のまま（捏造しない）。
+        # 前回値保持の対象外（前走比は当日しか意味がないため、古い値は使わない）。
+        # 注意：JRAの馬体重発表はレース発走の60分前。土日09:00の一括取得では
+        # 午後のメインレースの馬体重は未発表のままになる。発走50分前の
+        # ピンポイント取得トリガーは今回の範囲外（TODOとして診断に記録する）。
+        body_weight = None
+        body_weight_diff = None
+        for td in row.select("td"):
+            t = td.get_text(strip=True)
+            m = re.fullmatch(r"(\d{3})\(([+-]?\d+)\)", t)
+            if m:
+                body_weight = int(m.group(1))
+                body_weight_diff = int(m.group(2))
+                break
+            if t == "計不":
+                # 計測不能の馬。None のまま（デフォルト値0は入れない）。
+                # break しない（後続セルに体重欄がある場合に備える）
+                continue
+
         odds_val = None
         pop_api = None
         if num in nk_odds:
@@ -1869,6 +2009,8 @@ def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", race_date="",
             "bms": kl_h.get("bms", "未取得") if kl_name_ok else "未取得",
             "style": kl_h.get("style"),
             "avg_3f": kl_h.get("avg_3f"),
+            "bodyWeight": body_weight,
+            "bodyWeightDiff": body_weight_diff,
         })
 
     if not raw_horses:
@@ -1927,7 +2069,11 @@ def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", race_date="",
         # 人気はAPIの公式値を優先し、無い場合は全頭分のオッズが揃ったときに限り順位で補完する
         pop = h.get("pop_api") if h.get("pop_api") is not None else pop_rank_map.get(idx)
         jockey = h["jockey"]
-        is_top_jockey = any(k in jockey for k in TOP_JOCKEYS)
+        # 騎手の実績値化（2027-01-01・項目1）: 2026年確定版スナップショットから
+        # 勝率を引き、連続値で評価する。未収載は null＝中立扱い（捏造しない）。
+        # 短期免許の外国人騎手は S+相当の例外値（source="proxy"）。
+        jk_rate, jk_source = lookup_jockey_win_rate(jockey, is_graded=is_graded_race)
+        jk_rank = jockey_rank_from_win_rate(jk_rate)
         ab = ability_map.get(h["num"]) or {}
         # 脚質は過去走の通過順位から算出したものを最優先し、取れない場合は従来通り
         # 競馬ラボ実績→一律「差し」既定にする（馬番順の機械的割当は廃止）
@@ -1957,6 +2103,10 @@ def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", race_date="",
             "name": h["name"],
             "sexAge": h["sexAge"],
             "weight": h["weight"],
+            # 当日馬体重（項目2）: 出馬表の「馬体重(増減)」欄から取得。
+            # 発表前・計不は None（捏造しない）。前回値保持の対象外。
+            "bodyWeight": h.get("bodyWeight"),
+            "bodyWeightDiff": h.get("bodyWeightDiff"),
             "jockey": jockey,
             "trainer": h["trainer"],
             "style": style,
@@ -1986,7 +2136,7 @@ def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", race_date="",
                                "computed": [k for k in ("speed", "stamina", "spurt", "earlySpeed", "surfaceFit", "distFit", "heavyFit") if ab.get(k) is not None],
                                **({"carriedOver": True} if ab.get("carried_over") else {})}
                               if ab else None),
-            "gate": 91 if is_top_jockey else 86,
+            "gate": gate_from_win_rate(jk_rate),
             "sire": h["sire"],
             "bms": h["bms"],
             # pedigreeFit / formEval は以前は人気（市場の結果の裏返し）から作っていたが、
@@ -1999,10 +2149,16 @@ def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", race_date="",
             "pedigreeDetail": _pedigree_detail,
             "distFitAdj": _dist_fit_adj,
             "formEval": ab.get("formEval") or "未取得",
-            "jockeyRank": "S+" if is_top_jockey else "A",
+            "jockeyRank": jk_rank,
+            # jockeyWinRate: 2026年確定版スナップショット由来の実効勝率。
+            # 重賞時はトップ3は重賞勝率、それ以外は年間勝率×0.8。
+            # 未収載は null（中立扱い）、外国人短期免許は例外値で source="proxy"。
+            # アプリ側はこの値からロジット写像で騎手ボーナスを連続値で計算する。
+            "jockeyWinRate": jk_rate,
+            "jockeyWinRateSource": jk_source,
             "jockeyTactic": f"{jockey}騎手・{style_label}戦法",
             "gateHabit": "普通",
-            "gateDelayRate": 0.04 if is_top_jockey else 0.06,
+            "gateDelayRate": gate_delay_rate_from_win_rate(jk_rate),
             # 調教データ: netkeiba調教ページから取れた評価・短評だけを使い、取れない馬は
             # 従来どおり「未取得＋B」にフォールバックする。タイム明細は有料領域のため
             # trainingTime は「未取得」のまま（捏造しない）。短評は trainingComment に
@@ -2064,6 +2220,8 @@ def parse_shutuba_html(html, race_id, grade_hint="", date_hint="", race_date="",
         "trackCondition": track_condition,
         "trackBias": "flat",
         "trackBiasDetail": {"verdict": "flat", "reason": "not_evaluated", "racesUsed": 0},
+        # 馬体重の取得頭数（診断用）。未発表の馬は bodyWeightDiff が None。
+        "bodyWeightCovered": sum(1 for h in horses if h.get("bodyWeightDiff") is not None),
         **baba_fields,
         "straight": c_meta["straight"],
         "slope": c_meta["slope"],
@@ -2420,6 +2578,15 @@ def update_race(now_jst=None):
                         print(f"track bias warning ({rid}): {be}")
                 fetched_races[parsed["id"]] = parsed
                 race_diag["horses"] = len(parsed["horses"])
+                # 馬体重の取得状況（項目2）: 発表前・計不の馬は None のまま。
+                # JRAの馬体重発表は発走60分前のため、土日09:00の一括取得では
+                # 午後のメインレースは未発表のままになる場合がある。発走50分前の
+                # ピンポイント取得トリガーは今回の範囲外（TODO）。
+                race_diag["body_weight_covered"] = {
+                    "covered": parsed.get("bodyWeightCovered", 0),
+                    "total": len(parsed["horses"]),
+                    "note": "馬体重は発走60分前発表のため、午後のメインレースは09:00の一括取得では未発表の場合がある（発走50分前のピンポイント取得はTODO）",
+                }
                 race_diag["baba"] = {
                     "cushionValue": parsed.get("cushionValue") is not None,
                     "moisture": parsed.get("moisture") is not None,
