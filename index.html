@@ -1013,6 +1013,7 @@
                 <h2 class="text-xs sm:text-base font-black text-white truncate">タクティス</h2>
                 <span id="geminiModeBadge" class="text-[9px] sm:text-[10px] px-1.5 sm:px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/30 font-mono whitespace-nowrap">🧠 アナリスト稼働</span>
                 <span id="tactisLearningBadge" class="text-[9px] sm:text-[10px] px-1.5 sm:px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-300 font-bold border border-violet-500/30 font-mono whitespace-nowrap">📚 学習Lv.0</span>
+                <button onclick="copyLearningRecordSnapshot()" title="学習記録用の予測スナップショットJSONをコピー（13:30学習記録・16:45答え合わせ用）" class="text-[9px] sm:text-[10px] px-1.5 sm:px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-300 font-bold border border-violet-500/30 font-mono whitespace-nowrap cursor-pointer hover:bg-violet-500/40">📋 学習記録コピー</button>
               </div>
               <p id="chatRaceContextSubtitle" class="text-[10px] sm:text-[11px] text-slate-400 truncate">
                 対象: 第43回 マイルチャンピオンシップ G1
@@ -3658,6 +3659,9 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
       let top1Runs = 0, top1Wins = 0, top1Top3 = 0, top1PredWinSum = 0;
       let top3Slots = 0, top3Hits = 0, top5Slots = 0, top5Hits = 0;
       let coverSlots = 0, coverHits = 0;
+      // 2027-01-01・項目A：top2/top3・推奨コンボの診断カウンタ。
+      // 新フィールドが無い旧レコードは対象外（分母に入れない）。
+      let top2Runs = 0, top2Hits = 0, top3CoverRuns = 0, top3CoverHits = 0, triRuns = 0, triHits = 0;
       const winnerPredRanks = [];
       races.forEach(r => {
         const predByNum = {};
@@ -3689,6 +3693,32 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
           const p = predByNum[a.num];
           if (p && p.rank <= 5) coverHits++;
         });
+        // 2027-01-01・項目A：ヒモ診断。top2Rate上位5頭が実際の2着を、
+        // top3Rate上位5頭が実際の3着を拾えたか。推奨3連単コンボ上位10点に
+        // 実際の1-2-3着の組み合わせが入っていたか。旧レコードは対象外。
+        if (Array.isArray(r.top2Predictions) && r.top2Predictions.length > 0) {
+          top2Runs++;
+          const a2 = r.actual.find(a => a.rank === 2);
+          if (a2 && r.top2Predictions.slice(0, 5).some(p => p.num === a2.num)) top2Hits++;
+        }
+        if (Array.isArray(r.top3Predictions) && r.top3Predictions.length > 0) {
+          top3CoverRuns++;
+          const a3 = r.actual.find(a => a.rank === 3);
+          if (a3 && r.top3Predictions.slice(0, 5).some(p => p.num === a3.num)) top3CoverHits++;
+        }
+        if (Array.isArray(r.recommendedTrifecta) && r.recommendedTrifecta.length > 0) {
+          triRuns++;
+          const a1 = r.actual.find(a => a.rank === 1);
+          const a2 = r.actual.find(a => a.rank === 2);
+          const a3 = r.actual.find(a => a.rank === 3);
+          if (a1 && a2 && a3) {
+            const hit = r.recommendedTrifecta.some(c => {
+              const cb = c.combo || [c.r1, c.r2, c.r3];
+              return cb && cb[0] === a1.num && cb[1] === a2.num && cb[2] === a3.num;
+            });
+            if (hit) triHits++;
+          }
+        }
       });
       const pct = (h, s) => s > 0 ? (h / s * 100).toFixed(1) : "-";
       return {
@@ -3698,6 +3728,9 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
         top3HitRate: pct(top3Hits, top3Slots),
         top5HitRate: pct(top5Hits, top5Slots),
         coverRate: pct(coverHits, coverSlots),
+        top2Runs, top2Hits, top2HitRate: pct(top2Hits, top2Runs),
+        top3CoverRuns, top3CoverHits, top3CoverRate: pct(top3CoverHits, top3CoverRuns),
+        triRuns, triHits, triHitRate: pct(triHits, triRuns),
         winnerPredRanks,
         lessons: races.map(r => `【${r.raceName}】${r.lesson}`).filter(Boolean)
       };
@@ -3711,6 +3744,8 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
         `・シミュレーション1位の実績: ${s.top1Runs}戦 ${s.top1Wins}勝、3着内 ${s.top1Top3}回（予測勝率の平均 ${s.top1AvgPredWin}%）→ 1位でも勝ち切れないことがある。軸の1着固定は慎重に。\n` +
         `・予測上位3頭が3着内に入った割合: ${s.top3HitRate}% ／ 上位5頭では ${s.top5HitRate}%\n` +
         `・実際の3着内馬を予測上位5頭でカバーできた割合: ${s.coverRate}%\n` +
+        (s.top2Runs > 0 ? `・連対率上位5頭が実際の2着を拾えた割合: ${s.top2HitRate}%（${s.top2Runs}レース分）／ 複勝率上位5頭が実際の3着を拾えた割合: ${s.top3CoverRate}%（${s.top3CoverRuns}レース分）\n` : ``) +
+        (s.triRuns > 0 ? `・推奨3連単コンボ上位10点に実際の1-2-3着が入っていた割合: ${s.triHitRate}%（${s.triRuns}レース分）\n` : ``) +
         `・勝ち馬の予測順位: ${winnerRanks} → 勝ち馬は予測の中位評価からも出ている。\n` +
         `・学んだ教訓:\n` +
         s.lessons.map(l => `　- ${l}`).join("\n");
@@ -3720,6 +3755,86 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
       const text = buildTactisLearningText();
       if (!text) return "";
       return `\n【タクティスの学習記録（過去レースの予測と実績から学習済み）】\n${text}\n上記の学習内容を踏まえ、予測1位への過信を避け、バランスの取れた見解を述べてください。\n`;
+    }
+
+    // --- 学習記録用スナップショット（2027-01-01・項目A）---
+    // レース前のシミュレーション予測を、学習記録（data/tactis_learning.json）
+    // に追記する形式で切り出す。13:30の学習記録・16:45の答え合わせで使う。
+    // predictions は勝率上位5頭（従来通り）。top2Predictions は連対率上位5頭、
+    // top3Predictions は複勝率上位5頭。recommendedTrifecta は買い目生成時の
+    // 推奨3連単コンボ上位10点。取れない項目は null にし、捏造しない。
+    // 旧レコード（新フィールド無し）も computeTactisLearningStats で読める
+    // （新フィールドが無いレースはヒモ診断の対象外になるだけ）。
+    function buildLearningRecordSnapshot(race, monteResults, topTrifectaCombos, recommendedPlan) {
+      if (!race || !Array.isArray(monteResults) || monteResults.length === 0) return null;
+      const byWin = [...monteResults].sort((a, b) => (b.winRate || 0) - (a.winRate || 0));
+      const byTop2 = [...monteResults].sort((a, b) => (b.top2Rate || 0) - (a.top2Rate || 0));
+      const byTop3 = [...monteResults].sort((a, b) => (b.top3Rate || 0) - (a.top3Rate || 0));
+      const topN = (arr, rateKey, n) => arr.slice(0, n).map((m, i) => ({
+        rank: i + 1, num: m.num, name: m.name, [rateKey]: m[rateKey]
+      }));
+      let recommendedTrifecta = null;
+      if (recommendedPlan && Array.isArray(recommendedPlan.selected) && recommendedPlan.selected.length > 0) {
+        recommendedTrifecta = recommendedPlan.selected.slice(0, 10).map(c => ({
+          combo: [c.r1, c.r2, c.r3],
+          prob: (typeof c.prob === 'number') ? c.prob : null,
+          units: (typeof c.units === 'number') ? c.units : null
+        }));
+      } else if (Array.isArray(topTrifectaCombos) && topTrifectaCombos.length > 0) {
+        recommendedTrifecta = topTrifectaCombos.slice(0, 10).map(c => ({
+          combo: [c.r1, c.r2, c.r3],
+          prob: (typeof c.prob === 'number') ? c.prob : null,
+          units: null
+        }));
+      }
+      const course = [race.courseName, race.trackType, race.distance ? `${race.distance}m` : null].filter(Boolean).join(' ');
+      return {
+        raceName: race.name || race.raceName || null,
+        date: race.raceDate || race.date || null,
+        course: course || null,
+        grade: race.grade || null,
+        sims: (typeof state !== "undefined" && state.selectedTrials) ? state.selectedTrials : 5000,
+        trackCondition: race.trackCondition || null,
+        predictions: topN(byWin, 'winRate', 5),
+        top2Predictions: topN(byTop2, 'top2Rate', 5),
+        top3Predictions: topN(byTop3, 'top3Rate', 5),
+        recommendedTrifecta
+      };
+    }
+
+    // 現在のレースの学習記録用スナップショットをクリップボードにコピーする。
+    // シミュレーション未実行のときは作れないので、その旨を知らせる。
+    function copyLearningRecordSnapshot() {
+      try {
+        const race = (typeof RACE_DATABASE !== "undefined" && state && state.currentRaceKey) ? RACE_DATABASE[state.currentRaceKey] : null;
+        const monte = (typeof state !== "undefined") ? state.monteResults : null;
+        if (!race || !Array.isArray(monte) || monte.length === 0) {
+          showToast("📚 先にシミュレーションを実行してください");
+          return;
+        }
+        let plan = null;
+        try {
+          if (typeof buildUnifiedRecommendedBets === "function") {
+            plan = buildUnifiedRecommendedBets('trifecta', 3000, race);
+          }
+        } catch (e) { plan = null; }
+        const snap = buildLearningRecordSnapshot(race, monte, state.topTrifectaCombos, plan);
+        if (!snap) {
+          showToast("📚 スナップショットを作れませんでした");
+          return;
+        }
+        const text = JSON.stringify(snap, null, 2);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => {
+            showToast("📚 学習記録用スナップショットをコピーしました");
+          }).catch(() => { showToast("📚 コピーに失敗しました"); });
+        } else {
+          console.log(text);
+          showToast("📚 スナップショットをコンソールに出しました");
+        }
+      } catch (e) {
+        showToast("📚 スナップショットを作れませんでした");
+      }
     }
 
     // --- JRA公式枠順確定データ自動同期機能 (再発防止6要件対応) ---
@@ -5064,6 +5179,12 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
               stats[h.num].godRideCount++;
             }
 
+            // 乗り替わりシグナル（2027-01-01・項目B）: 前走騎手からの乗り替わり。
+            // トップ騎手への乗り替わりは勝負気配として控えめに +0.05秒、
+            // 実績の低い騎手への乗り替わりは -0.03秒。データが無い馬は 0
+            // （jockeyChange が無ければボーナス無し＝捏造しない）。
+            const jockeyChangeBonus = (h.jockeyChange && typeof h.jockeyChange.bonusSec === 'number') ? h.jockeyChange.bonusSec : 0;
+
             // ペースシナリオによる有利不利
             let paceAdj = 0.0;
             if (pace === "high") {
@@ -5285,7 +5406,7 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
             let bodyWeightAdj = bodyWeightAdjFromDiff(_bwRaw, h.intervalDays);
 
             // 走破秒数算出
-            const totalBonus = abilityDiff + tAdj + cAdj + aptAdj + rotAdj + paceAdj + formBonus + jockeySkillBonus + railBonus + cushionBonus + (outsideManeuverBonus || 0.0) + windAdj + readinessBonus + rainMoistureBonus + packCourseAdj + distRotAdj + bodyWeightAdj;
+            const totalBonus = abilityDiff + tAdj + cAdj + aptAdj + rotAdj + paceAdj + formBonus + jockeySkillBonus + jockeyChangeBonus + railBonus + cushionBonus + (outsideManeuverBonus || 0.0) + windAdj + readinessBonus + rainMoistureBonus + packCourseAdj + distRotAdj + bodyWeightAdj;
             const raceTime = baseTime - totalBonus + slopePenalty + delay + traffic + greatRun + noise + wideLoss + targetPressure + temperamentPenalty;
 
             const spurtBase = (600.0 / (16.2 + (h.spurt - 90) * 0.02 + paceAdj * 0.3));
