@@ -4568,9 +4568,11 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
       swapCapRatio: 0.25,       // 差し替え枠の上限：全点数の25%まで（20点なら最大5点）。純確率上位が常に過半数を占めるガードレール
       condHimoTopK: 3,           // 条件付きヒモ：軸1着時の2着・3着上位3頭までカバー
       condHimoMinRate: 0.05,     // 条件付き確率5%以上をカバー対象
-      marketTop3Popularity: 3    // (c) 市場3番人気以内は足切りから無条件で救済（2027-01-01・Gemini監修）。
+      marketTop3Popularity: 3,   // (c) 市場3番人気以内は足切りから無条件で救済（2027-01-01・Gemini監修）。
       // 能力値には人気を入れない。買い目の「除外の救済」としてだけ使う。
       // validate_odds_map を通ったオッズがある場合のみ有効。オッズ未発表時は適用しない。
+      rescueSlotCount: 2,        // セーフティネット救済枠：救済馬が2・3着に入るコンボを2点確保（2027-01-01・もちの判断）。
+      // 1着スロットは対象外（軸は大体当たっているため）。救済対象の馬がいなければ枠は使わない。
     };
 
     // 確率の集合に最小確率を保証する（ラプラス・スムージング）。
@@ -4986,6 +4988,39 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
       const numCombos = Math.min(filtered.length, totalUnits, maxPtsCap);
       const selected = filtered.slice(0, numCombos).map(cb => ({ ...cb, units: 1 }));
 
+      // ★ セーフティネット救済枠（2027-01-01・もちの判断）★
+      // 足切りの資格は通っても、分解確率順のトップ20に入らない救済馬のコンボがある。
+      // 天皇賞（秋）の3連単17-10-3は資格を通ったが選択20点に入らなかった。
+      // セーフティネットで救われた馬（市場3番人気以内かつ3指標すべて閾値未満）が
+      // 2着・3着に入るコンボを、分解確率順で上位2点だけ確保する。1着スロットは
+      // 対象外（軸は大体当たっているため）。残りの点数は分解確率順のまま。
+      // 救済対象の馬がいなければ枠は使わず、全点分解確率順で選ぶ。
+      // 救済枠の差し替えは教訓ルールの差し替え枠（25%）とは別枠で、swapBudgetを消費しない。
+      const rescueSlots = { count: 0, rescuedHorses: [], combos: [] };
+      if (betType === 'trifecta' && selected.length >= 3) {
+        const rescuedNums = new Set(results.filter(r =>
+          isMarketTop3Horse(r) &&
+          (r.winRate || 0) < th.minWinRate &&
+          (r.top2Rate || 0) < th.minTop2Rate &&
+          (r.top3Rate || 0) < th.minTop3Rate
+        ).map(r => r.num));
+        if (rescuedNums.size > 0) {
+          const selectedKeys = new Set(selected.map(c => c.key));
+          const rescueCandidates = filtered.filter(cb =>
+            !selectedKeys.has(cb.key) &&
+            (rescuedNums.has(cb.r2) || (cb.r3 != null && rescuedNums.has(cb.r3))));
+          const maxRescue = Math.min(BET_LESSON_RULES.rescueSlotCount, selected.length - 1);
+          rescueCandidates.slice(0, maxRescue).forEach((cb, i) => {
+            // selectedは確率降順のため末尾（確率が最も低い買い目）から置き換える。
+            // _lesson: true を付けて、後続の教訓ルールの差し替え対象から保護する。
+            selected[selected.length - 1 - i] = { ...cb, units: 1, _rescue: true, _lesson: true };
+            rescueSlots.combos.push(cb.key);
+          });
+          rescueSlots.count = rescueSlots.combos.length;
+          rescueSlots.rescuedHorses = [...rescuedNums];
+        }
+      }
+
       // ★ 教訓ルール：ヒモ選びの改善（最優先）＋4つの教訓 ★
       // (0) 条件付きヒモ：軸1着時の2着・3着上位をカバーする（12月の軸◎・ヒモ外れ3連発の肝）
       // (a) 複勝率18%以上の穴馬をヒモに残す（朝日杯FS）
@@ -4995,6 +5030,7 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
         conditionalHimo: { axisNum: null, axisWins: 0, second: [], third: [], uncoveredSecond: [], uncoveredThird: [] },
         longshotHimoKept: [],
         paddockGuaranteed: [],
+        rescueSlots,
         taiko: null,
         swapCount: 0,
         swapCap: 0
@@ -6249,6 +6285,7 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
         if (la.conditionalHimo && (la.conditionalHimo.second.length > 0 || la.conditionalHimo.third.length > 0)) {
           lessonNotes.push(`🎯 軸${la.conditionalHimo.axisNum}番1着時の条件付きヒモ：2着${la.conditionalHimo.second.join('・') || '-'}番／3着${la.conditionalHimo.third.join('・') || '-'}番をカバー`);
         }
+        if (la.rescueSlots && la.rescueSlots.count > 0) lessonNotes.push(`🛟 セーフティネット救済枠：${la.rescueSlots.rescuedHorses.join('・')}番が2着・3着に入るコンボを${la.rescueSlots.count}点確保`);
         if (lessonNotes.length > 0) lessonLines.push(`<div class="text-[11px] text-teal-300 pt-1">${lessonNotes.join(' ｜ ')}</div>`);
         const lessonHtml = lessonLines.join('');
         repBox.innerHTML = `
@@ -7674,7 +7711,7 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
                           <span class="waku-${getWaku(cb.r1, race.horses.length)} px-1.5 py-0.2 rounded text-[10px]">${cb.r1}</span>${paddockSet.has(cb.r1) ? '🐴' : ''}
                           ${card.isPair ? '－' : card.isTrio ? '－' : '→'}
                           <span class="waku-${getWaku(cb.r2, race.horses.length)} px-1.5 py-0.2 rounded text-[10px]">${cb.r2}</span>${paddockSet.has(cb.r2) ? '🐴' : ''}
-                          ${cb.r3 ? (card.isTrio ? '－' : '→') + `<span class="waku-${getWaku(cb.r3, race.horses.length)} px-1.5 py-0.2 rounded text-[10px]">${cb.r3}</span>` + (paddockSet.has(cb.r3) ? '🐴' : '') : ''}
+                          ${cb.r3 ? (card.isTrio ? '－' : '→') + `<span class="waku-${getWaku(cb.r3, race.horses.length)} px-1.5 py-0.2 rounded text-[10px]">${cb.r3}</span>` + (paddockSet.has(cb.r3) ? '🐴' : '') : ''}${cb._rescue ? ' 🛟' : ''}
                         </td>
                         <td class="py-1 px-2 text-emerald-400">${cb.odds.toFixed(1)}倍</td>
                         <td class="py-1 px-2 text-amber-400 font-bold">的中確率${cb.prob ? cb.prob.toFixed(2) : '0.00'}%</td>
