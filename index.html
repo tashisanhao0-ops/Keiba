@@ -4538,6 +4538,14 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
       minComboProb: 0.10  // 単体買い目：的中確率0.1%未満は通常プラン除外
     };
 
+    // ★ ラプラス・スムージング：最小確率の保証（2027-01-01・Gemini監修） ★
+    // バックテスト12レースで実際の1・2・3着馬の41.7%が足切りで構造的に除外された。
+    // 原因はシムが「未知の変数」に0%に近い確率を付ける過信。0%の馬・0回のコンボにも
+    // 最小確率を保証し、三連単の高配当を「構造的に逃す」事態を防ぐ。既定は0.5%。
+    // σ=0.40は維持する（Gemini監修：0.35への引き下げは過信を助長するため危険）。
+    // TODO: σの引き上げ（0.45〜0.50）の検討は別途判断が必要（Gemini監修で初出の提案）。
+    const MIN_PROB_FRAC = 0.005; // 最小確率 0.5%（小数）
+
     // ★ 買い目生成の教訓ルール（2026年12月の実レースから） ★
     // 軸は当たるのにヒモが外れて当たらない負けが続いた（中日新聞杯：軸12が勝ちながら
     // 2着16番人気・3着12番人気を拾えず／朝日杯FS：軸13が勝ちながら2着18番を切って全ハズレ／
@@ -4559,8 +4567,32 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
       taikoTwoStrongOdds: 3.0,
       swapCapRatio: 0.25,       // 差し替え枠の上限：全点数の25%まで（20点なら最大5点）。純確率上位が常に過半数を占めるガードレール
       condHimoTopK: 3,           // 条件付きヒモ：軸1着時の2着・3着上位3頭までカバー
-      condHimoMinRate: 0.05      // 条件付き確率5%以上をカバー対象
+      condHimoMinRate: 0.05,     // 条件付き確率5%以上をカバー対象
+      marketTop3Popularity: 3    // (c) 市場3番人気以内は足切りから無条件で救済（2027-01-01・Gemini監修）。
+      // 能力値には人気を入れない。買い目の「除外の救済」としてだけ使う。
+      // validate_odds_map を通ったオッズがある場合のみ有効。オッズ未発表時は適用しない。
     };
+
+    // 確率の集合に最小確率を保証する（ラプラス・スムージング）。
+    // 各要素を minFrac 以上に引き上げたうえで合計が targetSum になるよう正規化する。
+    // 0%の馬・0回のコンボにも小さな確率が残り、「構造的に逃す」事態を防ぐ。
+    // targetSum は既定で1.0（勝率・コンボ確率）。連対率は2.0、複勝率は3.0を指定する
+    // （1試行あたり2頭が2着以内・3頭が3着以内に入るため、合計はそれぞれ2.0・3.0になる）。
+    function applyMinProbFloor(fracs, minFrac, targetSum) {
+      const nums = Object.keys(fracs);
+      if (nums.length === 0) return {};
+      const target = (targetSum == null ? 1.0 : targetSum);
+      const floored = {};
+      let sum = 0;
+      nums.forEach(n => {
+        const v = Math.max(fracs[n] || 0, minFrac);
+        floored[n] = v;
+        sum += v;
+      });
+      if (!(sum > 0)) return floored;
+      nums.forEach(n => { floored[n] = floored[n] * target / sum; });
+      return floored;
+    }
 
     // 対抗依存度の上限を対抗のオッズから決める（Gemini監修）。
     // 対抗が人気薄（5.0倍以上）なのに買い目の大半が対抗絡みなのは危ないので上限40%。
@@ -4626,13 +4658,20 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
         top2P[num] = stats[num].top2 / trials;
         top3P[num] = stats[num].top3 / trials;
       });
+      // ラプラス・スムージング：0%の馬にも最小確率0.5%を保証する。
+      // 勝率は合計1.0、連対率は合計2.0、複勝率は合計3.0に正規化する（平滑化の事前分布
+      // としての重みを変えないため。合計1.0にすると連対率・複勝率が半分・3分の1になる）。
+      Object.assign(winP, applyMinProbFloor(winP, MIN_PROB_FRAC, 1.0));
+      Object.assign(top2P, applyMinProbFloor(top2P, MIN_PROB_FRAC, 2.0));
+      Object.assign(top3P, applyMinProbFloor(top3P, MIN_PROB_FRAC, 3.0));
       const pair12 = (a, b) => pair12Counts[`${a}-${b}`] || 0;
       const triple = (a, b, c) => trifectaCounts[`${a}-${b}-${c}`] || 0;
       // P(B|A)：Aが1着の試行のうちBが2着の割合。分母が小さいとき周辺連対率に寄せ、
-      // B について合計が1になるよう正規化する。
+      // B について合計が1になるよう正規化する。wins===0 の軸も除外しない。
+      // 平滑化の式 (0 + ALPHA*top2P[b])/(0+ALPHA) = top2P[b] により、周辺連対率が
+      // そのまま条件付き分布になるため、全ての軸に有効な分布が付く。
       const condSecondTable = {};
       nums.forEach(a => {
-        if (stats[a].wins === 0) return;
         const raw = {};
         let s = 0;
         nums.forEach(b => {
@@ -4757,6 +4796,11 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
         else if (idx === 2) marks[r.num] = "▲";
         else if (r.winRate >= th.minWinRate || r.top2Rate >= th.minTop2Rate || r.top3Rate >= th.minTop3Rate) {
           marks[r.num] = idx <= 4 ? "△" : "☆";
+        } else if (isMarketTop3Horse(r)) {
+          // 市場3番人気以内は「消」にしない（2027-01-01・Gemini監修のセーフティネット）。
+          // シムの3指標がすべて閾値未満でも、市場が上位に評価している馬を「消」と表示すると
+          // 買い目（救済で採用される）と表示が矛盾するため。
+          marks[r.num] = idx <= 4 ? "△" : "☆";
         } else {
           marks[r.num] = "消";
         }
@@ -4785,6 +4829,18 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
       if (typeof h.popularity === "number" && h.popularity > 0) return h.popularity;
       const m = String(h.odds || "").match(/\((\d+)人気\)/);
       return m ? parseInt(m[1], 10) : null;
+    }
+
+    // (c) 市場人気のセーフティネット：市場3番人気以内かどうか（2027-01-01・Gemini監修）。
+    // validate_odds_map を通ったオッズ（実数値）がある場合のみ有効。オッズが「未発表」
+    // （null・空文字・数値にできない文字列）の場合は適用しない。能力値には人気を入れない。
+    // 買い目の「除外の救済」としてだけ使う。
+    function isMarketTop3Horse(s) {
+      if (!s) return false;
+      const oddsNum = parseFloat(s.odds);
+      if (!(oddsNum > 0)) return false;
+      const pop = getHorsePopularity({ popularity: s.popularity, odds: s.odds });
+      return pop != null && pop <= BET_LESSON_RULES.marketTop3Popularity;
     }
 
     function computeComboCoverRate(combos, betType) {
@@ -4842,6 +4898,39 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
       return count;
     }
 
+    // ★ 買い目の足切り判定（2027-01-01・Gemini監修で見直し。カート・TOP20カード共通） ★
+    // 旧：3閾値（勝率5%／連対率10%／複勝率15%）をすべて満たすAND条件。
+    // バックテスト12レースで実際の1・2・3着馬の41.7%が入口で消え、「そもそも勝ち馬が
+    // 買い目に入らない」レースが半数にのぼった。
+    // 新：(b) いずれか1つでもクリアすれば残すOR条件 ＋ (c) 市場3番人気以内は無条件で残す
+    // セーフティネット。能力値には人気を入れない。買い目の「除外の救済」としてだけ使う。
+    // (c)は組み合わせに市場3番人気以内の馬が1頭でも含まれれば、その買い目を足切り・
+    // 「消」印・単体確率下限のすべてから免除する。オッズ未発表時は適用しない。
+    function isComboQualified(betType, cb, statMap, marksMap) {
+      const th = BET_QUALIFY_THRESHOLDS;
+      const s1 = statMap[cb.r1];
+      const s2 = statMap[cb.r2];
+      const s3 = cb.r3 ? statMap[cb.r3] : null;
+      if (!s1 || !s2) return false;
+      if (isMarketTop3Horse(s1) || isMarketTop3Horse(s2) || (s3 && isMarketTop3Horse(s3))) return true;
+      if ((cb.prob || 0) < th.minComboProb) return false;
+      if (marksMap[cb.r1] === "消" || marksMap[cb.r2] === "消") return false;
+      if (betType === "trifecta") {
+        if (!s3) return false;
+        return s1.winRate >= th.minWinRate || s2.top2Rate >= th.minTop2Rate || s3.top3Rate >= th.minTop3Rate;
+      } else if (betType === "sanrenpuku") {
+        if (!s3) return false;
+        const arr = [s1, s2, s3];
+        return arr.some(s => s.top3Rate >= th.minTop3Rate) || arr.some(s => s.top2Rate >= th.minTop2Rate);
+      } else if (betType === "umaren") {
+        return (s1.top2Rate >= th.minTop2Rate || s2.top2Rate >= th.minTop2Rate) ||
+               (s1.winRate >= th.minWinRate || s2.winRate >= th.minWinRate);
+      } else {
+        return (s1.top3Rate >= th.minTop3Rate || s2.top3Rate >= th.minTop3Rate) ||
+               (s1.top2Rate >= th.minTop2Rate || s2.top2Rate >= th.minTop2Rate);
+      }
+    }
+
     // ★ カート・AI予想印・タクティス共通の確率ベース買い目生成エンジン ★
     function buildUnifiedRecommendedBets(betType, budget, race) {
       const results = state.monteResults || [];
@@ -4852,28 +4941,7 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
 
       const th = BET_QUALIFY_THRESHOLDS;
       const marksMap = getUnifiedHorseMarks(results);
-      const isQualified = (cb) => {
-        if ((cb.prob || 0) < th.minComboProb) return false;
-        if (marksMap[cb.r1] === "消" || marksMap[cb.r2] === "消") return false;
-        const s1 = statMap[cb.r1];
-        const s2 = statMap[cb.r2];
-        const s3 = cb.r3 ? statMap[cb.r3] : null;
-        if (!s1 || !s2) return false;
-        if (betType === "trifecta") {
-          if (!s3) return false;
-          return s1.winRate >= th.minWinRate && s2.top2Rate >= th.minTop2Rate && s3.top3Rate >= th.minTop3Rate;
-        } else if (betType === "sanrenpuku") {
-          if (!s3) return false;
-          const arr = [s1, s2, s3];
-          return arr.every(s => s.top3Rate >= th.minTop3Rate) && arr.some(s => s.top2Rate >= th.minTop2Rate);
-        } else if (betType === "umaren") {
-          return s1.top2Rate >= th.minTop2Rate && s2.top2Rate >= th.minTop2Rate &&
-                 (s1.winRate >= th.minWinRate || s2.winRate >= th.minWinRate);
-        } else {
-          return s1.top3Rate >= th.minTop3Rate && s2.top3Rate >= th.minTop3Rate &&
-                 (s1.top2Rate >= th.minTop2Rate || s2.top2Rate >= th.minTop2Rate);
-        }
-      };
+      const isQualified = (cb) => isComboQualified(betType, cb, statMap, marksMap);
 
       let filtered = rawList.filter(isQualified);
       // 軸指定時（カスタム軸のみ）
@@ -5569,11 +5637,19 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
           });
         }
 
+        // ラプラス・スムージング：0%の馬にも最小確率0.5%を保証する。
+        // 勝率は合計100%、連対率は合計200%、複勝率は合計300%に正規化する
+        // （1試行あたり2頭が2着以内・3頭が3着以内に入るため。合計100%にすると
+        // 連対率・複勝率が半分・3分の1になってしまう）。
+        // 0勝の馬が勝率0.0%と表示され、足切りで「絶対に来ない」扱いになるのを防ぐ。
+        const winFracs = applyMinProbFloor(Object.fromEntries(Object.values(stats).map(s => [s.num, s.wins / trials])), MIN_PROB_FRAC, 1.0);
+        const top2Fracs = applyMinProbFloor(Object.fromEntries(Object.values(stats).map(s => [s.num, s.top2 / trials])), MIN_PROB_FRAC, 2.0);
+        const top3Fracs = applyMinProbFloor(Object.fromEntries(Object.values(stats).map(s => [s.num, s.top3 / trials])), MIN_PROB_FRAC, 3.0);
         const results = Object.values(stats).map(s => ({
           ...s,
-          winRate: parseFloat(((s.wins / trials) * 100).toFixed(1)),
-          top2Rate: parseFloat(((s.top2 / trials) * 100).toFixed(1)),
-          top3Rate: parseFloat(((s.top3 / trials) * 100).toFixed(1)),
+          winRate: parseFloat((winFracs[s.num] * 100).toFixed(1)),
+          top2Rate: parseFloat((top2Fracs[s.num] * 100).toFixed(1)),
+          top3Rate: parseFloat((top3Fracs[s.num] * 100).toFixed(1)),
           avgRank: (s.totalRank / trials).toFixed(1),
           avgTime: (s.totalTime / trials),
           avgLast3F: (s.totalLast3F / trials).toFixed(1),
@@ -7426,15 +7502,9 @@ ${(state.topTrifectaCombos || []).slice(0, 10).map((t, i) => `${i+1}位: ${t.r1}
           multiplier: m,
           expanded: state.cardExpanded ? !!state.cardExpanded["card_top20"] : true,
           combos: state.topTrifectaCombos
-            .filter(item => {
-              const s1 = statLookup[item.r1], s2 = statLookup[item.r2], s3 = statLookup[item.r3];
-              return s1 && s2 && s3 &&
-                s1.winRate >= BET_QUALIFY_THRESHOLDS.minWinRate &&
-                s2.top2Rate >= BET_QUALIFY_THRESHOLDS.minTop2Rate &&
-                s3.top3Rate >= BET_QUALIFY_THRESHOLDS.minTop3Rate &&
-                marks[item.r1] !== "消" && marks[item.r2] !== "消" &&
-                (item.prob || 0) >= BET_QUALIFY_THRESHOLDS.minComboProb;
-            })
+            // 足切り判定は買い目生成と共通の isComboQualified を使う（2027-01-01・Gemini監修）。
+            // ここだけ旧AND条件のままだと、TOP20カードでだけ構造的除外が残ってしまうため。
+            .filter(item => isComboQualified('trifecta', item, statLookup, marks))
             .map(item => ({
               key: item.key, r1: item.r1, r2: item.r2, r3: item.r3,
               odds: item.odds, prob: item.prob, ev: item.ev, count: item.count, units: m

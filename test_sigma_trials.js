@@ -19,9 +19,14 @@ function extractFunction(src, name) {
 const alphaMatch = html.match(/const COMBO_SMOOTH_ALPHA = (\d+);/);
 assert(alphaMatch, "COMBO_SMOOTH_ALPHA not found in index.html");
 const smoothAlpha = parseInt(alphaMatch[1], 10);
+// MIN_PROB_FRAC は computeDecomposedCombos の前にある const（ラプラス・スムージング）。
+const minProbMatch = html.match(/const MIN_PROB_FRAC = ([\d.]+);/);
+assert(minProbMatch, "MIN_PROB_FRAC not found in index.html");
+const minProb = parseFloat(minProbMatch[1]);
 const decompFn = extractFunction(html, "computeDecomposedCombos");
+const floorFn = extractFunction(html, "applyMinProbFloor");
 const randFn = extractFunction(html, "randNormal");
-eval(`const COMBO_SMOOTH_ALPHA = ${smoothAlpha};\n` + decompFn + "\n" + randFn); // eslint-disable-line no-eval
+eval(`const COMBO_SMOOTH_ALPHA = ${smoothAlpha};\nconst MIN_PROB_FRAC = ${minProb};\n` + floorFn + "\n" + decompFn + "\n" + randFn); // eslint-disable-line no-eval
 
 // --- 固定シード乱数（Math.random を差し替えて再現性を確保）---
 function mulberry32(seed) {
