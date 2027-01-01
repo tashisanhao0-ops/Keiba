@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-28 14:41:34 JST",
+  "generated_at": "2027-01-01 17:11:46 JST",
   "baba": {
     "cushion_venues": [
       "中京",
@@ -13,32 +13,41 @@
     ]
   },
   "races": {
-    "202606050811": {
-      "race_id": "202606050811",
-      "title": "11R 有馬記念 15:40 芝2500m 16頭",
-      "grade": "G1",
-      "race_date": "20261227",
+    "202706010111": {
+      "race_id": "202706010111",
+      "title": "11R 中山金杯 15:45 芝2000m 21頭",
+      "grade": "G3",
+      "race_date": "20270104",
       "odds": {
-        "nk_odds": 16,
+        "nk_odds": 21,
         "kl_odds": 0,
         "kl_data": 0,
-        "kl_carried_over": 16
+        "kl_carried_over": 0
       },
       "ability": {
-        "horse_ids": 16,
+        "horse_ids": 21,
         "fetch_ok": 0,
         "parse_rows": 0,
         "usable": 0,
         "ability": 0,
-        "carried_over": 16,
-        "fetch_aborted": false,
-        "fetch_skipped": true,
-        "fetch_decision": "取得時間帯外（金17時〜／土日月11時まで以外）のため過去走取得をスキップし前回値を保持",
-        "first_fail": null
+        "carried_over": 0,
+        "fetch_aborted": true,
+        "fetch_skipped": false,
+        "fetch_decision": "取得時間帯内（金17時〜／土日月11時まで）",
+        "first_fail": {
+          "num": 1,
+          "horse_id": "2020100809",
+          "reason": "2020100809: fetch/parse exception: 403 Client Error: Forbidden for url: https://db.netkeiba.com/horse/result/2020100809/"
+        }
       },
-      "training": 16,
-      "recent_runs": 16,
-      "horses": 16,
+      "training": 0,
+      "recent_runs": 0,
+      "horses": 21,
+      "body_weight_covered": {
+        "covered": 0,
+        "total": 21,
+        "note": "馬体重は発走60分前発表のため、午後のメインレースは09:00の一括取得では未発表の場合がある（発走50分前のピンポイント取得はTODO）"
+      },
       "baba": {
         "cushionValue": true,
         "moisture": true,
@@ -48,8 +57,73 @@
         "verdict": "flat",
         "racesUsed": 0
       }
+    },
+    "202708010111": {
+      "race_id": "202708010111",
+      "title": "11R 京都金杯 15:30 芝1600m 20頭",
+      "grade": "G3",
+      "race_date": "20270104",
+      "odds": {
+        "nk_odds": 20,
+        "kl_odds": 0,
+        "kl_data": 0,
+        "kl_carried_over": 0
+      },
+      "ability": {
+        "horse_ids": 20,
+        "fetch_ok": 0,
+        "parse_rows": 0,
+        "usable": 0,
+        "ability": 0,
+        "carried_over": 0,
+        "fetch_aborted": true,
+        "fetch_skipped": false,
+        "fetch_decision": "取得時間帯内（金17時〜／土日月11時まで）",
+        "first_fail": null
+      },
+      "training": 0,
+      "recent_runs": 0,
+      "horses": 20,
+      "body_weight_covered": {
+        "covered": 0,
+        "total": 20,
+        "note": "馬体重は発走60分前発表のため、午後のメインレースは09:00の一括取得では未発表の場合がある（発走50分前のピンポイント取得はTODO）"
+      },
+      "baba": {
+        "cushionValue": false,
+        "moisture": false,
+        "carried_over": false
+      },
+      "track_bias": {
+        "verdict": "flat",
+        "racesUsed": 0
+      }
     }
   },
+  "ability_fetch_aborted": {
+    "threshold": 5,
+    "race_id": "202706010111",
+    "aborted_at_horse_id": "2021102800",
+    "reason": "403が5頭連続したため過去走取得を打ち切り、前回値保持に回した"
+  },
+  "baba_alerts": [
+    {
+      "race_id": "race_202706010111",
+      "name": "中山金杯 G3 (登録21頭・枠順未確定)",
+      "problems": [
+        "moisture stale (measured 12月27日（日曜）5時30分, race 20270104)",
+        "cushion stale (measured 12月27日（日曜）9時00分, race 20270104)"
+      ]
+    },
+    {
+      "race_id": "race_202708010111",
+      "name": "京都金杯 G3 (登録20頭・枠順未確定)",
+      "problems": [
+        "moisture missing",
+        "cushion missing"
+      ]
+    }
+  ],
   "result": "ok",
-  "races_fetched": 1
+  "races_fetched": 2
 }
