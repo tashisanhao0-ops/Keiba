@@ -1,5 +1,5 @@
 {
-  "generated_at": "2027-01-02 11:17:29 JST",
+  "generated_at": "2027-01-02 14:29:21 JST",
   "baba": {
     "cushion_venues": [
       "中京",
@@ -15,33 +15,33 @@
   "races": {
     "202706010111": {
       "race_id": "202706010111",
-      "title": "11R 中山金杯 15:45 芝2000m 21頭",
+      "title": "11R 中山金杯 15:45 芝2000m 18頭",
       "grade": "G3",
       "race_date": "20270104",
       "odds": {
-        "nk_odds": 21,
+        "nk_odds": 18,
         "kl_odds": 0,
         "kl_data": 0,
         "kl_carried_over": 0
       },
       "ability": {
-        "horse_ids": 21,
+        "horse_ids": 18,
         "fetch_ok": 0,
         "parse_rows": 0,
         "usable": 0,
         "ability": 0,
-        "carried_over": 21,
+        "carried_over": 18,
         "fetch_aborted": false,
         "fetch_skipped": true,
         "fetch_decision": "取得時間帯外（金17時〜／土日月11時まで以外）のため過去走取得をスキップし前回値を保持",
         "first_fail": null
       },
       "training": 0,
-      "recent_runs": 21,
-      "horses": 21,
+      "recent_runs": 18,
+      "horses": 18,
       "body_weight_covered": {
         "covered": 0,
-        "total": 21,
+        "total": 18,
         "note": "馬体重は発走60分前発表のため、午後のメインレースは09:00の一括取得では未発表の場合がある（発走50分前のピンポイント取得はTODO）"
       },
       "baba": {
@@ -56,33 +56,33 @@
     },
     "202708010111": {
       "race_id": "202708010111",
-      "title": "11R 京都金杯 15:30 芝1600m 20頭",
+      "title": "11R 京都金杯 15:30 芝1600m 18頭",
       "grade": "G3",
       "race_date": "20270104",
       "odds": {
-        "nk_odds": 20,
+        "nk_odds": 18,
         "kl_odds": 0,
         "kl_data": 0,
         "kl_carried_over": 0
       },
       "ability": {
-        "horse_ids": 20,
+        "horse_ids": 18,
         "fetch_ok": 0,
         "parse_rows": 0,
         "usable": 0,
         "ability": 0,
-        "carried_over": 20,
+        "carried_over": 18,
         "fetch_aborted": false,
         "fetch_skipped": true,
         "fetch_decision": "取得時間帯外（金17時〜／土日月11時まで以外）のため過去走取得をスキップし前回値を保持",
         "first_fail": null
       },
       "training": 0,
-      "recent_runs": 20,
-      "horses": 20,
+      "recent_runs": 18,
+      "horses": 18,
       "body_weight_covered": {
         "covered": 0,
-        "total": 20,
+        "total": 18,
         "note": "馬体重は発走60分前発表のため、午後のメインレースは09:00の一括取得では未発表の場合がある（発走50分前のピンポイント取得はTODO）"
       },
       "baba": {
@@ -99,7 +99,7 @@
   "baba_alerts": [
     {
       "race_id": "race_202706010111",
-      "name": "中山金杯 G3 (登録21頭・枠順未確定)",
+      "name": "中山金杯 G3 (登録18頭・枠順未確定)",
       "problems": [
         "moisture stale (measured 12月27日（日曜）5時30分, race 20270104)",
         "cushion stale (measured 12月27日（日曜）9時00分, race 20270104)"
@@ -107,7 +107,7 @@
     },
     {
       "race_id": "race_202708010111",
-      "name": "京都金杯 G3 (登録20頭・枠順未確定)",
+      "name": "京都金杯 G3 (登録18頭・枠順未確定)",
       "problems": [
         "moisture missing",
         "cushion missing"
