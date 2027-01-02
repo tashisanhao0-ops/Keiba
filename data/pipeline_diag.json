@@ -1,5 +1,5 @@
 {
-  "generated_at": "2027-01-02 02:11:42 JST",
+  "generated_at": "2027-01-02 11:17:29 JST",
   "baba": {
     "cushion_venues": [
       "中京",
@@ -30,18 +30,14 @@
         "parse_rows": 0,
         "usable": 0,
         "ability": 0,
-        "carried_over": 0,
-        "fetch_aborted": true,
-        "fetch_skipped": false,
-        "fetch_decision": "取得時間帯内（金17時〜／土日月11時まで）",
-        "first_fail": {
-          "num": 1,
-          "horse_id": "2020100809",
-          "reason": "2020100809: fetch/parse exception: 403 Client Error: Forbidden for url: https://db.netkeiba.com/horse/result/2020100809/"
-        }
+        "carried_over": 21,
+        "fetch_aborted": false,
+        "fetch_skipped": true,
+        "fetch_decision": "取得時間帯外（金17時〜／土日月11時まで以外）のため過去走取得をスキップし前回値を保持",
+        "first_fail": null
       },
       "training": 0,
-      "recent_runs": 0,
+      "recent_runs": 21,
       "horses": 21,
       "body_weight_covered": {
         "covered": 0,
@@ -75,14 +71,14 @@
         "parse_rows": 0,
         "usable": 0,
         "ability": 0,
-        "carried_over": 0,
-        "fetch_aborted": true,
-        "fetch_skipped": false,
-        "fetch_decision": "取得時間帯内（金17時〜／土日月11時まで）",
+        "carried_over": 20,
+        "fetch_aborted": false,
+        "fetch_skipped": true,
+        "fetch_decision": "取得時間帯外（金17時〜／土日月11時まで以外）のため過去走取得をスキップし前回値を保持",
         "first_fail": null
       },
       "training": 0,
-      "recent_runs": 0,
+      "recent_runs": 20,
       "horses": 20,
       "body_weight_covered": {
         "covered": 0,
@@ -99,12 +95,6 @@
         "racesUsed": 0
       }
     }
-  },
-  "ability_fetch_aborted": {
-    "threshold": 5,
-    "race_id": "202706010111",
-    "aborted_at_horse_id": "2021102800",
-    "reason": "403が5頭連続したため過去走取得を打ち切り、前回値保持に回した"
   },
   "baba_alerts": [
     {

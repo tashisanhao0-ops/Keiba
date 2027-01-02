@@ -53,8 +53,8 @@
           "jockey": "江田照",
           "trainer": "美浦伊藤大",
           "style": "nige",
-          "odds": "487.4倍 (21人気)",
-          "oddsVal": 487.4,
+          "odds": "645.9倍 (21人気)",
+          "oddsVal": 645.9,
           "popularity": 21,
           "speed": 84,
           "stamina": 91,
@@ -76,7 +76,8 @@
               "surfaceFit",
               "distFit",
               "heavyFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -88,7 +89,7 @@
           "jockeyRank": "A",
           "jockeyWinRate": null,
           "jockeyWinRateSource": null,
-          "jockeyTactic": "江田照騎手・差し戦法",
+          "jockeyTactic": "江田照騎手・逃げ戦法",
           "jockeyChange": null,
           "jockeyChangeBonus": 0.0,
           "gateHabit": "普通",
@@ -123,7 +124,7 @@
             }
           ],
           "last3F_record": "39.5s",
-          "comment": "登録1枠1番(差し)。江田照騎手で中山金杯 G3へ挑む。"
+          "comment": "登録1枠1番(逃げ)。江田照騎手で中山金杯 G3へ挑む。"
         },
         {
           "num": 2,
@@ -136,9 +137,9 @@
           "jockey": "佐々木",
           "trainer": "栗東須貝",
           "style": "sashi",
-          "odds": "96.5倍 (20人気)",
-          "oddsVal": 96.5,
-          "popularity": 20,
+          "odds": "102.4倍 (19人気)",
+          "oddsVal": 102.4,
+          "popularity": 19,
           "speed": 89,
           "stamina": 92,
           "spurt": 92,
@@ -159,7 +160,8 @@
               "surfaceFit",
               "distFit",
               "heavyFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -219,9 +221,9 @@
           "jockey": "菅原明",
           "trainer": "美浦小島",
           "style": "sashi",
-          "odds": "93.5倍 (19人気)",
-          "oddsVal": 93.5,
-          "popularity": 19,
+          "odds": "89.2倍 (17人気)",
+          "oddsVal": 89.2,
+          "popularity": 17,
           "speed": 84,
           "stamina": 89,
           "spurt": 85,
@@ -242,7 +244,8 @@
               "surfaceFit",
               "distFit",
               "heavyFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -302,8 +305,8 @@
           "jockey": "津村",
           "trainer": "美浦奥村武",
           "style": "sashi",
-          "odds": "73.7倍 (16人気)",
-          "oddsVal": 73.7,
+          "odds": "79.4倍 (16人気)",
+          "oddsVal": 79.4,
           "popularity": 16,
           "speed": 91,
           "stamina": 91,
@@ -325,7 +328,8 @@
               "surfaceFit",
               "distFit",
               "heavyFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -385,8 +389,8 @@
           "jockey": "横山武",
           "trainer": "美浦萱野",
           "style": "sashi",
-          "odds": "88.4倍 (18人気)",
-          "oddsVal": 88.4,
+          "odds": "97.5倍 (18人気)",
+          "oddsVal": 97.5,
           "popularity": 18,
           "speed": 84,
           "stamina": 92,
@@ -408,7 +412,8 @@
               "surfaceFit",
               "distFit",
               "heavyFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -468,8 +473,8 @@
           "jockey": "三浦",
           "trainer": "栗東中内田",
           "style": "sashi",
-          "odds": "23.3倍 (9人気)",
-          "oddsVal": 23.3,
+          "odds": "22.1倍 (9人気)",
+          "oddsVal": 22.1,
           "popularity": 9,
           "speed": 88,
           "stamina": 91,
@@ -490,7 +495,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -550,8 +556,8 @@
           "jockey": "柴田大",
           "trainer": "美浦畠山",
           "style": "nige",
-          "odds": "60.6倍 (14人気)",
-          "oddsVal": 60.6,
+          "odds": "62.7倍 (14人気)",
+          "oddsVal": 62.7,
           "popularity": 14,
           "speed": 88,
           "stamina": 92,
@@ -572,7 +578,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -584,7 +591,7 @@
           "jockeyRank": "A",
           "jockeyWinRate": null,
           "jockeyWinRateSource": null,
-          "jockeyTactic": "柴田大騎手・差し戦法",
+          "jockeyTactic": "柴田大騎手・逃げ戦法",
           "jockeyChange": null,
           "jockeyChangeBonus": 0.0,
           "gateHabit": "普通",
@@ -619,7 +626,7 @@
             }
           ],
           "last3F_record": "33.6s",
-          "comment": "登録4枠7番(差し)。柴田大騎手で中山金杯 G3へ挑む。"
+          "comment": "登録4枠7番(逃げ)。柴田大騎手で中山金杯 G3へ挑む。"
         },
         {
           "num": 8,
@@ -632,8 +639,8 @@
           "jockey": "西村淳",
           "trainer": "栗東杉山晴",
           "style": "senko",
-          "odds": "71.0倍 (15人気)",
-          "oddsVal": 71.0,
+          "odds": "65.7倍 (15人気)",
+          "oddsVal": 65.7,
           "popularity": 15,
           "speed": 95,
           "stamina": 92,
@@ -654,7 +661,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -666,7 +674,7 @@
           "jockeyRank": "A",
           "jockeyWinRate": null,
           "jockeyWinRateSource": null,
-          "jockeyTactic": "西村淳騎手・差し戦法",
+          "jockeyTactic": "西村淳騎手・先行戦法",
           "jockeyChange": null,
           "jockeyChangeBonus": 0.0,
           "gateHabit": "普通",
@@ -701,7 +709,7 @@
             }
           ],
           "last3F_record": "33.3s",
-          "comment": "登録4枠8番(差し)。西村淳騎手で中山金杯 G3へ挑む。"
+          "comment": "登録4枠8番(先行)。西村淳騎手で中山金杯 G3へ挑む。"
         },
         {
           "num": 9,
@@ -714,9 +722,9 @@
           "jockey": "原",
           "trainer": "美浦田中剛",
           "style": "sashi",
-          "odds": "79.4倍 (17人気)",
-          "oddsVal": 79.4,
-          "popularity": 17,
+          "odds": "114.4倍 (20人気)",
+          "oddsVal": 114.4,
+          "popularity": 20,
           "speed": 92,
           "stamina": 90,
           "spurt": 95,
@@ -736,7 +744,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -796,8 +805,8 @@
           "jockey": "○○",
           "trainer": "栗東高野",
           "style": "senko",
-          "odds": "35.1倍 (11人気)",
-          "oddsVal": 35.1,
+          "odds": "31.1倍 (11人気)",
+          "oddsVal": 31.1,
           "popularity": 11,
           "speed": 91,
           "stamina": 88,
@@ -818,7 +827,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -830,7 +840,7 @@
           "jockeyRank": "A",
           "jockeyWinRate": null,
           "jockeyWinRateSource": null,
-          "jockeyTactic": "○○騎手・差し戦法",
+          "jockeyTactic": "○○騎手・先行戦法",
           "jockeyChange": null,
           "jockeyChangeBonus": 0.0,
           "gateHabit": "普通",
@@ -865,7 +875,7 @@
             }
           ],
           "last3F_record": "34.0s",
-          "comment": "登録5枠10番(差し)。○○騎手で中山金杯 G3へ挑む。"
+          "comment": "登録5枠10番(先行)。○○騎手で中山金杯 G3へ挑む。"
         },
         {
           "num": 11,
@@ -878,9 +888,9 @@
           "jockey": "○○",
           "trainer": "美浦久保田",
           "style": "sashi",
-          "odds": "12.8倍 (8人気)",
-          "oddsVal": 12.8,
-          "popularity": 8,
+          "odds": "14.6倍 (7人気)",
+          "oddsVal": 14.6,
+          "popularity": 7,
           "speed": 85,
           "stamina": 91,
           "spurt": 89,
@@ -900,7 +910,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -960,8 +971,8 @@
           "jockey": "Ｍデムーロ",
           "trainer": "栗東宮",
           "style": "oikomi",
-          "odds": "9.3倍 (4人気)",
-          "oddsVal": 9.3,
+          "odds": "6.8倍 (4人気)",
+          "oddsVal": 6.8,
           "popularity": 4,
           "speed": 93,
           "stamina": 92,
@@ -982,7 +993,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -994,7 +1006,7 @@
           "jockeyRank": "A",
           "jockeyWinRate": null,
           "jockeyWinRateSource": null,
-          "jockeyTactic": "Ｍデムーロ騎手・差し戦法",
+          "jockeyTactic": "Ｍデムーロ騎手・追込戦法",
           "jockeyChange": null,
           "jockeyChangeBonus": 0.0,
           "gateHabit": "普通",
@@ -1029,7 +1041,7 @@
             }
           ],
           "last3F_record": "35.2s",
-          "comment": "登録6枠12番(差し)。Ｍデムーロ騎手で中山金杯 G3へ挑む。"
+          "comment": "登録6枠12番(追込)。Ｍデムーロ騎手で中山金杯 G3へ挑む。"
         },
         {
           "num": 13,
@@ -1042,8 +1054,8 @@
           "jockey": "プーシャン",
           "trainer": "美浦鹿戸",
           "style": "oikomi",
-          "odds": "41.5倍 (13人気)",
-          "oddsVal": 41.5,
+          "odds": "36.4倍 (13人気)",
+          "oddsVal": 36.4,
           "popularity": 13,
           "speed": 91,
           "stamina": 91,
@@ -1065,7 +1077,8 @@
               "surfaceFit",
               "distFit",
               "heavyFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -1077,7 +1090,7 @@
           "jockeyRank": "A",
           "jockeyWinRate": null,
           "jockeyWinRateSource": null,
-          "jockeyTactic": "プーシャン騎手・差し戦法",
+          "jockeyTactic": "プーシャン騎手・追込戦法",
           "jockeyChange": null,
           "jockeyChangeBonus": 0.0,
           "gateHabit": "普通",
@@ -1112,7 +1125,7 @@
             }
           ],
           "last3F_record": "36.5s",
-          "comment": "登録7枠13番(差し)。プーシャン騎手で中山金杯 G3へ挑む。"
+          "comment": "登録7枠13番(追込)。プーシャン騎手で中山金杯 G3へ挑む。"
         },
         {
           "num": 14,
@@ -1125,8 +1138,8 @@
           "jockey": "岩田望",
           "trainer": "栗東上村",
           "style": "sashi",
-          "odds": "26.0倍 (10人気)",
-          "oddsVal": 26.0,
+          "odds": "25.0倍 (10人気)",
+          "oddsVal": 25.0,
           "popularity": 10,
           "speed": 87,
           "stamina": 91,
@@ -1147,7 +1160,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -1207,9 +1221,9 @@
           "jockey": "原田和",
           "trainer": "美浦堀内",
           "style": "oikomi",
-          "odds": "9.9倍 (5人気)",
-          "oddsVal": 9.9,
-          "popularity": 5,
+          "odds": "10.4倍 (6人気)",
+          "oddsVal": 10.4,
+          "popularity": 6,
           "speed": 84,
           "stamina": 89,
           "spurt": 90,
@@ -1230,7 +1244,8 @@
               "surfaceFit",
               "distFit",
               "heavyFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -1242,7 +1257,7 @@
           "jockeyRank": "A",
           "jockeyWinRate": null,
           "jockeyWinRateSource": null,
-          "jockeyTactic": "原田和騎手・差し戦法",
+          "jockeyTactic": "原田和騎手・追込戦法",
           "jockeyChange": null,
           "jockeyChangeBonus": 0.0,
           "gateHabit": "普通",
@@ -1277,7 +1292,7 @@
             }
           ],
           "last3F_record": "41.0s",
-          "comment": "登録8枠15番(差し)。原田和騎手で中山金杯 G3へ挑む。"
+          "comment": "登録8枠15番(追込)。原田和騎手で中山金杯 G3へ挑む。"
         },
         {
           "num": 16,
@@ -1290,9 +1305,9 @@
           "jockey": "嶋田",
           "trainer": "美浦手塚久",
           "style": "sashi",
-          "odds": "11.8倍 (7人気)",
-          "oddsVal": 11.8,
-          "popularity": 7,
+          "odds": "9.8倍 (5人気)",
+          "oddsVal": 9.8,
+          "popularity": 5,
           "speed": 86,
           "stamina": 93,
           "spurt": 92,
@@ -1312,7 +1327,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -1372,9 +1388,9 @@
           "jockey": "戸崎圭",
           "trainer": "美浦森一",
           "style": "senko",
-          "odds": "6.1倍 (3人気)",
-          "oddsVal": 6.1,
-          "popularity": 3,
+          "odds": "5.6倍 (2人気)",
+          "oddsVal": 5.6,
+          "popularity": 2,
           "speed": 91,
           "stamina": 92,
           "spurt": 94,
@@ -1394,7 +1410,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -1406,7 +1423,7 @@
           "jockeyRank": "A",
           "jockeyWinRate": null,
           "jockeyWinRateSource": null,
-          "jockeyTactic": "戸崎圭騎手・差し戦法",
+          "jockeyTactic": "戸崎圭騎手・先行戦法",
           "jockeyChange": null,
           "jockeyChangeBonus": 0.0,
           "gateHabit": "普通",
@@ -1441,7 +1458,7 @@
             }
           ],
           "last3F_record": "34.4s",
-          "comment": "登録9枠17番(差し)。戸崎圭騎手で中山金杯 G3へ挑む。"
+          "comment": "登録9枠17番(先行)。戸崎圭騎手で中山金杯 G3へ挑む。"
         },
         {
           "num": 18,
@@ -1454,9 +1471,9 @@
           "jockey": "木幡巧",
           "trainer": "美浦牧",
           "style": "sashi",
-          "odds": "5.6倍 (2人気)",
-          "oddsVal": 5.6,
-          "popularity": 2,
+          "odds": "6.6倍 (3人気)",
+          "oddsVal": 6.6,
+          "popularity": 3,
           "speed": 87,
           "stamina": 89,
           "spurt": 94,
@@ -1477,7 +1494,8 @@
               "surfaceFit",
               "distFit",
               "heavyFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -1537,9 +1555,9 @@
           "jockey": "丹内",
           "trainer": "美浦高木",
           "style": "sashi",
-          "odds": "11.0倍 (6人気)",
-          "oddsVal": 11.0,
-          "popularity": 6,
+          "odds": "15.9倍 (8人気)",
+          "oddsVal": 15.9,
+          "popularity": 8,
           "speed": 89,
           "stamina": 91,
           "spurt": 93,
@@ -1559,7 +1577,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -1619,8 +1638,8 @@
           "jockey": "荻野極",
           "trainer": "栗東池江",
           "style": "sashi",
-          "odds": "5.2倍 (1人気)",
-          "oddsVal": 5.2,
+          "odds": "5.4倍 (1人気)",
+          "oddsVal": 5.4,
           "popularity": 1,
           "speed": 91,
           "stamina": 88,
@@ -1641,7 +1660,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 88,
           "sire": "未取得",
@@ -1701,8 +1721,8 @@
           "jockey": "大野",
           "trainer": "栗東田中克",
           "style": "sashi",
-          "odds": "36.5倍 (12人気)",
-          "oddsVal": 36.5,
+          "odds": "34.4倍 (12人気)",
+          "oddsVal": 34.4,
           "popularity": 12,
           "speed": 83,
           "stamina": 90,
@@ -1724,7 +1744,8 @@
               "surfaceFit",
               "distFit",
               "heavyFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -1814,9 +1835,9 @@
           "jockey": "北村友",
           "trainer": "栗東上村",
           "style": "senko",
-          "odds": "未発表",
-          "oddsVal": null,
-          "popularity": null,
+          "odds": "219.9倍 (20人気)",
+          "oddsVal": 219.9,
+          "popularity": 20,
           "speed": 93,
           "stamina": 92,
           "spurt": 93,
@@ -1836,7 +1857,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -1848,7 +1870,7 @@
           "jockeyRank": "A",
           "jockeyWinRate": null,
           "jockeyWinRateSource": null,
-          "jockeyTactic": "北村友騎手・差し戦法",
+          "jockeyTactic": "北村友騎手・先行戦法",
           "jockeyChange": null,
           "jockeyChangeBonus": 0.0,
           "gateHabit": "普通",
@@ -1883,7 +1905,7 @@
             }
           ],
           "last3F_record": "34.1s",
-          "comment": "登録1枠1番(差し)。北村友騎手で京都金杯 G3へ挑む。"
+          "comment": "登録1枠1番(先行)。北村友騎手で京都金杯 G3へ挑む。"
         },
         {
           "num": 2,
@@ -1896,9 +1918,9 @@
           "jockey": "幸",
           "trainer": "栗東石橋",
           "style": "oikomi",
-          "odds": "未発表",
-          "oddsVal": null,
-          "popularity": null,
+          "odds": "118.3倍 (17人気)",
+          "oddsVal": 118.3,
+          "popularity": 17,
           "speed": 97,
           "stamina": 90,
           "spurt": 97,
@@ -1918,7 +1940,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -1930,7 +1953,7 @@
           "jockeyRank": "A",
           "jockeyWinRate": null,
           "jockeyWinRateSource": null,
-          "jockeyTactic": "幸騎手・差し戦法",
+          "jockeyTactic": "幸騎手・追込戦法",
           "jockeyChange": null,
           "jockeyChangeBonus": 0.0,
           "gateHabit": "普通",
@@ -1965,7 +1988,7 @@
             }
           ],
           "last3F_record": "33.5s",
-          "comment": "登録1枠2番(差し)。幸騎手で京都金杯 G3へ挑む。"
+          "comment": "登録1枠2番(追込)。幸騎手で京都金杯 G3へ挑む。"
         },
         {
           "num": 3,
@@ -1978,9 +2001,9 @@
           "jockey": "菱田",
           "trainer": "美浦加藤征",
           "style": "senko",
-          "odds": "未発表",
-          "oddsVal": null,
-          "popularity": null,
+          "odds": "48.3倍 (14人気)",
+          "oddsVal": 48.3,
+          "popularity": 14,
           "speed": 91,
           "stamina": 92,
           "spurt": 92,
@@ -2001,7 +2024,8 @@
               "surfaceFit",
               "distFit",
               "heavyFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -2013,7 +2037,7 @@
           "jockeyRank": "A",
           "jockeyWinRate": null,
           "jockeyWinRateSource": null,
-          "jockeyTactic": "菱田騎手・差し戦法",
+          "jockeyTactic": "菱田騎手・先行戦法",
           "jockeyChange": null,
           "jockeyChangeBonus": 0.0,
           "gateHabit": "普通",
@@ -2048,7 +2072,7 @@
             }
           ],
           "last3F_record": "33.8s",
-          "comment": "登録2枠3番(差し)。菱田騎手で京都金杯 G3へ挑む。"
+          "comment": "登録2枠3番(先行)。菱田騎手で京都金杯 G3へ挑む。"
         },
         {
           "num": 4,
@@ -2061,9 +2085,9 @@
           "jockey": "松若",
           "trainer": "栗東杉山晴",
           "style": "sashi",
-          "odds": "未発表",
-          "oddsVal": null,
-          "popularity": null,
+          "odds": "16.7倍 (5人気)",
+          "oddsVal": 16.7,
+          "popularity": 5,
           "speed": 93,
           "stamina": 89,
           "spurt": 93,
@@ -2084,7 +2108,8 @@
               "surfaceFit",
               "distFit",
               "heavyFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -2144,9 +2169,9 @@
           "jockey": "○○",
           "trainer": "美浦小島",
           "style": "sashi",
-          "odds": "未発表",
-          "oddsVal": null,
-          "popularity": null,
+          "odds": "67.6倍 (16人気)",
+          "oddsVal": 67.6,
+          "popularity": 16,
           "speed": 84,
           "stamina": 89,
           "spurt": 85,
@@ -2167,7 +2192,8 @@
               "surfaceFit",
               "distFit",
               "heavyFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -2227,9 +2253,9 @@
           "jockey": "鮫島駿",
           "trainer": "栗東高野",
           "style": "sashi",
-          "odds": "未発表",
-          "oddsVal": null,
-          "popularity": null,
+          "odds": "164.7倍 (19人気)",
+          "oddsVal": 164.7,
+          "popularity": 19,
           "speed": 87,
           "stamina": 88,
           "spurt": 92,
@@ -2250,7 +2276,8 @@
               "surfaceFit",
               "distFit",
               "heavyFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -2310,9 +2337,9 @@
           "jockey": "坂井",
           "trainer": "栗東中竹",
           "style": "sashi",
-          "odds": "未発表",
-          "oddsVal": null,
-          "popularity": null,
+          "odds": "25.4倍 (10人気)",
+          "oddsVal": 25.4,
+          "popularity": 10,
           "speed": 96,
           "stamina": 91,
           "spurt": 96,
@@ -2332,7 +2359,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -2392,9 +2420,9 @@
           "jockey": "○○",
           "trainer": "栗東杉山晴",
           "style": "senko",
-          "odds": "未発表",
-          "oddsVal": null,
-          "popularity": null,
+          "odds": "23.3倍 (9人気)",
+          "oddsVal": 23.3,
+          "popularity": 9,
           "speed": 95,
           "stamina": 92,
           "spurt": 96,
@@ -2414,7 +2442,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -2426,7 +2455,7 @@
           "jockeyRank": "A",
           "jockeyWinRate": null,
           "jockeyWinRateSource": null,
-          "jockeyTactic": "○○騎手・差し戦法",
+          "jockeyTactic": "○○騎手・先行戦法",
           "jockeyChange": null,
           "jockeyChangeBonus": 0.0,
           "gateHabit": "普通",
@@ -2461,7 +2490,7 @@
             }
           ],
           "last3F_record": "33.3s",
-          "comment": "登録4枠8番(差し)。○○騎手で京都金杯 G3へ挑む。"
+          "comment": "登録4枠8番(先行)。○○騎手で京都金杯 G3へ挑む。"
         },
         {
           "num": 9,
@@ -2474,9 +2503,9 @@
           "jockey": "池添",
           "trainer": "栗東高野",
           "style": "senko",
-          "odds": "未発表",
-          "oddsVal": null,
-          "popularity": null,
+          "odds": "139.2倍 (18人気)",
+          "oddsVal": 139.2,
+          "popularity": 18,
           "speed": 91,
           "stamina": 88,
           "spurt": 92,
@@ -2496,7 +2525,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -2508,7 +2538,7 @@
           "jockeyRank": "A",
           "jockeyWinRate": null,
           "jockeyWinRateSource": null,
-          "jockeyTactic": "池添騎手・差し戦法",
+          "jockeyTactic": "池添騎手・先行戦法",
           "jockeyChange": null,
           "jockeyChangeBonus": 0.0,
           "gateHabit": "普通",
@@ -2543,7 +2573,7 @@
             }
           ],
           "last3F_record": "34.0s",
-          "comment": "登録5枠9番(差し)。池添騎手で京都金杯 G3へ挑む。"
+          "comment": "登録5枠9番(先行)。池添騎手で京都金杯 G3へ挑む。"
         },
         {
           "num": 10,
@@ -2556,9 +2586,9 @@
           "jockey": "○○",
           "trainer": "栗東大久保",
           "style": "senko",
-          "odds": "未発表",
-          "oddsVal": null,
-          "popularity": null,
+          "odds": "18.9倍 (8人気)",
+          "oddsVal": 18.9,
+          "popularity": 8,
           "speed": 92,
           "stamina": 91,
           "spurt": 92,
@@ -2579,7 +2609,8 @@
               "surfaceFit",
               "distFit",
               "heavyFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -2591,7 +2622,7 @@
           "jockeyRank": "A",
           "jockeyWinRate": null,
           "jockeyWinRateSource": null,
-          "jockeyTactic": "○○騎手・差し戦法",
+          "jockeyTactic": "○○騎手・先行戦法",
           "jockeyChange": null,
           "jockeyChangeBonus": 0.0,
           "gateHabit": "普通",
@@ -2626,7 +2657,7 @@
             }
           ],
           "last3F_record": "34.4s",
-          "comment": "登録5枠10番(差し)。○○騎手で京都金杯 G3へ挑む。"
+          "comment": "登録5枠10番(先行)。○○騎手で京都金杯 G3へ挑む。"
         },
         {
           "num": 11,
@@ -2639,9 +2670,9 @@
           "jockey": "高杉",
           "trainer": "美浦宮田",
           "style": "sashi",
-          "odds": "未発表",
-          "oddsVal": null,
-          "popularity": null,
+          "odds": "33.6倍 (13人気)",
+          "oddsVal": 33.6,
+          "popularity": 13,
           "speed": 92,
           "stamina": 92,
           "spurt": 95,
@@ -2662,7 +2693,8 @@
               "surfaceFit",
               "distFit",
               "heavyFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -2722,9 +2754,9 @@
           "jockey": "川田",
           "trainer": "美浦大和田",
           "style": "senko",
-          "odds": "未発表",
-          "oddsVal": null,
-          "popularity": null,
+          "odds": "11.7倍 (4人気)",
+          "oddsVal": 11.7,
+          "popularity": 4,
           "speed": 93,
           "stamina": 92,
           "spurt": 93,
@@ -2744,7 +2776,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -2756,7 +2789,7 @@
           "jockeyRank": "A",
           "jockeyWinRate": null,
           "jockeyWinRateSource": null,
-          "jockeyTactic": "川田騎手・差し戦法",
+          "jockeyTactic": "川田騎手・先行戦法",
           "jockeyChange": null,
           "jockeyChangeBonus": 0.0,
           "gateHabit": "普通",
@@ -2791,7 +2824,7 @@
             }
           ],
           "last3F_record": "34.1s",
-          "comment": "登録6枠12番(差し)。川田騎手で京都金杯 G3へ挑む。"
+          "comment": "登録6枠12番(先行)。川田騎手で京都金杯 G3へ挑む。"
         },
         {
           "num": 13,
@@ -2804,9 +2837,9 @@
           "jockey": "吉村",
           "trainer": "美浦上原佑",
           "style": "sashi",
-          "odds": "未発表",
-          "oddsVal": null,
-          "popularity": null,
+          "odds": "31.6倍 (12人気)",
+          "oddsVal": 31.6,
+          "popularity": 12,
           "speed": 86,
           "stamina": 92,
           "spurt": 92,
@@ -2827,7 +2860,8 @@
               "surfaceFit",
               "distFit",
               "heavyFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -2887,9 +2921,9 @@
           "jockey": "浜中",
           "trainer": "栗東松永幹",
           "style": "sashi",
-          "odds": "未発表",
-          "oddsVal": null,
-          "popularity": null,
+          "odds": "16.9倍 (6人気)",
+          "oddsVal": 16.9,
+          "popularity": 6,
           "speed": 90,
           "stamina": 91,
           "spurt": 94,
@@ -2910,7 +2944,8 @@
               "surfaceFit",
               "distFit",
               "heavyFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -2970,9 +3005,9 @@
           "jockey": "小沢",
           "trainer": "栗東藤原",
           "style": "senko",
-          "odds": "未発表",
-          "oddsVal": null,
-          "popularity": null,
+          "odds": "18.5倍 (7人気)",
+          "oddsVal": 18.5,
+          "popularity": 7,
           "speed": 96,
           "stamina": 91,
           "spurt": 93,
@@ -2993,7 +3028,8 @@
               "surfaceFit",
               "distFit",
               "heavyFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -3005,7 +3041,7 @@
           "jockeyRank": "A",
           "jockeyWinRate": null,
           "jockeyWinRateSource": null,
-          "jockeyTactic": "小沢騎手・差し戦法",
+          "jockeyTactic": "小沢騎手・先行戦法",
           "jockeyChange": null,
           "jockeyChangeBonus": 0.0,
           "gateHabit": "普通",
@@ -3040,7 +3076,7 @@
             }
           ],
           "last3F_record": "33.6s",
-          "comment": "登録8枠15番(差し)。小沢騎手で京都金杯 G3へ挑む。"
+          "comment": "登録8枠15番(先行)。小沢騎手で京都金杯 G3へ挑む。"
         },
         {
           "num": 16,
@@ -3053,9 +3089,9 @@
           "jockey": "田山",
           "trainer": "栗東須貝",
           "style": "sashi",
-          "odds": "未発表",
-          "oddsVal": null,
-          "popularity": null,
+          "odds": "2.9倍 (1人気)",
+          "oddsVal": 2.9,
+          "popularity": 1,
           "speed": 94,
           "stamina": 90,
           "spurt": 95,
@@ -3076,7 +3112,8 @@
               "surfaceFit",
               "distFit",
               "heavyFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -3136,9 +3173,9 @@
           "jockey": "松山",
           "trainer": "栗東杉山佳",
           "style": "sashi",
-          "odds": "未発表",
-          "oddsVal": null,
-          "popularity": null,
+          "odds": "28.1倍 (11人気)",
+          "oddsVal": 28.1,
+          "popularity": 11,
           "speed": 96,
           "stamina": 92,
           "spurt": 96,
@@ -3159,7 +3196,8 @@
               "surfaceFit",
               "distFit",
               "heavyFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -3219,9 +3257,9 @@
           "jockey": "横山典",
           "trainer": "栗東奥村豊",
           "style": "senko",
-          "odds": "未発表",
-          "oddsVal": null,
-          "popularity": null,
+          "odds": "5.4倍 (2人気)",
+          "oddsVal": 5.4,
+          "popularity": 2,
           "speed": 92,
           "stamina": 90,
           "spurt": 92,
@@ -3241,7 +3279,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -3253,7 +3292,7 @@
           "jockeyRank": "A",
           "jockeyWinRate": null,
           "jockeyWinRateSource": null,
-          "jockeyTactic": "横山典騎手・差し戦法",
+          "jockeyTactic": "横山典騎手・先行戦法",
           "jockeyChange": null,
           "jockeyChangeBonus": 0.0,
           "gateHabit": "普通",
@@ -3288,7 +3327,7 @@
             }
           ],
           "last3F_record": "34.2s",
-          "comment": "登録9枠18番(差し)。横山典騎手で京都金杯 G3へ挑む。"
+          "comment": "登録9枠18番(先行)。横山典騎手で京都金杯 G3へ挑む。"
         },
         {
           "num": 19,
@@ -3301,9 +3340,9 @@
           "jockey": "武豊",
           "trainer": "美浦手塚久",
           "style": "nige",
-          "odds": "未発表",
-          "oddsVal": null,
-          "popularity": null,
+          "odds": "6.7倍 (3人気)",
+          "oddsVal": 6.7,
+          "popularity": 3,
           "speed": 92,
           "stamina": 91,
           "spurt": 92,
@@ -3324,7 +3363,8 @@
               "surfaceFit",
               "distFit",
               "heavyFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 88,
           "sire": "未取得",
@@ -3336,7 +3376,7 @@
           "jockeyRank": "A+",
           "jockeyWinRate": 0.1064,
           "jockeyWinRateSource": "annual_x0.8",
-          "jockeyTactic": "武豊騎手・差し戦法",
+          "jockeyTactic": "武豊騎手・逃げ戦法",
           "jockeyChange": null,
           "jockeyChangeBonus": 0.0,
           "gateHabit": "普通",
@@ -3371,7 +3411,7 @@
             }
           ],
           "last3F_record": "36.5s",
-          "comment": "登録10枠19番(差し)。武豊騎手で京都金杯 G3へ挑む。"
+          "comment": "登録10枠19番(逃げ)。武豊騎手で京都金杯 G3へ挑む。"
         },
         {
           "num": 20,
@@ -3384,9 +3424,9 @@
           "jockey": "田口",
           "trainer": "栗東松下",
           "style": "sashi",
-          "odds": "未発表",
-          "oddsVal": null,
-          "popularity": null,
+          "odds": "52.5倍 (15人気)",
+          "oddsVal": 52.5,
+          "popularity": 15,
           "speed": 95,
           "stamina": 91,
           "spurt": 95,
@@ -3406,7 +3446,8 @@
               "earlySpeed",
               "surfaceFit",
               "distFit"
-            ]
+            ],
+            "carriedOver": true
           },
           "gate": 86,
           "sire": "未取得",
@@ -3459,8 +3500,8 @@
     }
   },
   "status": "pending",
-  "last_updated": "2027-01-02 09:22:03 JST",
+  "last_updated": "2027-01-02 11:17:29 JST",
   "week_range": "1/4〜1/4",
-  "fetched_label": "1/4〜1/4の重賞（01/02 02:11取得）",
+  "fetched_label": "1/4〜1/4の重賞（01/02 11:17取得）",
   "update_cycle": "毎週自動同期 v8 (過去走実績ベース能力値＋適性内訳・テン・ローテーション + netkeibaオッズAPI + 調教実データ + JRA馬場実測 + 先行レースバイアス判定)"
 }
